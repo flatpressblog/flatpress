@@ -10,13 +10,8 @@
  * @return string
  */
 function plugin_mastodon_safe_path_component($value) {
-	$value = strtolower(trim((string) $value));
-	if ($value === '') {
-		return 'item';
-	}
-	$value = preg_replace('/[^a-z0-9._-]+/i', '-', $value);
-	$value = trim((string) $value, '-.');
-	return $value !== '' ? $value : 'item';
+	$value = (string) $value;
+	return preg_match('/^[a-z0-9_-]{1,80}$/D', $value) ? $value : 'id~' . hash('sha256', $value);
 }
 
 /**
@@ -140,10 +135,7 @@ function plugin_mastodon_media_copy_tree($source, $target) {
 			continue;
 		}
 		if (!@copy($sourcePath, $targetPath)) {
-			$data = plugin_mastodon_io_read_file($sourcePath, plugin_mastodon_file_prestat($sourcePath));
-			if (!is_string($data) || !plugin_mastodon_io_write_file($targetPath, $data)) {
-				return false;
-			}
+			return false;
 		}
 	}
 	return true;
@@ -266,6 +258,7 @@ function plugin_mastodon_extension_from_mime_type($mime, $fallback = '') {
 		'image/png' => 'png',
 		'image/gif' => 'gif',
 		'image/webp' => 'webp',
+		'image/bmp' => 'bmp',
 		'image/avif' => 'avif',
 		'image/heic' => 'heic',
 		'image/heif' => 'heif',
@@ -284,6 +277,7 @@ function plugin_mastodon_extension_from_mime_type($mime, $fallback = '') {
 		'audio/vorbis' => 'ogg',
 		'audio/webm' => 'weba',
 		'audio/flac' => 'flac',
+		'audio/x-flac' => 'flac',
 		'audio/aac' => 'aac',
 		'audio/m4a' => 'm4a',
 		'audio/x-m4a' => 'm4a',
@@ -1058,34 +1052,180 @@ function plugin_mastodon_media_download($url, $headers, $destination, $mediaType
 }
 
 /**
- * Build a safe basename for a downloaded remote attachment.
- * @param array<string, mixed> $attachment
- * @param string $sourceUrl
- * @param array<string, mixed> $download
- * @param int $index
- * @param string $fallbackType
- * @return string
+ * Inspect ISO media boxes without loading the media body. A brand alone cannot distinguish
+ * audio from video. Read handler types only inside moov/trak/mdia, and require sample data.
  */
-function plugin_mastodon_remote_download_basename($attachment, $sourceUrl, $download, $index, $fallbackType = '') {
-	$path = parse_url((string) $sourceUrl, PHP_URL_PATH);
-	$basename = is_string($path) ? plugin_mastodon_safe_filename((string) basename($path)) : '';
-	if ($basename === '' || strpos($basename, '.') === false) {
-		$contentType = !empty($download ['headers'] ['content-type']) ? (string) $download ['headers'] ['content-type'] : '';
-		$fallbackExtension = '';
-		if (!empty($attachment ['type'])) {
-			$fallbackType = (string) $attachment ['type'];
-		}
-		if ($fallbackType === 'image') {
-			$fallbackExtension = 'jpg';
-		} elseif ($fallbackType === 'audio') {
-			$fallbackExtension = 'mp3';
-		} elseif ($fallbackType === 'video' || $fallbackType === 'gifv') {
-			$fallbackExtension = 'mp4';
-		}
-		$extension = plugin_mastodon_extension_from_mime_type($contentType, $fallbackExtension);
-		$basename = sprintf('%02d.%s', $index, $extension);
+function plugin_mastodon_iso_media_family($path) {
+	$handle = @fopen($path, 'rb');
+	if (!$handle) {
+		return '';
 	}
-	return sprintf('%02d-', $index) . ltrim($basename, '-');
+	try {
+		$end = fstat($handle)['size'];
+		$ranges = array(array(0, $end, 'root'));
+		$tracks = array();
+		$hasData = false;
+		$boxes = 0;
+		$children = array('root' => 'moov', 'moov' => 'trak', 'trak' => 'mdia');
+		while ($ranges) {
+			list($offset, $end, $parent) = array_pop($ranges);
+			while ($offset < $end) {
+				if (++$boxes > 8192 || $end - $offset < 8 || fseek($handle, $offset) !== 0) {
+					return '';
+				}
+				$header = fread($handle, 8);
+				if (strlen($header) !== 8) {
+					return '';
+				}
+				$size = unpack('N', $header)[1];
+				$type = substr($header, 4);
+				$start = $offset + 8;
+				if ($size === 1) {
+					$wide = fread($handle, 8);
+					if (strlen($wide) !== 8 || substr($wide, 0, 4) !== "\0\0\0\0") {
+						return '';
+					}
+					$size = unpack('N', substr($wide, 4))[1];
+					$start += 8;
+				} elseif ($size === 0) {
+					$size = $end - $offset;
+				}
+				$offset += $size;
+				if ($offset < $start || $offset > $end) {
+					return '';
+				}
+				if (($children[$parent] ?? '') === $type) {
+					$ranges[] = array($start, $offset, $type);
+				} elseif ($parent === 'root' && $type === 'mdat' && $offset > $start) {
+					$hasData = true;
+				} elseif ($parent === 'mdia' && $type === 'hdlr' && $offset - $start >= 12) {
+					$tracks[substr(fread($handle, 12), 8, 4)] = true;
+				}
+			}
+		}
+		if ($hasData && isset($tracks['vide'])) {
+			return 'video';
+		}
+		return $hasData && isset($tracks['soun']) ? 'audio' : '';
+	} finally {
+		fclose($handle);
+	}
+}
+
+/**
+ * Name an import using only the local bytes, expected family and generated sequence.
+ * The local upload MIME guesser can fall back to a filename and is unsuitable here.
+ */
+function plugin_mastodon_remote_download_basename($path, $type, $index) {
+	$mime = function_exists('mime_content_type') ? @mime_content_type($path) : false;
+	$family = $type === 'gifv' ? 'video' : $type;
+	if (in_array($mime, array('video/mp4', 'audio/mp4', 'audio/m4a', 'audio/x-m4a', 'video/quicktime', 'audio/3gpp', 'video/3gpp'), true)) {
+		if (plugin_mastodon_iso_media_family($path) !== $family) {
+			return '';
+		}
+		if ($mime === 'video/mp4' && $family === 'audio') {
+			$mime = 'audio/mp4';
+		}
+		if ($mime === 'video/3gpp' && $family === 'audio') {
+			$mime = 'audio/3gpp';
+		}
+	}
+	if (!is_string($mime) || strpos($mime, $family . '/') !== 0) {
+		return '';
+	}
+	$extension = plugin_mastodon_extension_from_mime_type($mime);
+	if ($extension === 'bin') {
+		return '';
+	}
+	if ($family === 'image') {
+		$size = @getimagesize($path);
+		if (!$size || $size[0] < 1 || $size[1] < 1 || $size['mime'] !== $mime) {
+			return '';
+		}
+		// Decode raster data as well as checking the header. Bound the decoded allocation.
+		$decoder = 'imagecreatefrom' . ($extension === 'jpg' ? 'jpeg' : $extension);
+		$pixels = (float) $size[0] * $size[1];
+		$memory = plugin_mastodon_memory_limit_bytes((string) ini_get('memory_limit'));
+		if (!function_exists($decoder) || $pixels > 16777216 || $memory === null ||
+			($memory >= 0 && $pixels * 8 + 8388608 > $memory - memory_get_usage(true)) || !@$decoder($path)) {
+			return '';
+		}
+	}
+	return sprintf('%02d.%s', $index, $extension);
+}
+
+/**
+ * Allocate a private, unique working directory before receiving remote bytes.
+ */
+function plugin_mastodon_import_stage() {
+	$temp = realpath(sys_get_temp_dir());
+	$docRoot = (string) ($_SERVER['DOCUMENT_ROOT'] ?? '');
+	if ($temp === false || ($docRoot === '' && PHP_SAPI !== 'cli')) {
+		return '';
+	}
+	foreach (array_filter(array(ABS_PATH, $docRoot)) as $root) {
+		$real = realpath($root);
+		if ($real === false || stripos($temp . DIRECTORY_SEPARATOR, rtrim($real, '/\\') . DIRECTORY_SEPARATOR) === 0) {
+			return '';
+		}
+	}
+	$dir = $temp . DIRECTORY_SEPARATOR . 'flatpress-media-' . bin2hex(random_bytes(16));
+	return @mkdir($dir, 0700) ? $dir : '';
+}
+
+/**
+ * Publish a complete immutable directory. Existing entries retain their previous revision.
+ */
+function plugin_mastodon_publish_import_directory($source, $parent) {
+	$files = @scandir($source);
+	if ($files === false || is_link($parent) || !plugin_mastodon_media_prepare_directory($parent)) {
+		return '';
+	}
+	$manifest = array();
+	foreach (array_diff($files, array('.', '..')) as $name) {
+		$digest = hash_file('sha256', $source . DIRECTORY_SEPARATOR . $name);
+		if ($digest === false) {
+			return '';
+		}
+		$manifest[$name] = $digest;
+	}
+	$revision = 'v-' . hash('sha256', serialize($manifest));
+	$target = $parent . DIRECTORY_SEPARATOR . $revision;
+	$matchesManifest = static function () use ($target, $manifest) {
+		if (is_link($target) || !is_dir($target)) {
+			return false;
+		}
+		$entries = @scandir($target);
+		if ($entries === false || array_values(array_diff($entries, array('.', '..'))) !== array_keys($manifest)) {
+			return false;
+		}
+		foreach ($manifest as $name => $digest) {
+			$file = $target . DIRECTORY_SEPARATOR . $name;
+			if (is_link($file) || !is_file($file) || @hash_file('sha256', $file) !== $digest) {
+				return false;
+			}
+		}
+		return true;
+	};
+	if (is_dir($target)) {
+		return $matchesManifest() ? $revision : '';
+	}
+	// Copy only verified files; the final rename stays on the target filesystem.
+	$stage = $parent . DIRECTORY_SEPARATOR . '.import-' . bin2hex(random_bytes(12));
+	if (!@mkdir($stage, DIR_PERMISSIONS)) {
+		return '';
+	}
+	try {
+		if (!plugin_mastodon_media_copy_tree($source, $stage)) {
+			return '';
+		}
+		if (!@rename($stage, $target) && !$matchesManifest()) {
+			return '';
+		}
+		return $revision;
+	} finally {
+		plugin_mastodon_media_delete_tree($stage);
+	}
 }
 
 /**
@@ -1105,18 +1245,32 @@ function plugin_mastodon_build_imported_media_bbcode(&$options, $remoteStatus) {
 	if (empty($attachments)) {
 		return '';
 	}
-	$remoteId = !empty($remoteStatus ['id']) ? plugin_mastodon_safe_path_component($remoteStatus ['id']) : 'status';
+	$remoteId = plugin_mastodon_safe_path_component($remoteStatus ['id'] ?? '');
 	$imageFinalDir = ABS_PATH . IMAGES_DIR . 'mastodon' . DIRECTORY_SEPARATOR . 'status-' . $remoteId;
 	$attachFinalDir = ABS_PATH . ATTACHS_DIR . 'mastodon' . DIRECTORY_SEPARATOR . 'status-' . $remoteId;
-	$tempRoot = ABS_PATH . PLUGIN_MASTODON_STATE_DIR . 'tmp' . DIRECTORY_SEPARATOR . 'status-' . $remoteId;
+	$tempRoot = plugin_mastodon_import_stage();
+	if ($tempRoot === '') {
+		$GLOBALS ['plugin_mastodon_media_import_error'] = 'media_download_open_failed';
+		return '';
+	}
+	try {
+		return plugin_mastodon_stage_imported_media($options, $attachments, $remoteId, $imageFinalDir, $attachFinalDir, $tempRoot);
+	} finally {
+		plugin_mastodon_media_delete_tree($tempRoot);
+	}
+}
+
+/**
+ * Validate all candidates before publishing and composing their BBCode references.
+ */
+function plugin_mastodon_stage_imported_media($options, $attachments, $remoteId, $imageFinalDir, $attachFinalDir, $tempRoot) {
 	$tempImageDir = $tempRoot . DIRECTORY_SEPARATOR . 'images';
 	$tempAttachDir = $tempRoot . DIRECTORY_SEPARATOR . 'attachs';
+	$tempPosterDir = $tempRoot . DIRECTORY_SEPARATOR . 'posters';
 
-	plugin_mastodon_media_delete_tree($tempRoot);
-	if (!plugin_mastodon_media_prepare_directory($tempImageDir) || !plugin_mastodon_media_prepare_directory($tempAttachDir)) {
+	if (!plugin_mastodon_media_prepare_directory($tempImageDir) || !plugin_mastodon_media_prepare_directory($tempAttachDir) || !plugin_mastodon_media_prepare_directory($tempPosterDir)) {
 		plugin_mastodon_log('Unable to prepare temporary media directories for remote status ' . $remoteId);
 		$GLOBALS ['plugin_mastodon_media_import_error'] = 'media_download_open_failed';
-		plugin_mastodon_media_delete_tree($tempRoot);
 		return '';
 	}
 
@@ -1130,6 +1284,7 @@ function plugin_mastodon_build_imported_media_bbcode(&$options, $remoteStatus) {
 
 	$imageIndex = 0;
 	$attachIndex = 0;
+	$hasPosters = false;
 	foreach ($attachments as $attachment) {
 		$type = plugin_mastodon_remote_media_attachment_type($attachment);
 		if ($type === '') {
@@ -1137,33 +1292,38 @@ function plugin_mastodon_build_imported_media_bbcode(&$options, $remoteStatus) {
 		}
 		$sourceUrls = plugin_mastodon_remote_media_source_urls($attachment, $type);
 		if (empty($sourceUrls)) {
-			continue;
+			$GLOBALS ['plugin_mastodon_media_import_error'] = 'missing_media_url';
+			return '';
 		}
 		$sourceUrl = '';
+		$basename = '';
 		$download = array('ok' => false, 'code' => 0, 'headers' => array(), 'body' => '', 'error' => 'missing_media_url');
 		foreach ($sourceUrls as $candidateUrl) {
 			$sourceUrl = (string) $candidateUrl;
 			$safeHeaders = plugin_mastodon_media_origin($sourceUrl) === plugin_mastodon_media_origin(isset($options ['instance_url']) ? $options ['instance_url'] : '') ? $downloadHeaders : array();
 			$download = plugin_mastodon_media_download($sourceUrl, $safeHeaders, $tempRoot . DIRECTORY_SEPARATOR . 'download.part', $type);
 			if (!empty($download ['ok']) && !empty($download ['path'])) {
-				break;
+				$index = $type === 'image' ? $imageIndex + 1 : $attachIndex + 1;
+				$basename = plugin_mastodon_remote_download_basename($download ['path'], $type, $index);
+				if ($basename !== '') {
+					break;
+				}
+				$download ['ok'] = false;
+				$download ['error'] = 'media_import_invalid_content';
 			}
 			plugin_mastodon_log('Failed to download remote media candidate for status ' . $remoteId . ' from ' . $sourceUrl . ': ' . plugin_mastodon_response_error_message($download));
 		}
 		if (!$download ['ok'] || empty($download ['path'])) {
 			plugin_mastodon_log('Failed to download remote media for status ' . $remoteId . ' from all candidate URLs');
 			$GLOBALS ['plugin_mastodon_media_import_error'] = (string) $download ['error'];
-			plugin_mastodon_media_delete_tree($tempRoot);
 			return '';
 		}
 
 		if ($type === 'image') {
 			$imageIndex++;
-			$basename = plugin_mastodon_remote_download_basename($attachment, $sourceUrl, $download, $imageIndex, 'image');
 			if (!@rename((string) $download ['path'], $tempImageDir . DIRECTORY_SEPARATOR . $basename)) {
 				plugin_mastodon_log('Failed to store imported remote image file ' . $basename . ' for status ' . $remoteId);
 				$GLOBALS ['plugin_mastodon_media_import_error'] = 'media_download_write_failed';
-				plugin_mastodon_media_delete_tree($tempRoot);
 				return '';
 			}
 			$imageFiles [] = $basename;
@@ -1179,11 +1339,9 @@ function plugin_mastodon_build_imported_media_bbcode(&$options, $remoteStatus) {
 		}
 
 		$attachIndex++;
-		$basename = plugin_mastodon_remote_download_basename($attachment, $sourceUrl, $download, $attachIndex, $type);
 		if (!@rename((string) $download ['path'], $tempAttachDir . DIRECTORY_SEPARATOR . $basename)) {
 			plugin_mastodon_log('Failed to store imported remote audio/video file ' . $basename . ' for status ' . $remoteId);
 			$GLOBALS ['plugin_mastodon_media_import_error'] = 'media_download_write_failed';
-			plugin_mastodon_media_delete_tree($tempRoot);
 			return '';
 		}
 
@@ -1194,19 +1352,24 @@ function plugin_mastodon_build_imported_media_bbcode(&$options, $remoteStatus) {
 				$safeHeaders = plugin_mastodon_media_origin($posterUrl) === plugin_mastodon_media_origin(isset($options ['instance_url']) ? $options ['instance_url'] : '') ? $downloadHeaders : array();
 				$posterDownload = plugin_mastodon_media_download($posterUrl, $safeHeaders, $tempRoot . DIRECTORY_SEPARATOR . 'poster.part', 'image');
 				if (!empty($posterDownload ['ok']) && !empty($posterDownload ['path'])) {
-					$posterBase = preg_replace('/\.[A-Za-z0-9]{1,8}$/', '', $basename);
-					$posterExtension = plugin_mastodon_extension_from_mime_type(isset($posterDownload ['headers'] ['content-type']) ? (string) $posterDownload ['headers'] ['content-type'] : '', 'jpg');
-					$posterName = plugin_mastodon_safe_filename($posterBase . '-poster.' . $posterExtension);
-					if (@rename((string) $posterDownload ['path'], $tempImageDir . DIRECTORY_SEPARATOR . $posterName)) {
-						$posterRelative = 'images/mastodon/status-' . $remoteId . '/' . $posterName;
+					$posterName = plugin_mastodon_remote_download_basename($posterDownload ['path'], 'image', $attachIndex);
+					if ($posterName === '') {
+						$GLOBALS ['plugin_mastodon_media_import_error'] = 'media_import_invalid_content';
+						return '';
 					}
+					$posterRelative = 'poster-' . $posterName;
+					if (!@rename($posterDownload ['path'], $tempPosterDir . DIRECTORY_SEPARATOR . $posterRelative)) {
+						$GLOBALS ['plugin_mastodon_media_import_error'] = 'media_download_write_failed';
+						return '';
+					}
+					$hasPosters = true;
 				}
 			}
 		}
 
 		$avItems [] = array(
 			'type' => $type === 'audio' ? 'audio' : 'video',
-			'relative_path' => 'attachs/mastodon/status-' . $remoteId . '/' . $basename,
+			'filename' => $basename,
 			'poster' => $posterRelative,
 			'loop' => $type === 'gifv' ? '1' : '',
 			'description' => plugin_mastodon_remote_media_description($attachment)
@@ -1216,22 +1379,23 @@ function plugin_mastodon_build_imported_media_bbcode(&$options, $remoteStatus) {
 	$bbcodeParts = array();
 
 	if (!empty($imageFiles)) {
-		plugin_mastodon_media_delete_tree($imageFinalDir);
-		if (!plugin_mastodon_media_copy_tree($tempImageDir, $imageFinalDir)) {
-			plugin_mastodon_media_delete_tree($tempRoot);
-			plugin_mastodon_log('Failed to copy imported media into FlatPress images directory for status ' . $remoteId);
-			return '';
-		}
-
 		if (count($imageFiles) > 1 && !empty($imageCaptions)) {
 			$captionLines = array();
 			foreach ($imageCaptions as $fileName => $caption) {
 				$captionLines [] = $fileName . ' = ' . str_replace(array("\r", "\n"), ' ', $caption);
 			}
-			plugin_mastodon_io_write_file($imageFinalDir . DIRECTORY_SEPARATOR . '.captions.conf', implode(PHP_EOL, $captionLines) . PHP_EOL);
+			if (!plugin_mastodon_io_write_file($tempImageDir . DIRECTORY_SEPARATOR . '.captions.conf', implode(PHP_EOL, $captionLines) . PHP_EOL)) {
+				$GLOBALS ['plugin_mastodon_media_import_error'] = 'media_download_write_failed';
+				return '';
+			}
 		}
 
-		$galleryRelative = 'images/mastodon/status-' . $remoteId;
+		$revision = plugin_mastodon_publish_import_directory($tempImageDir, $imageFinalDir);
+		if ($revision === '') {
+			$GLOBALS ['plugin_mastodon_media_import_error'] = 'media_download_write_failed';
+			return '';
+		}
+		$galleryRelative = 'images/mastodon/status-' . $remoteId . '/' . $revision;
 		if (count($imageFiles) > 1) {
 			$bbcodeParts [] = '[gallery=' . $galleryRelative . ' width=' . PLUGIN_MASTODON_IMPORTED_MEDIA_WIDTH . ']';
 		} else {
@@ -1244,25 +1408,17 @@ function plugin_mastodon_build_imported_media_bbcode(&$options, $remoteStatus) {
 			$tag .= ']';
 			$bbcodeParts [] = $tag;
 		}
-	} elseif (!empty($avItems)) {
-		$posterItems = @scandir($tempImageDir);
-		if (is_array($posterItems) && count($posterItems) > 2) {
-			plugin_mastodon_media_delete_tree($imageFinalDir);
-			if (!plugin_mastodon_media_copy_tree($tempImageDir, $imageFinalDir)) {
-				plugin_mastodon_log('Failed to copy imported video poster images for status ' . $remoteId);
-			}
-		}
 	}
 
 	if (!empty($avItems)) {
-		plugin_mastodon_media_delete_tree($attachFinalDir);
-		if (!plugin_mastodon_media_copy_tree($tempAttachDir, $attachFinalDir)) {
-			plugin_mastodon_media_delete_tree($tempRoot);
-			plugin_mastodon_log('Failed to copy imported audio/video media into FlatPress attachs directory for status ' . $remoteId);
-			return implode("\n\n", $bbcodeParts);
+		$posterRevision = $hasPosters ? plugin_mastodon_publish_import_directory($tempPosterDir, $imageFinalDir) : '';
+		$revision = plugin_mastodon_publish_import_directory($tempAttachDir, $attachFinalDir);
+		if ($revision === '' || ($hasPosters && $posterRevision === '')) {
+			$GLOBALS ['plugin_mastodon_media_import_error'] = 'media_download_write_failed';
+			return '';
 		}
 		foreach ($avItems as $item) {
-			$relative = (string) $item ['relative_path'];
+			$relative = 'attachs/mastodon/status-' . $remoteId . '/' . $revision . '/' . $item ['filename'];
 			$type = (string) $item ['type'];
 			$description = !empty($item ['description']) ? plugin_mastodon_bbcode_text_escape($item ['description']) : '';
 			if ($type === 'audio') {
@@ -1277,7 +1433,8 @@ function plugin_mastodon_build_imported_media_bbcode(&$options, $remoteStatus) {
 					$tag .= ' loop="1"';
 				}
 				if (!empty($item ['poster'])) {
-					$tag .= ' poster="' . plugin_mastodon_bbcode_attr_escape((string) $item ['poster']) . '"';
+					$poster = 'images/mastodon/status-' . $remoteId . '/' . $posterRevision . '/' . $item ['poster'];
+					$tag .= ' poster="' . plugin_mastodon_bbcode_attr_escape($poster) . '"';
 				}
 				$tag .= ']';
 				if ($description !== '') {
@@ -1288,7 +1445,6 @@ function plugin_mastodon_build_imported_media_bbcode(&$options, $remoteStatus) {
 		}
 	}
 
-	plugin_mastodon_media_delete_tree($tempRoot);
 	if (empty($bbcodeParts)) {
 		return '';
 	}

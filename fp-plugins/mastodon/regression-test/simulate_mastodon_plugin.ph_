@@ -3199,6 +3199,7 @@ function simulate_run_emoticon_export_sync_case($force) {
 simulate_seed_regression_fixtures();
 
 $GLOBALS ['plugin_mastodon_test_http_no_network'] = !simulate_request_flag('live-auth');
+$GLOBALS ['plugin_mastodon_test_media_dns'] = static function ($host) { return array('93.184.216.34'); };
 // Synthetic media fixtures do not require an installed codec tool.
 $GLOBALS ['plugin_mastodon_test_video_metadata'] = array('available' => false);
 
@@ -4346,11 +4347,19 @@ $allOk = test_result(
 ) && $allOk;
 
 simulate_delete_recursive($simRoot . '/fp-content/images/mastodon');
+function simulate_import_reference($bbcode, $tag) {
+	return preg_match('~(?:\[| )' . $tag . '="?([^\s"\]]+)~', $bbcode, $match) ? $match[1] : '';
+}
+$fixtureDir = $sourceRoot . '/fp-plugins/mastodon/regression-test/fixtures/';
+$importJpeg = file_get_contents($fixtureDir . 'import-frame.jpg');
+$importPng = file_get_contents($fixtureDir . 'import-frame.png');
+$importAudio = file_get_contents($fixtureDir . 'import-silence.mp3');
+$importVideo = file_get_contents($fixtureDir . 'import-frame.mp4');
 $GLOBALS ['plugin_mastodon_test_http_responses'] ['GET https://files.example/single.jpg'] = array(
 	'ok' => true,
 	'code' => 200,
 	'headers' => array('content-type' => 'image/jpeg'),
-	'body' => 'jpeg-data-1'
+	'body' => $importJpeg
 );
 $remoteSingleMediaOptions = plugin_mastodon_default_options();
 $remoteSingleMediaOptions ['instance_url'] = 'https://mastodon.example';
@@ -4367,7 +4376,9 @@ $singleMediaBbcode = plugin_mastodon_build_imported_media_bbcode($remoteSingleMe
 ));
 $allOk = test_result(
 	'Mastodon single image imports into a FlatPress image tag and stored file',
-	strpos($singleMediaBbcode, '[img=images/mastodon/status-single-media/') !== false && is_file($simRoot . '/fp-content/images/mastodon/status-single-media/01-single.jpg'),
+	strpos($singleMediaBbcode, '[img=images/mastodon/status-single-media/') !== false
+		&& basename(simulate_import_reference($singleMediaBbcode, 'img')) === '01.jpg'
+		&& file_get_contents(ABS_PATH . FP_CONTENT . simulate_import_reference($singleMediaBbcode, 'img')) === $importJpeg,
 	$singleMediaBbcode
 ) && $allOk;
 
@@ -4376,7 +4387,7 @@ $GLOBALS ['plugin_mastodon_test_http_responses'] ['GET https://files.example/lon
 	'ok' => true,
 	'code' => 200,
 	'headers' => array('content-type' => 'image/jpeg'),
-	'body' => 'jpeg-data-long-description'
+	'body' => $importJpeg
 );
 $longMediaBbcode = plugin_mastodon_build_imported_media_bbcode($remoteSingleMediaOptions, array(
 	'id' => 'long-media-description',
@@ -4391,14 +4402,14 @@ $longMediaBbcode = plugin_mastodon_build_imported_media_bbcode($remoteSingleMedi
 ));
 $allOk = test_result(
 	'Mastodon import preserves long remote media descriptions without corrupting FlatPress image markup',
-	strpos($longMediaBbcode, '[img=images/mastodon/status-long-media-description/01-long-media-description.jpg') !== false
+	strpos($longMediaBbcode, '[img=images/mastodon/status-long-media-description/') !== false
 		&& strpos($longMediaBbcode, 'title="') !== false
 		&& strlen($longMediaBbcode) > 10000
-		&& is_file($simRoot . '/fp-content/images/mastodon/status-long-media-description/01-long-media-description.jpg'),
+		&& is_file(ABS_PATH . FP_CONTENT . simulate_import_reference($longMediaBbcode, 'img')),
 	json_encode(array(
 		'bbcode_length' => strlen($longMediaBbcode),
 		'description_length' => strlen($longRemoteMediaDescription),
-		'stored' => is_file($simRoot . '/fp-content/images/mastodon/status-long-media-description/01-long-media-description.jpg')
+		'stored' => is_file(ABS_PATH . FP_CONTENT . simulate_import_reference($longMediaBbcode, 'img'))
 	))
 ) && $allOk;
 
@@ -4406,13 +4417,13 @@ $GLOBALS ['plugin_mastodon_test_http_responses'] ['GET https://files.example/gal
 	'ok' => true,
 	'code' => 200,
 	'headers' => array('content-type' => 'image/png'),
-	'body' => 'png-data-a'
+	'body' => $importPng
 );
 $GLOBALS ['plugin_mastodon_test_http_responses'] ['GET https://files.example/gallery-b.png'] = array(
 	'ok' => true,
 	'code' => 200,
 	'headers' => array('content-type' => 'image/png'),
-	'body' => 'png-data-b'
+	'body' => $importPng
 );
 $remoteGalleryMediaOptions = plugin_mastodon_default_options();
 $remoteGalleryMediaOptions ['instance_url'] = 'https://mastodon.example';
@@ -4433,12 +4444,12 @@ $galleryMediaBbcode = plugin_mastodon_build_imported_media_bbcode($remoteGallery
 		)
 	)
 ));
+$galleryDir = ABS_PATH . FP_CONTENT . simulate_import_reference($galleryMediaBbcode, 'gallery');
 $allOk = test_result(
 	'Mastodon multiple images import into a FlatPress gallery with captions',
-	strpos($galleryMediaBbcode, '[gallery=images/mastodon/status-gallery-media width=' . PLUGIN_MASTODON_IMPORTED_MEDIA_WIDTH . ']') !== false
-		&& is_file($simRoot . '/fp-content/images/mastodon/status-gallery-media/01-gallery-a.png')
-		&& is_file($simRoot . '/fp-content/images/mastodon/status-gallery-media/02-gallery-b.png')
-		&& is_file($simRoot . '/fp-content/images/mastodon/status-gallery-media/.captions.conf'),
+	strpos($galleryMediaBbcode, '[gallery=images/mastodon/status-gallery-media/') !== false
+		&& file_get_contents($galleryDir . '/01.png') === $importPng && file_get_contents($galleryDir . '/02.png') === $importPng
+		&& file_get_contents($galleryDir . '/.captions.conf') === '01.png = Caption A' . PHP_EOL . '02.png = Caption B' . PHP_EOL,
 	$galleryMediaBbcode
 ) && $allOk;
 
@@ -4448,19 +4459,19 @@ $GLOBALS ['plugin_mastodon_test_http_responses'] ['GET https://files.example/rem
 	'ok' => true,
 	'code' => 200,
 	'headers' => array('content-type' => 'audio/mpeg'),
-	'body' => 'remote-audio-data'
+	'body' => $importAudio
 );
 $GLOBALS ['plugin_mastodon_test_http_responses'] ['GET https://files.example/remote-video.mp4'] = array(
 	'ok' => true,
 	'code' => 200,
 	'headers' => array('content-type' => 'video/mp4'),
-	'body' => 'remote-video-data'
+	'body' => $importVideo
 );
 $GLOBALS ['plugin_mastodon_test_http_responses'] ['GET https://files.example/remote-video-poster.jpg'] = array(
 	'ok' => true,
 	'code' => 200,
 	'headers' => array('content-type' => 'image/jpeg'),
-	'body' => 'remote-poster-data'
+	'body' => $importJpeg
 );
 $remoteAudioVideoOptions = plugin_mastodon_default_options();
 $remoteAudioVideoOptions ['instance_url'] = 'https://mastodon.example';
@@ -4482,13 +4493,17 @@ $audioVideoMediaBbcode = plugin_mastodon_build_imported_media_bbcode($remoteAudi
 		)
 	)
 ));
+$audioPath = simulate_import_reference($audioVideoMediaBbcode, 'audioplayer');
+$videoPath = simulate_import_reference($audioVideoMediaBbcode, 'videoplayer');
+$posterPath = simulate_import_reference($audioVideoMediaBbcode, 'poster');
 $allOk = test_result(
 	'Mastodon audio and video attachments import into FlatPress AudioVideo BBCode and stored files',
-	strpos($audioVideoMediaBbcode, '[audioplayer="attachs/mastodon/status-audiovideo-media/01-remote-audio.mp3" controls="1"]Remote audio description[/audioplayer]') !== false
-		&& strpos($audioVideoMediaBbcode, '[videoplayer="attachs/mastodon/status-audiovideo-media/02-remote-video.mp4" controls="1" poster="images/mastodon/status-audiovideo-media/02-remote-video-poster.jpg"]Remote video description[/videoplayer]') !== false
-		&& is_file($simRoot . '/fp-content/attachs/mastodon/status-audiovideo-media/01-remote-audio.mp3')
-		&& is_file($simRoot . '/fp-content/attachs/mastodon/status-audiovideo-media/02-remote-video.mp4')
-		&& is_file($simRoot . '/fp-content/images/mastodon/status-audiovideo-media/02-remote-video-poster.jpg'),
+	basename($audioPath) === '01.mp3' && basename($videoPath) === '02.mp4' && basename($posterPath) === 'poster-02.jpg'
+		&& strpos($audioVideoMediaBbcode, 'controls="1"]Remote audio description[/audioplayer]') !== false
+		&& strpos($audioVideoMediaBbcode, '"]Remote video description[/videoplayer]') !== false
+		&& file_get_contents(ABS_PATH . FP_CONTENT . $audioPath) === $importAudio
+		&& file_get_contents(ABS_PATH . FP_CONTENT . $videoPath) === $importVideo
+		&& file_get_contents(ABS_PATH . FP_CONTENT . $posterPath) === $importJpeg,
 	$audioVideoMediaBbcode
 ) && $allOk;
 
@@ -4505,7 +4520,7 @@ $GLOBALS ['plugin_mastodon_test_http_responses'] ['GET https://cdn.example/fallb
 	'ok' => true,
 	'code' => 200,
 	'headers' => array('content-type' => 'video/mp4'),
-	'body' => 'fallback-video-data'
+	'body' => $importVideo
 );
 $audioVideoFallbackBbcode = plugin_mastodon_build_imported_media_bbcode($remoteAudioVideoOptions, array(
 	'id' => 'audiovideo-fallback',
@@ -4519,16 +4534,64 @@ $audioVideoFallbackBbcode = plugin_mastodon_build_imported_media_bbcode($remoteA
 		)
 	)
 ));
-$fallbackVideoPath = $simRoot . '/fp-content/attachs/mastodon/status-audiovideo-fallback/01-fallback-video.mp4';
+$fallbackVideoPath = ABS_PATH . FP_CONTENT . simulate_import_reference($audioVideoFallbackBbcode, 'videoplayer');
 $fallbackVideoBody = is_file($fallbackVideoPath) ? file_get_contents($fallbackVideoPath) : '';
 $allOk = test_result(
 	'Mastodon audio/video import retries alternate direct media URLs when the first download candidate fails',
-	strpos($audioVideoFallbackBbcode, '[videoplayer="attachs/mastodon/status-audiovideo-fallback/01-fallback-video.mp4" controls="1"]') !== false
+	strpos($audioVideoFallbackBbcode, '[videoplayer="attachs/mastodon/status-audiovideo-fallback/') !== false
 		&& strpos($audioVideoFallbackBbcode, 'Remote fallback video description[/videoplayer]') !== false
-		&& $fallbackVideoBody === 'fallback-video-data'
+		&& $fallbackVideoBody === $importVideo
 		&& count(simulate_recorded_http_requests()) === 2,
 	json_encode(array('bbcode' => $audioVideoFallbackBbcode, 'requests' => simulate_recorded_http_requests()))
 ) && $allOk;
+
+// Content, never a URL suffix or an HTTP header, selects the published media filename.
+$securityOptions = plugin_mastodon_default_options();
+$mediaTestUrl = 'https://files.example/report.php';
+$posterTestUrl = 'https://files.example/cover.phtml.jpg';
+$mediaStatus = array('id' => 'checked-media', 'media_attachments' => array(array('type' => 'image', 'url' => $mediaTestUrl)));
+$mockMedia = static function ($url, $body, $header) {
+	$GLOBALS ['plugin_mastodon_test_http_responses'] ['GET ' . $url] = array('ok' => true, 'code' => 200, 'headers' => array('content-type' => $header), 'body' => $body);
+};
+plugin_mastodon_download_budget_start();
+$mockMedia($mediaTestUrl, $importPng, 'application/octet-stream');
+$approved = plugin_mastodon_build_imported_media_bbcode($securityOptions, $mediaStatus);
+$approvedPath = ABS_PATH . FP_CONTENT . simulate_import_reference($approved, 'img');
+$allOk = test_result('A real PNG from a single misleading suffix gets only the generated PNG name',
+	basename($approvedPath) === '01.png' && is_file($approvedPath) && file_get_contents($approvedPath) === $importPng) && $allOk;
+$publishedRoot = $simRoot . '/fp-content/images/mastodon/status-checked-media';
+$publishedBefore = scandir($publishedRoot);
+$failedRejections = array();
+foreach (array('plain text' => 'ordinary text', 'SVG' => '<svg xmlns="http://www.w3.org/2000/svg"/>',
+	'truncated PNG' => substr($importPng, 0, 24), 'wrong attachment family' => $importVideo) as $label => $invalid) {
+	plugin_mastodon_download_budget_start();
+	$mockMedia($mediaTestUrl, $invalid, 'image/png');
+	$rejected = plugin_mastodon_build_imported_media_bbcode($securityOptions, $mediaStatus);
+	if ($rejected !== '' || $GLOBALS['plugin_mastodon_media_import_error'] !== 'media_import_invalid_content' || scandir($publishedRoot) !== $publishedBefore || file_get_contents($approvedPath) !== $importPng) {
+		$failedRejections [] = $label;
+	}
+}
+$allOk = test_result('Text, SVG, truncated PNG and wrong-family reimports preserve the published image', !$failedRejections, implode(', ', $failedRejections)) && $allOk;
+$mockMedia($mediaTestUrl, $importPng, 'image/png');
+file_put_contents($approvedPath, 'locally modified fixture');
+plugin_mastodon_download_budget_start();
+$allOk = test_result('A damaged existing media revision is never referenced by a new import', plugin_mastodon_build_imported_media_bbcode($securityOptions, $mediaStatus) === '' && $GLOBALS ['plugin_mastodon_media_import_error'] === 'media_download_write_failed' && file_get_contents($approvedPath) === 'locally modified fixture') && $allOk;
+file_put_contents($approvedPath, $importPng);
+$mediaStatus['media_attachments'][0] = array('type' => 'gifv', 'url' => $mediaTestUrl, 'preview_url' => $posterTestUrl);
+$mockMedia($mediaTestUrl, $importVideo, 'image/jpeg');
+$mockMedia($posterTestUrl, $importPng, 'image/jpeg');
+plugin_mastodon_download_budget_start();
+$gifv = plugin_mastodon_build_imported_media_bbcode($securityOptions, $mediaStatus);
+$gifvPoster = ABS_PATH . FP_CONTENT . simulate_import_reference($gifv, 'poster');
+$gifvVideo = ABS_PATH . FP_CONTENT . simulate_import_reference($gifv, 'videoplayer');
+$allOk = test_result('GIFV and a double-suffix poster keep their verified formats, loop flag and old image reference', strpos($gifv, 'loop="1"') !== false && basename($gifvVideo) === '01.mp4' && basename($gifvPoster) === 'poster-01.png' && file_get_contents($gifvVideo) === $importVideo && file_get_contents($gifvPoster) === $importPng && is_file($approvedPath)) && $allOk;
+$mockMedia($posterTestUrl, 'ordinary text', 'image/jpeg');
+plugin_mastodon_download_budget_start();
+$allOk = test_result('Invalid replacement poster aborts the whole import and preserves the previous player', plugin_mastodon_build_imported_media_bbcode($securityOptions, $mediaStatus) === '' && $GLOBALS['plugin_mastodon_media_import_error'] === 'media_import_invalid_content' && is_file($gifvPoster) && is_file($gifvVideo)) && $allOk;
+$mockMedia($mediaTestUrl, substr($importVideo, 0, 28), 'video/mp4');
+plugin_mastodon_download_budget_start();
+$allOk = test_result('A container brand without tracks or sample data is rejected', plugin_mastodon_build_imported_media_bbcode($securityOptions, $mediaStatus) === '' && $GLOBALS['plugin_mastodon_media_import_error'] === 'media_import_invalid_content') && $allOk;
+plugin_mastodon_download_budget_start();
 
 // Scheduling tests
 
@@ -4645,11 +4708,7 @@ $fallbackState = plugin_mastodon_default_state();
 $fallbackState ['last_run'] = '2026-03-13 23:05:00';
 $fallbackStored = plugin_mastodon_state_fallback_store($fallbackState);
 $fallbackLoaded = plugin_mastodon_state_fallback_read();
-$allOk = test_result(
-	'Full Mastodon state fallback is not stored in APCu',
-	!$fallbackStored && $fallbackLoaded === array(),
-	json_encode(array('stored' => $fallbackStored, 'loaded' => $fallbackLoaded))
-) && $allOk;
+$allOk = test_result('Full Mastodon state fallback is not stored in APCu', !$fallbackStored && $fallbackLoaded === array(), json_encode(array('stored' => $fallbackStored, 'loaded' => $fallbackLoaded))) && $allOk;
 
 $rateLimitOptions = plugin_mastodon_default_options();
 $rateLimitOptions ['instance_url'] = 'https://mastodon.example';
@@ -4753,9 +4812,7 @@ $legacyInstanceInfoJson = json_encode(array('version' => '4.3.9'));
 $legacyDeleteOptions ['instance_info_json'] = is_string($legacyInstanceInfoJson) ? $legacyInstanceInfoJson : '';
 $GLOBALS ['plugin_mastodon_test_rate_limit_budgets'] = array('requests' => 10, 'media_uploads' => 24, 'deletes' => 1, 'remote_remaining_floor' => 0);
 $GLOBALS ['plugin_mastodon_test_http_requests'] = array();
-$GLOBALS ['plugin_mastodon_test_http_responses'] = array(
-	'DELETE https://legacy.example/api/v1/statuses/legacy-delete-1' => array('ok' => true, 'code' => 200, 'headers' => array('X-RateLimit-Remaining' => '298'), 'body' => '{}')
-);
+$GLOBALS ['plugin_mastodon_test_http_responses'] = array('DELETE https://legacy.example/api/v1/statuses/legacy-delete-1' => array('ok' => true, 'code' => 200, 'headers' => array('X-RateLimit-Remaining' => '298'), 'body' => '{}'));
 plugin_mastodon_rate_limit_guard_start('simulation_legacy_delete_without_media_parameter');
 $legacyDeleteResult = plugin_mastodon_delete_status($legacyDeleteOptions, 'legacy-delete-1', true);
 $legacyDeleteSummary = plugin_mastodon_rate_limit_guard_summary();
@@ -5006,7 +5063,6 @@ $allOk = test_result(
 $GLOBALS ['fp_config'] = $originalFpConfigForTimeoffset;
 $GLOBALS ['EARLY_FP_CONFIG'] = $originalEarlyFpConfigForTimeoffset;
 plugin_mastodon_runtime_cache_clear('core');
-
 
 $allOk = test_result(
 	'Sync start date normalization accepts valid ISO dates',
@@ -5310,7 +5366,7 @@ $GLOBALS ['plugin_mastodon_test_http_responses'] = array(
 		'ok' => true,
 		'code' => 200,
 		'headers' => array('content-type' => 'image/jpeg'),
-		'body' => 'remote-status-image-500'
+		'body' => $importJpeg
 	),
 	'GET ' . $instanceUrl . '/api/v1/statuses/500/context' => array(
 		'ok' => true,
@@ -5492,7 +5548,6 @@ $allOk = test_result(
 		'has_pretty_entries_indent' => is_string($compactPayload) ? (strpos($compactPayload, "\n    \"entries\"") !== false) : null
 	))
 ) && $allOk;
-
 
 $boundedState = plugin_mastodon_default_state();
 foreach (array('entry260314-160000' => 'compact-comment-a', 'entry260314-170000' => 'compact-comment-b') as $boundedEntryId => $boundedRemoteId) {
@@ -6424,7 +6479,7 @@ $expectedImportedTs = plugin_mastodon_parse_iso_timestamp('2026-03-12T23:30:00Z'
 
 $allOk = test_result(
 	'Remote entry imported through sync with Mastodon media visible in FlatPress',
-	$result ['ok'] && $importedEntryId !== '' && isset($importedEntry ['subject']) && $importedEntry ['subject'] === 'Remote status body' && strpos($importedEntry ['content'], '@spacesjut@mastodon.social') !== false && strpos($importedEntry ['content'], '[img=images/mastodon/status-500/') !== false && is_file($simRoot . '/fp-content/images/mastodon/status-500/01-remote-status-500.jpg'),
+	$result ['ok'] && $importedEntryId !== '' && isset($importedEntry ['subject']) && $importedEntry ['subject'] === 'Remote status body' && strpos($importedEntry ['content'], '@spacesjut@mastodon.social') !== false && strpos($importedEntry ['content'], '[img=images/mastodon/status-500/') !== false && is_file(ABS_PATH . FP_CONTENT . simulate_import_reference($importedEntry ['content'], 'img')),
 	$importedEntryId
 ) && $allOk;
 
@@ -13887,7 +13942,6 @@ $widgetOptions ['instance_url'] = $instanceUrl;
 $widgetOptions ['access_token'] = 'token123';
 plugin_mastodon_save_options($widgetOptions);
 plugin_mastodon_runtime_cache_clear();
-$GLOBALS ['plugin_mastodon_test_profile_avatar_responses'] = array();
 $GLOBALS ['plugin_mastodon_test_profile_cache_events'] = array();
 $GLOBALS ['plugin_mastodon_test_http_requests'] = array();
 $GLOBALS ['plugin_mastodon_test_http_responses'] = array(
@@ -14518,7 +14572,6 @@ plugin_mastodon_save_options($schedulerOriginalOptions);
 
 $GLOBALS ['plugin_mastodon_test_http_requests'] = array();
 
-
 // Media safety: real plugin sink/planner/import coordinator with deterministic boundaries.
 $safetyOriginalOptions = plugin_mastodon_get_options();
 $allOk = test_result(
@@ -14584,11 +14637,28 @@ $safetyState = plugin_mastodon_default_state();
 $safetyImported = plugin_mastodon_import_remote_entry($safetyOptions, $safetyState, $safetyStatus);
 $allOk = test_result('Failed media import does not create an entry or advance its mapping', $safetyImported === false && empty($safetyState ['entries_remote']) && $safetyState ['last_error'] === 'media_download_file_too_large') && $allOk;
 plugin_mastodon_download_budget_start();
-$GLOBALS ['plugin_mastodon_test_http_responses'] ['GET ' . $safetyUrl] ['body'] = '1234';
+$GLOBALS ['plugin_mastodon_test_download_limits'] ['video'] = strlen($importVideo);
+$GLOBALS ['plugin_mastodon_test_download_limits'] ['total'] = strlen($importVideo);
+$GLOBALS ['plugin_mastodon_test_http_responses'] ['GET ' . $safetyUrl] ['body'] = $importVideo;
 $safetyImported = plugin_mastodon_import_remote_entry($safetyOptions, $safetyState, $safetyStatus);
 $GLOBALS ['plugin_mastodon_test_http_requests'] = array();
 $safetyReplay = plugin_mastodon_import_remote_entry($safetyOptions, $safetyState, $safetyStatus);
 $allOk = test_result('Successful media imports resume after failure and unchanged replays consume no downloads', is_string($safetyImported) && $safetyImported !== '' && $safetyReplay === $safetyImported && count($GLOBALS ['plugin_mastodon_test_http_requests']) === 0) && $allOk;
+
+if (is_string($safetyImported) && $safetyImported !== '') {
+	$priorEntry = entry_parse($safetyImported);
+	$priorMeta = $safetyState ['entries'] [$safetyImported];
+	$safetyStatus ['content'] = '<p>Changed remote entry</p>';
+	$GLOBALS ['plugin_mastodon_test_http_responses'] ['GET ' . $safetyUrl] ['body'] = 'ordinary text';
+	plugin_mastodon_download_budget_start();
+	$retry = plugin_mastodon_import_remote_entry($safetyOptions, $safetyState, $safetyStatus);
+	$entryPreserved = $retry === false && $safetyState ['last_error'] === 'media_import_invalid_content'
+		&& $priorEntry === entry_parse($safetyImported) && $priorMeta === $safetyState ['entries'] [$safetyImported]
+		&& $safetyState ['entries_remote'] [$safetyStatus ['id']] === $safetyImported;
+} else {
+	$entryPreserved = false;
+}
+$allOk = test_result('A changed remote entry with invalid media retains its saved content and mapping', $entryPreserved) && $allOk;
 
 // Poster and video preflight use the real planner and real image metadata.
 $safetyLocal = ABS_PATH . ATTACHS_DIR . 'mastodon-sim/media-safety.mp4';
@@ -14719,6 +14789,51 @@ try {
 }
 $allOk = test_result('Multipart total cap includes file poster and framing before any large reads', !$multipartCombined ['ok'] && $multipartCombined ['body'] === '' && $multipartCombined ['error'] === 'multipart_body_limit_exceeded') && $allOk;
 plugin_mastodon_media_delete_tree($multipartDir);
+
+// All fixtures use the mock transport. A rejected hop must never appear in its request log.
+plugin_mastodon_download_budget_start();
+unset($GLOBALS ['plugin_mastodon_test_download_limits']);
+$blockedMediaUrl = 'https://private-media.fixture.test/asset';
+$GLOBALS ['plugin_mastodon_test_media_dns'] = static function ($host) {
+	return $host === 'private-media.fixture.test' ? array('93.184.216.34', 'fd00::1') : array('93.184.216.34');
+};
+$GLOBALS ['plugin_mastodon_test_http_requests'] = array();
+$mockMedia($blockedMediaUrl, $importPng, 'image/png');
+$ssrfOptions = plugin_mastodon_default_options();
+$ssrfOptions['instance_url'] = 'https://files.example';
+$ssrfOptions['access_token'] = 'test-token';
+$safeUrl = 'https://cdn.fixture.test/image';
+$mockMedia($safeUrl, $importPng, 'image/png');
+$ssrfStatus = array('id' => 'network-policy', 'media_attachments' => array(array('type' => 'image', 'url' => $blockedMediaUrl, 'remote_url' => $safeUrl)));
+$ssrfBbcode = plugin_mastodon_build_imported_media_bbcode($ssrfOptions, $ssrfStatus);
+$requests = $GLOBALS ['plugin_mastodon_test_http_requests'];
+$allOk = test_result('Media import skips a denied candidate and downloads the public CDN fallback without credentials', simulate_import_reference($ssrfBbcode, 'img') !== '' && count($requests) === 1 && $requests [0] ['url'] === $safeUrl && $requests [0]['headers'] === array()) && $allOk;
+
+$GLOBALS ['plugin_mastodon_test_http_requests'] = array();
+$ssrfStatus ['media_attachments'] [0] = array('type' => 'video', 'url' => $mediaTestUrl, 'preview_url' => $blockedMediaUrl);
+$mockMedia($mediaTestUrl, $importVideo, 'video/mp4');
+$player = plugin_mastodon_build_imported_media_bbcode($ssrfOptions, $ssrfStatus);
+$requests = $GLOBALS ['plugin_mastodon_test_http_requests'];
+$allOk = test_result('A blocked optional poster is never requested and the verified video remains usable', simulate_import_reference($player, 'videoplayer') !== '' && simulate_import_reference($player, 'poster') === '' && count($requests) === 1 && $requests[0]['url'] === $mediaTestUrl) && $allOk;
+
+$GLOBALS ['plugin_mastodon_test_http_requests'] = array();
+$allOk = test_result('The widget avatar downloader rejects mixed DNS answers before HTTP', plugin_mastodon_profile_download_avatar($blockedMediaUrl) === array() && !$GLOBALS ['plugin_mastodon_test_http_requests']) && $allOk;
+
+$requestLog = &$GLOBALS ['plugin_mastodon_test_http_requests'];
+$requestLog = array();
+$origin = 'https://files.example';
+$cdn = 'https://cdn.fixture.test/redirect';
+$startUrl = $origin . '/redirect';
+$finishUrl = $origin . '/returned';
+$GLOBALS ['plugin_mastodon_test_http_responses'] ['GET ' . $startUrl] = array('code' => 302, 'headers' => array('location' => $cdn));
+$GLOBALS ['plugin_mastodon_test_http_responses'] ['GET ' . $cdn] = array('code' => 302, 'headers' => array('location' => $finishUrl));
+$mockMedia($finishUrl, $importPng, 'image/png');
+$ssrfStatus['media_attachments'][0] = array('type' => 'image', 'url' => $startUrl);
+$returned = plugin_mastodon_build_imported_media_bbcode($ssrfOptions, $ssrfStatus);
+$allOk = test_result('Origin credentials stay stripped when a public redirect chain returns to the instance',
+	simulate_import_reference($returned, 'img') !== '' && count($requestLog) === 3
+	&& $requestLog [0] ['headers'] === array('Authorization: Bearer test-token')
+	&& $requestLog [1] ['headers'] === array() && $requestLog [2] ['headers'] === array()) && $allOk;
 
 $exitCode = $allOk ? 0 : 2;
 simulate_print_final_summary($exitCode);

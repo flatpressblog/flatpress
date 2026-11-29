@@ -18,31 +18,63 @@ function plugin_mastodon_parse_http_response_headers($lines) {
 		}
 		elseif (strpos($line, ':') !== false) {
 			list($k, $v) = explode(':', $line, 2);
-			$result ['headers'][strtolower(trim($k))] = trim($v);
+			$result ['headers'] [strtolower(trim($k))] = trim($v);
 			}
 	}
 	return $result;
 }
-if (PHP_SAPI !== 'cli' || !isset($argv [1]) || !preg_match('#^http://127\.0\.0\.1:[0-9]+$#', $argv [1])) {
+if (PHP_SAPI !== 'cli' || !isset($argv [1]) || !preg_match('#^https?://127\.0\.0\.1:[0-9]+$#', $argv [1])) {
 	exit(2);
 }
-$base = $argv[1];
-$path = dirname(__DIR__, 3) . '/fp-content/cache/media-transport.part';
+$port = (int) parse_url($argv [1], PHP_URL_PORT);
+$scheme = parse_url($argv [1], PHP_URL_SCHEME);
+$base = $scheme . '://media.fixture.test:' . $port;
+$lookup = static function ($host) {
+	return in_array($host, array('media.fixture.test', 'mismatch.fixture.test'), true) ? array('93.184.216.34') : array();
+};
+$transfers = 0;
+// At the socket boundary only, route the approved fixture host to our local HTTP server.
+$local = static function ($target, $headers, $timeout, $deadline, $sink, &$error) use ($port, &$transfers) {
+	if (!in_array($target ['host'], array('media.fixture.test', 'mismatch.fixture.test'), true) || $target ['port'] !== $port || $target ['ip'] !== '93.184.216.34') {
+		throw new RuntimeException('Unexpected transport target');
+	}
+	$transfers++;
+	$target['ip'] = '127.0.0.1';
+	return plugin_mastodon_media_transfer($target, $headers, $timeout, $deadline, $sink, $error);
+};
+$path = tempnam(sys_get_temp_dir(), 'fp-media-');
+if ($path === false || !function_exists('curl_init')) {
+	exit(2);
+}
+register_shutdown_function(static function () use ($path) {
+	if (is_file($path)) {
+		unlink($path);
+	}
+});
 $passed = 0;
 foreach (array(false, true) as $stream) {
 	$GLOBALS ['plugin_mastodon_test_download_stream'] = $stream;
-	foreach (array('exact', 'large', 'chunked', 'truncated', 'redirect', 'loop', 'total') as $case) {
+	foreach (array('exact', 'large', 'chunked', 'truncated', 'redirect', 'loop', 'total', 'blocked-redirect', 'changed-dns') as $case) {
 		plugin_mastodon_download_budget_start();
+		$before = $transfers;
+		$resolutions = 0;
+		$caseLookup = static function ($host) use ($case, $lookup, &$resolutions) {
+			$resolutions++;
+			return $case === 'changed-dns' && $resolutions > 1 ? array('10.0.0.1') : $lookup($host);
+		};
 		if ($case === 'total') {
-			plugin_mastodon_download_to_file($base . '/exact', array(), $path, 'video');
-			plugin_mastodon_download_to_file($base . '/exact', array(), $path, 'video');
+			plugin_mastodon_download_to_file($base . '/exact', array(), $path, 'video', $local, $lookup);
+			plugin_mastodon_download_to_file($base . '/exact', array(), $path, 'video', $local, $lookup);
 		}
-		$result = plugin_mastodon_download_to_file($base . '/' . ($case === 'total' ? 'exact' : $case), array(), $path, 'video');
+		$result = plugin_mastodon_download_to_file($base . '/' . ($case === 'total' ? 'exact' : $case), array(), $path, 'video', $local, $caseLookup);
 		$expected = in_array($case, array('exact', 'redirect'), true);
 		$ok = $result ['ok'] === $expected && $result ['body'] === '';
 		$ok = $ok && ($expected ? file_get_contents($path) === '12345678' : !is_file($path));
 		if ($case === 'total') {
-			$ok = $ok && $result['error'] === 'media_download_total_budget_exhausted';
+			$ok = $ok && $result ['error'] === 'media_download_total_budget_exhausted';
+		}
+		if (in_array($case, array('blocked-redirect', 'changed-dns'), true)) {
+			$ok = $ok && $result['error'] === 'media_download_blocked_target' && $transfers === $before + 1;
 		}
 		echo ($ok ? '[OK] ' : '[FAIL] ') . ($stream ? 'stream ' : 'curl ') . $case . PHP_EOL;
 		if (!$ok) {
@@ -51,7 +83,46 @@ foreach (array(false, true) as $stream) {
 		}
 		$passed++;
 	}
+	if ($scheme === 'https') {
+		plugin_mastodon_download_budget_start();
+		$mismatch = plugin_mastodon_download_to_file('https://mismatch.fixture.test:' . $port . '/exact', array(), $path, 'image', $local, $lookup);
+		if ($mismatch ['ok'] || $mismatch ['code'] !== 0 || $mismatch ['error'] !== 'media_download_transport_failed' || is_file($path)) {
+			throw new RuntimeException('TLS certificate name mismatch was not rejected');
+		}
+		echo '[OK] ' . ($stream ? 'stream' : 'curl') . ' TLS certificate name mismatch' . PHP_EOL;
+		$passed++;
+	}
 }
+// Pure policy checks. Neither DNS nor a socket is used for these addresses.
+$deny = array('127.0.0.1', '0.0.0.0', '10.0.0.1', '172.16.1.2', '192.168.1.1', '169.254.1.1', '100.64.0.1', '224.0.0.1', '198.18.0.1', '192.0.2.1', '168.63.129.16', '::', '::1', 'fc00::1', 'fe80::1', 'ff02::1', '::ffff:127.0.0.1', '64:ff9b::1', '2002::1', '2001:db8::1', '3fff::1');
+foreach ($deny as $ip) {
+	if (plugin_mastodon_media_public_ip($ip)) {
+		throw new RuntimeException('Special address accepted');
+	}
+}
+$public = array('93.184.216.34', '2606:4700:4700::1111');
+$publicDns = static function ($host) use ($public) {
+	return $public;
+};
+foreach (array('http://localhost/', 'http://router.local/', 'http://127.1/', 'http://2130706433/', 'http://0177.0.0.1/', 'http://0x7f000001/', 'http://[::1]/', 'http://[fe80::1%25eth0]/', 'https://name@media.fixture.test/', 'file:///unused', 'https://media.fixture.test:0/') as $url) {
+	if (plugin_mastodon_media_target($url, $publicDns)) {
+		throw new RuntimeException('Ambiguous or local URL accepted');
+	}
+}
+foreach (array(array(), array($public [0], 'fd00::1'), array('10.0.0.2', $public [1])) as $addresses) {
+	$fixtureDns = static function ($host) use ($addresses) {
+		return $addresses;
+	};
+	if (plugin_mastodon_media_target($base, $fixtureDns)) {
+		throw new RuntimeException('Unverified DNS result accepted');
+	}
+}
+$v6 = plugin_mastodon_media_target('https://[' . $public[1] . ']/image', $publicDns);
+$dual = plugin_mastodon_media_target('https://media.fixture.test/image', $publicDns);
+if (!$v6 || $v6 ['ip'] !== $public [1] || !$dual || $dual ['ip'] !== $public [0]) {
+	throw new RuntimeException('Public target rejected');
+}
+echo '[OK] destination policy for IP literals, URL authorities and mixed DNS results' . PHP_EOL;
 @unlink($path);
 echo 'Transport checks: ' . $passed . ' passed' . PHP_EOL;
 ?>

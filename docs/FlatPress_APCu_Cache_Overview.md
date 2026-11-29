@@ -918,7 +918,7 @@ Because all wrapper calls pass through `apcu_key()`, the effective APCu key is:
 
 **Fallback behavior:**
 
-If APCu is not available for the current request, the same fragment cache automatically falls back to the existing file-backed storage below `CACHE_DIR/smarty-block-cache/...`.
+If APCu is unavailable, fragments use a private instance directory outside the web root or render live if that directory cannot be used. See [filesystem fallback and upgrade cleanup](FlatPress_Smarty_Cache_Overview.md#filesystem-fallback).
 
 **Impact:**  
 Medium–High. For hot widget and feed fragments this removes the filesystem read/write step entirely and replaces it with an in-memory APCu fetch/store round-trip.

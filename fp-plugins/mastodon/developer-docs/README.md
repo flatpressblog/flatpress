@@ -62,22 +62,17 @@ php -d memory_limit=4800M .dist/phpstan.phar analyse -c .dist/phpstan.neon.dist 
 The combined analysis exceeded 3200 MB in the verified PHP 8.5.5 Windows run;
 4800 MB was sufficient. `--debug --no-progress` may be added for serial analysis.
 
-The distributed configuration checks the declared PHP 7.2 through 8.5 range and scans Smarty 5.8.5 types without analyzing Smarty core itself.
-
-For installed instances with `.setup/`, use the local override below.
+The distributed configuration checks the declared PHP 7.2 through 8.6 range and scans Smarty 5.9.0 types without analyzing Smarty core itself.
 
 ### PHPStan on an installed instance
 
-After installation, `admin.php` attempts to rename `setup.php` to `.setup.php`
-and `setup/` to `.setup/`. Because `.setup/` is excluded from analysis, PHPStan
-can then report two `function.notFound` diagnostics for `setup_path_mode()` in
-`core.fileio.php` and `core.filesystem.php`. These are symbol-discovery diagnostics,
-not demonstrated PHP runtime defects. A full scan of the uninstalled repository
-can discover the function in the visible `setup/` directory.
+Installation can rename `setup/` to `.setup/`. In a source checkout, PHPStan discovers
+`setup_path_mode()` in the visible setup tree. For an installed snapshot the project
+bootstrap loads the same declarations from the hidden permission helper. The command above
+therefore works in both layouts with `-c .dist/phpstan.neon.dist`.
 
-Keep the installed-only `scanFiles` entry commented out in the shared
-`phpstan.neon.dist`. For an installed instance, use a local `.dist/phpstan.neon`
-that is kept out of version control:
+For older bootstraps that report `setup_path_mode()` as missing in `core.fileio.php`
+and `core.filesystem.php`, the equivalent local `.dist/phpstan.neon` configuration is:
 
 ```neon
 includes:
@@ -88,11 +83,7 @@ parameters:
         - ../.setup/lib/permissions.lib.php
 ```
 
-Run PHPStan with `-c .dist/phpstan.neon` for that instance. The earlier full
-analysis passed after scanning this same hidden helper; it does
-not require a permanent installed-only path in the shared configuration. No
-plugin function-body changes or diagnostic suppressions are needed. This
-follows PHPStan's [local configuration override workflow](https://phpstan.org/config-reference#multiple-files).
+Select that local configuration with `-c .dist/phpstan.neon` when using the older bootstrap.
 
 ## Simulation harness quick reference
 
@@ -134,6 +125,8 @@ and the multipart memory fallback. Import retry and cursor rules are in
 [the state model](02-State-Model.md#media-retries-and-instance-freshness);
 verification commands and limits are in
 [the regression matrix](05-Regression-Test-Matrix.md#media-verification-and-evidence-limitations).
-The additional local transport test is available as
-`regression-test/media-transport-test.py`. It exercises both real download
-transports without connecting to a Mastodon instance.
+The same destination policy covers attachments, fallback URLs, video posters and profile
+avatars. Accepted status attachments receive generated filenames based on their verified
+content. See [the import flow and upgrade review](06-Process-Flow.md#review-existing-imports-after-an-upgrade)
+for publication and existing installations, and [the joint regression run](05-Regression-Test-Matrix.md#snapshot-3526-security-regression-run)
+for the two Mastodon fixes and the FlatPress comment-feed cache fix.

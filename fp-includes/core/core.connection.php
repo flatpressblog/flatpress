@@ -1228,8 +1228,10 @@ function fp_setup_migration_clear_artifacts() {
 
 	$cacheOk = fp_setup_migration_clear_directory((string)CACHE_DIR);
 	$compileOk = fp_setup_migration_clear_directory((string)COMPILE_DIR);
+	require_once FP_SMARTYPLUGINS_DIR . 'block.cache.php';
+	$fragmentsCleared = fp_smarty_cache_purge_files();
 
-	if ($marker !== '') {
+	if ($marker !== '' && $fragmentsCleared) {
 		$markerDir = dirname($marker);
 		if (!is_dir($markerDir)) {
 			@mkdir($markerDir, DIR_PERMISSIONS, true);
@@ -1242,7 +1244,7 @@ function fp_setup_migration_clear_artifacts() {
 		@apcu_delete_key('config:settings:' . sha1(resolve_abspath((string)CONFIG_FILE)));
 	}
 
-	return $cacheOk || $compileOk;
+	return $fragmentsCleared && ($cacheOk || $compileOk);
 }
 
 /**

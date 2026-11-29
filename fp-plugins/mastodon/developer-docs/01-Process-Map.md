@@ -189,9 +189,10 @@ replacement entry and its immediate thread-context import. Keep the forward/reve
 hash and source unchanged for P9. This also protects matching-hash, edited-status and
 bypassed-hook cases. Unmapped remote statuses still follow the normal new-entry import path.
 
-Media import (P8) uses `plugin_mastodon_download_to_file()`. A primary download
-failure stops remote import before the cursor update; optional poster failure
-does not invalidate the primary media. See
+Media import (P8) uses `plugin_mastodon_download_to_file()`. Each candidate and redirect must pass the destination check before transfer.
+If every primary candidate fails, the import stops before the cursor update. A blocked or
+unavailable optional poster is omitted. If a received poster fails image validation, the
+import stops before publishing new references. See
 [download safety](04-API-Compatibility.md#import-streamed-downloads) and
 [retry/cursor state](02-State-Model.md#media-retries-and-instance-freshness).
 

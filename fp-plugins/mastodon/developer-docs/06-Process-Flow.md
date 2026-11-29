@@ -875,8 +875,19 @@ sequenceDiagram
 
 ### 2.5 Mastodon media attachments to FlatPress media markup
 
-Remote media import uses a URL fallback order and stores downloaded files in FlatPress-managed
-directories before it emits BBCode for the matching companion renderer.
+The importer tries the attachment's source URLs in order. It streams the response into a
+private system temporary directory outside the application and document root. PHP Fileinfo
+identifies the downloaded bytes. The requested attachment family and a fixed MIME allowlist
+determine whether the file can be published. Raster images and posters also require a matching
+GD decoder, dimensions within 16,777,216 pixels and sufficient memory. For ISO media such as
+MP4, the importer checks for sample data and an audio or video track. Other accepted audio and
+video formats use Fileinfo classification. The importer does not verify every playback frame.
+
+A generated sequence and the verified extension form the filename, for example `01.jpg` or
+`poster-01.png`. After validating the attachments, the importer publishes separate revisions
+for gallery images, players and posters. Names and file hashes determine each revision. A
+failed replacement leaves the previous BBCode and files available. An interrupted write can
+leave an unreferenced revision containing verified files.
 
 ```mermaid
 flowchart TD
@@ -887,10 +898,10 @@ flowchart TD
 	Audio["audio"]
 	Video["video or gifv"]
 	URLFallback["Source URL fallback<br/>url -> remote_url -> preview_url when safe"]
-	Download["Download with media transfer timeout"]
-	Temp["Write to temporary plugin media directory"]
-	ImageStore["Move images to fp-content/images/mastodon/status-ID"]
-	AttachStore["Move audio/video to fp-content/attachs/mastodon/status-ID"]
+	Download["Validate each candidate and redirect, then connect to the approved address"]
+	Temp["Stage privately and verify type against downloaded bytes"]
+	ImageStore["Publish verified image revision under fp-content/images/mastodon/status-ID"]
+	AttachStore["Publish verified player revision under fp-content/attachs/mastodon/status-ID"]
 	Captions["Write .captions.conf for gallery descriptions"]
 	ImageMarkup{"Image count"}
 	ImgTag["Single [img] with width and title"]
@@ -900,12 +911,24 @@ flowchart TD
 	Content["Append imported media BBCode to entry or comment"]
 
 	RemoteStatus --> Attachments --> Classify
-	Classify -- "image" --> Image --> URLFallback --> Download --> Temp --> ImageStore --> Captions --> ImageMarkup
+	Classify -- "image" --> Image --> URLFallback --> Download --> Temp --> Captions --> ImageStore --> ImageMarkup
 	ImageMarkup -- "one" --> ImgTag --> Content
 	ImageMarkup -- "many" --> GalleryTag --> Content
 	Classify -- "audio" --> Audio --> URLFallback --> Download --> Temp --> AttachStore --> AudioTag --> Content
 	Classify -- "video/gifv" --> Video --> URLFallback --> Download --> Temp --> AttachStore --> VideoTag --> Content
 ```
+
+#### Review existing imports after an upgrade
+
+Existing entries can retain direct links to legacy filenames. An unchanged remote status can
+skip downloading through its stored fingerprint. Upgrading therefore does not validate earlier
+imports. With synchronization paused, inventory files beneath `fp-content/images/mastodon/`
+and `fp-content/attachs/mastodon/`, including dotfiles, and check the former plugin staging
+directory `fp-content/plugin_mastodon/tmp/` for abandoned downloads. Check the complete filename
+(including intermediate extensions), its detected content type and the media family expected
+by the referring entry or comment. Account for legitimate gallery metadata in `.captions.conf`.
+Inspect suspect files offline and quarantine them outside the web root. Keep a backup and
+verify gallery, poster and player references before removing old files or unused revisions.
 
 ### Bounded media flow
 
@@ -914,10 +937,12 @@ flowchart TD
   A[Content run] --> B[Initialize download budget]
   B --> C[Refresh instance information when due]
   C --> D[Check status and local fingerprint]
-  D --> E[Stream primary media into bounded temporary files]
+  D --> E[Stream primary media privately and verify local content]
   E -->|Failure| F[Remove temporary files; stop import; retain cursor]
-  E -->|Success| G[Download optional poster within limits]
-  G --> H[Publish media and entry; update mapping]
+  E -->|Success| G[Download and verify optional poster]
+  G -->|Invalid content| F
+  G -->|Verified poster| H[Publish verified revisions and save entry and mapping]
+  G -->|Missing, blocked or unavailable| H
   C --> I[Prepare local export]
   I --> J[Check file limits, posters and available video metadata]
   J --> K[Existing upload and polling path]

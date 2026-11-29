@@ -5,7 +5,7 @@
  * Purpose:
  *   Cache rendered block output even when global Smarty output caching is
  *   disabled. When APCu is available, FlatPress stores fragment payloads in
- *   RAM first. Otherwise it falls back to CACHE_DIR on the filesystem.
+ *   RAM first. The file fallback uses a private directory outside the web root.
  *
  * Supported attributes:
  *   - id / key      Optional explicit cache key. Recommended for repeated
@@ -323,6 +323,63 @@ function fp_smarty_cache_backend() {
 }
 
 /**
+ * Resolve the instance's private cache. An unsafe or unavailable location is a cache miss.
+ */
+function fp_smarty_cache_private_dir($create = false) {
+	$base = realpath(sys_get_temp_dir());
+	$install = realpath(defined('ABS_PATH') ? ABS_PATH : dirname(__DIR__, 2));
+	$documentRoot = (string) ($_SERVER ['DOCUMENT_ROOT'] ?? '');
+	if ($base === false || $install === false || $documentRoot === '') {
+		return '';
+	}
+	$dir = $base . DIRECTORY_SEPARATOR . 'flatpress-fragments-' . hash('sha256', $install);
+	foreach ([$install, $documentRoot] as $public) {
+		$root = realpath($public);
+		if ($root === false || stripos($dir . DIRECTORY_SEPARATOR, rtrim($root, '/\\') . DIRECTORY_SEPARATOR) === 0) {
+			return '';
+		}
+	}
+	if ($create && !is_dir($dir)) {
+		@mkdir($dir, PRIVATE_DIR_PERMISSIONS);
+	}
+	clearstatcache(true, $dir);
+	if (!is_dir($dir) || is_link($dir) || realpath($dir) !== $dir) {
+		return '';
+	}
+	if (DIRECTORY_SEPARATOR === '/') {
+		$mode = @fileperms($dir);
+		if ($mode === false || ($mode & 0777) !== PRIVATE_DIR_PERMISSIONS || !is_writable($dir) || (function_exists('posix_geteuid') && fileowner($dir) !== posix_geteuid())) {
+			return '';
+		}
+	}
+	return $dir;
+}
+
+/**
+ * Drop only files owned by the private fragment cache during cache maintenance.
+ */
+function fp_smarty_cache_purge_files() {
+	$dir = fp_smarty_cache_private_dir();
+	if ($dir === '') {
+		return true;
+	}
+	$files = @scandir($dir);
+	if ($files === false) {
+		return false;
+	}
+	$ok = true;
+	foreach ($files as $name) {
+		if (preg_match('/^[a-f0-9]{40}\.fragment$/D', $name)) {
+			$file = $dir . DIRECTORY_SEPARATOR . $name;
+			if (!@unlink($file) && file_exists($file)) {
+				$ok = false;
+			}
+		}
+	}
+	return $ok;
+}
+
+/**
  * @param mixed $params
  * @param mixed $template
  * @return array<string,mixed>
@@ -363,9 +420,9 @@ function fp_smarty_cache_build_state($params, $template) {
 	];
 	$hash = sha1(serialize($keyPayload));
 
-	$cacheRoot = defined('CACHE_DIR') ? CACHE_DIR : sys_get_temp_dir();
-	$cacheRoot = rtrim((string) $cacheRoot, '/\\');
-	$file = $cacheRoot . DIRECTORY_SEPARATOR . 'smarty-block-cache' . DIRECTORY_SEPARATOR . $group . DIRECTORY_SEPARATOR . substr($hash, 0, 2) . DIRECTORY_SEPARATOR . $hash . '.cache.php';
+	$backend = fp_smarty_cache_backend();
+	$dir = $enabled && $backend === 'file' ? fp_smarty_cache_private_dir(true) : '';
+	$file = $dir === '' ? '' : $dir . DIRECTORY_SEPARATOR . $hash . '.fragment';
 	$apcuKey = 'smarty:block:' . $group . ':' . $hash;
 
 	return [
@@ -374,7 +431,7 @@ function fp_smarty_cache_build_state($params, $template) {
 		'group' => $group,
 		'slot' => $slot,
 		'hash' => $hash,
-		'backend' => fp_smarty_cache_backend(),
+		'backend' => $backend,
 		'apcu_key' => $apcuKey,
 		'file' => $file,
 		'template_stamp' => (int) $meta ['source_timestamp'],
@@ -390,7 +447,7 @@ function fp_smarty_cache_decode_payload($raw) {
 		return $raw;
 	}
 	if (is_string($raw) && $raw !== '') {
-		$payload = @unserialize($raw);
+		$payload = @unserialize($raw, ['allowed_classes' => false]);
 		if (is_array($payload)) {
 			return $payload;
 		}
@@ -480,11 +537,11 @@ function fp_smarty_cache_read(array $state) {
 	}
 
 	$file = isset($state ['file']) ? (string) $state ['file'] : '';
-	if ($file === '' || !is_file($file)) {
+	if ($file === '' || is_link($file) || !is_file($file)) {
 		return null;
 	}
 
-	$raw = function_exists('io_load_file') ? io_load_file($file) : @file_get_contents($file);
+	$raw = @file_get_contents($file);
 	if (!is_string($raw) || $raw === '') {
 		return null;
 	}
@@ -523,19 +580,20 @@ function fp_smarty_cache_write(array $state, $content) {
 		return false;
 	}
 
-	$serialized = serialize($payload);
-
-	if (function_exists('io_write_file')) {
-		return (bool) io_write_file($file, $serialized);
-	}
-
+	// The generic I/O helper changes directory permissions. Keep this directory private.
 	$dir = dirname($file);
-	if (!is_dir($dir) && function_exists('fs_mkdir')) {
-		if (!fs_mkdir($dir)) {
-			return false;
+	$tmp = @tempnam($dir, 'fragment-');
+	if ($tmp === false) {
+		return false;
+	}
+	try {
+		$data = serialize($payload);
+		return dirname($tmp) === $dir && @file_put_contents($tmp, $data) === strlen($data) && @rename($tmp, $file);
+	} finally {
+		if (is_file($tmp)) {
+			@unlink($tmp);
 		}
 	}
-	return @file_put_contents($file, $serialized, LOCK_EX) !== false;
 }
 
 /**

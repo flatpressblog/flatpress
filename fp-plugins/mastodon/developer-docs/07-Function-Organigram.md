@@ -9,17 +9,17 @@ The file intentionally combines two views:
 - a human-oriented organigram that explains responsibilities, call paths and maintenance rules;
 - a generated function catalog with current line references that is checked against the loader and its explicitly included internal modules.
 
-The plugin, comprising the loader and internal modules (excluding the separate media-safety catalog), currently contains **463** named function/method declarations, using **460** distinct callable names.
+The plugin, comprising the loader and internal modules (excluding the separate media-safety catalog), currently contains **467** named function/method declarations, using **464** distinct callable names.
 
-- **457** top-level plugin functions
+- **461** top-level plugin functions
 - **6** admin action methods implemented with the shared method names `setup()`, `main()` or `onsubmit()`
 
 ## Function count
 
-The 457 top-level functions plus six class-method declarations total 463; the three shared method names account for the difference from 460 distinct names. Anonymous callbacks are outside this named catalog.
+The 461 top-level functions plus six class-method declarations total 467; the three shared method names account for the difference from 464 distinct names. Anonymous callbacks are outside this named catalog.
 
-Including the 13 functions in [the media safety appendix](#media-safety-helper-catalog),
-the full loaded plugin has 476 named declarations. The main catalog counts above
+Including the 17 functions in [the media safety appendix](#media-safety-helper-catalog),
+the full loaded plugin has 484 named declarations. The main catalog counts above
 exclude that separately checked appendix.
 
 The count above is derived from the current PHP source and verified by `developer-docs/check-consistency.php`.
@@ -181,7 +181,7 @@ This group contains the functions and shared admin action methods that FlatPress
 The hidden `mastodon_maintenance` panel must have its language/panelstrings alias in every language file before FlatPress builds `$panelstrings`; the runtime fallback remains only the second safety layer.
 
 - `plugin_mastodon_head()` — line 120 in `inc/profile.php` — Print Mastodon profile metadata into the HTML head.
-- `plugin_mastodon_widget()` — line 628 in `inc/profile.php` — Render the compact Mastodon profile widget from local cache only.
+- `plugin_mastodon_widget()` — line 634 in `inc/profile.php` — Render the compact Mastodon profile widget from local cache only.
 - `plugin_mastodon_local_comment_from_authenticated_author()` — line 206 in `inc/local-events.php` — Detect authenticated FlatPress/admin comments that do not require the public visitor opt-in marker.
 - `plugin_mastodon_optin_comment_to_reply()` — line 111 in `inc/local-events.php` — Render the optional public comment-form Mastodon/Fediverse opt-in checkbox.
 - `plugin_mastodon_on_commentcenter_comment_logged()` — line 136 in `inc/local-events.php` — Store a frontend opt-in state grant when CommentCenter holds a visitor comment for moderation instead of saving it immediately.
@@ -293,10 +293,10 @@ This group owns request-local caches, FlatPress file I/O wrappers, log rotation,
 - `plugin_mastodon_profile_avatar_url_from_account()` — line 345 in `inc/profile.php` — Choose the preferred Mastodon avatar URL, preferring `avatar_static`.
 - `plugin_mastodon_profile_avatar_type()` — line 361 in `inc/profile.php` — Detect and allow only supported avatar image MIME types.
 - `plugin_mastodon_profile_download_avatar()` — line 413 in `inc/profile.php` — Download, validate and atomically store the avatar in the local profile cache directory.
-- `plugin_mastodon_refresh_profile_cache_from_account()` — line 474 in `inc/profile.php` — Build the public profile-widget cache from a verified Mastodon account payload.
-- `plugin_mastodon_refresh_profile_cache()` — line 562 in `inc/profile.php` — Refresh the public profile-widget cache through `verify_credentials`.
-- `plugin_mastodon_refresh_profile_cache_for_sync()` — line 581 in `inc/profile.php` — Refresh the public profile-widget cache during content synchronization without deciding the sync outcome by itself.
-- `plugin_mastodon_widget_avatar_alt()` — line 607 in `inc/profile.php` — Build the localized avatar alt text for the public Mastodon widget.
+- `plugin_mastodon_refresh_profile_cache_from_account()` — line 480 in `inc/profile.php` — Build the public profile-widget cache from a verified Mastodon account payload.
+- `plugin_mastodon_refresh_profile_cache()` — line 568 in `inc/profile.php` — Refresh the public profile-widget cache through `verify_credentials`.
+- `plugin_mastodon_refresh_profile_cache_for_sync()` — line 587 in `inc/profile.php` — Refresh the public profile-widget cache during content synchronization without deciding the sync outcome by itself.
+- `plugin_mastodon_widget_avatar_alt()` — line 613 in `inc/profile.php` — Build the localized avatar alt text for the public Mastodon widget.
 - `plugin_mastodon_runtime_cache_get()` — line 15 in `inc/runtime.php` — Return a value from the request-local plugin cache.
 - `plugin_mastodon_runtime_cache_set()` — line 39 in `inc/runtime.php` — Store a value in the request-local plugin cache.
 - `plugin_mastodon_runtime_cache_clear()` — line 57 in `inc/runtime.php` — Clear one request-local plugin cache bucket or the complete cache.
@@ -516,42 +516,46 @@ This group reads local entries/comments, handles local and remote media descript
 - `plugin_mastodon_entry_hash()` — line 553 in `inc/sync.php` — Build a change-detection hash for a FlatPress entry.
 - `plugin_mastodon_comment_hash()` — line 565 in `inc/sync.php` — Build a change-detection hash for a FlatPress comment.
 - `plugin_mastodon_safe_path_component()` — line 12 in `inc/media.php` — Sanitize a string so it can be used as a path component.
-- `plugin_mastodon_safe_filename()` — line 27 in `inc/media.php` — Sanitize a file name for local storage.
-- `plugin_mastodon_normalize_media_relative_path()` — line 40 in `inc/media.php` — Normalize a FlatPress media path relative to fp-content.
-- `plugin_mastodon_media_relative_to_absolute()` — line 63 in `inc/media.php` — Resolve a FlatPress media path to an absolute file path.
-- `plugin_mastodon_media_prepare_directory()` — line 76 in `inc/media.php` — Ensure that a media directory exists.
-- `plugin_mastodon_media_delete_tree()` — line 92 in `inc/media.php` — Delete a directory tree used for imported media.
-- `plugin_mastodon_media_copy_tree()` — line 119 in `inc/media.php` — Copy a directory tree used for media synchronization.
+- `plugin_mastodon_safe_filename()` — line 22 in `inc/media.php` — Sanitize a file name for local storage.
+- `plugin_mastodon_normalize_media_relative_path()` — line 35 in `inc/media.php` — Normalize a FlatPress media path relative to fp-content.
+- `plugin_mastodon_media_relative_to_absolute()` — line 58 in `inc/media.php` — Resolve a FlatPress media path to an absolute file path.
+- `plugin_mastodon_media_prepare_directory()` — line 71 in `inc/media.php` — Ensure that a media directory exists.
+- `plugin_mastodon_media_delete_tree()` — line 87 in `inc/media.php` — Delete a directory tree used for imported media.
+- `plugin_mastodon_media_copy_tree()` — line 114 in `inc/media.php` — Copy a directory tree used for media synchronization.
 - `plugin_mastodon_bbcode_attr_escape()` — line 1114 in `inc/text.php` — Escape a value for safe BBCode attribute usage.
 - `plugin_mastodon_bbcode_text_escape()` — line 1126 in `inc/text.php` — Escape plain text embedded between BBCode tags.
-- `plugin_mastodon_media_guess_mime_type()` — line 157 in `inc/media.php` — Guess the MIME type of a local media file.
-- `plugin_mastodon_media_type_from_mime()` — line 224 in `inc/media.php` — Return a stable FlatPress/Mastodon media family for a MIME type.
-- `plugin_mastodon_extension_from_mime_type()` — line 258 in `inc/media.php` — Return an appropriate file extension for a MIME type.
-- `plugin_mastodon_instance_supported_media_mime_types()` — line 305 in `inc/media.php` — Return instance-advertised supported media MIME types.
-- `plugin_mastodon_instance_media_size_limit()` — line 325 in `inc/media.php` — Return the configured byte-size limit for a media family, or 0 if unknown.
-- `plugin_mastodon_validate_local_media_item()` — line 352 in `inc/media.php` — Validate a local media item against known instance upload limits.
-- `plugin_mastodon_media_parse_tag_attributes()` — line 385 in `inc/media.php` — Parse key/value attributes from a FlatPress media tag.
-- `plugin_mastodon_media_description_from_bbcode_content()` — line 416 in `inc/media.php` — Normalize optional AudioVideo BBCode content into a Mastodon media description.
-- `plugin_mastodon_media_extract_default_path()` — line 442 in `inc/media.php` — Extract the default path parameter from a FlatPress media tag attribute string.
-- `plugin_mastodon_add_local_media_item()` — line 471 in `inc/media.php` — Append a local media item to the collection while avoiding duplicates.
-- `plugin_mastodon_collect_local_entry_media()` — line 520 in `inc/media.php` — Collect local images, galleries, audio and video referenced by an entry.
-- `plugin_mastodon_select_status_media_items()` — line 666 in `inc/media.php` — Select a Mastodon-compatible media set for one status.
-- `plugin_mastodon_prepare_entry_media_items()` — line 727 in `inc/media.php` — Normalize local entry media items for signature and export planning.
-- `plugin_mastodon_entry_media_attachment_signature_from_items()` — line 768 in `inc/media.php` — Build a signature for the actual media payload of local entry attachments.
-- `plugin_mastodon_entry_media_description_signature_from_items()` — line 791 in `inc/media.php` — Build a signature for local entry media descriptions.
-- `plugin_mastodon_entry_media_signature()` — line 810 in `inc/media.php` — Build a signature for media references contained in entry content.
-- `plugin_mastodon_remote_media_attachment_type()` — line 827 in `inc/media.php` — Return the normalized Mastodon attachment type.
-- `plugin_mastodon_remote_status_media_attachments()` — line 854 in `inc/media.php` — Extract supported media attachments from a remote Mastodon status.
-- `plugin_mastodon_remote_media_source_url()` — line 884 in `inc/media.php` — Resolve the best downloadable source URL for a remote attachment.
-- `plugin_mastodon_remote_media_source_urls()` — line 902 in `inc/media.php` — Return direct-download candidate URLs for a remote media attachment.
-- `plugin_mastodon_remote_media_description()` — line 924 in `inc/media.php` — Resolve the best description for a remote attachment.
-- `plugin_mastodon_remote_media_focus()` — line 938 in `inc/media.php` — Resolve the stored focus string for a remote attachment, if any.
-- `plugin_mastodon_remote_media_descriptors_from_status()` — line 955 in `inc/media.php` — Build sanitized remote-media descriptors from a Mastodon status payload.
-- `plugin_mastodon_remote_media_descriptors_from_media_ids()` — line 986 in `inc/media.php` — Build remote-media descriptors from freshly uploaded media IDs and the current local descriptions.
-- `plugin_mastodon_status_media_attributes()` — line 1020 in `inc/media.php` — Build media_attributes descriptors for PUT /api/v1/statuses/:id.
-- `plugin_mastodon_media_download()` — line 1055 in `inc/media.php` — Stream a remote media asset into a bounded staging file under the shared run budget.
-- `plugin_mastodon_remote_download_basename()` — line 1069 in `inc/media.php` — Build a safe basename for a downloaded remote attachment.
-- `plugin_mastodon_build_imported_media_bbcode()` — line 1102 in `inc/media.php` — Build FlatPress BBCode for imported remote media attachments.
+- `plugin_mastodon_media_guess_mime_type()` — line 149 in `inc/media.php` — Guess the MIME type of a local media file.
+- `plugin_mastodon_media_type_from_mime()` — line 216 in `inc/media.php` — Return a stable FlatPress/Mastodon media family for a MIME type.
+- `plugin_mastodon_extension_from_mime_type()` — line 250 in `inc/media.php` — Return an appropriate file extension for a MIME type.
+- `plugin_mastodon_instance_supported_media_mime_types()` — line 299 in `inc/media.php` — Return instance-advertised supported media MIME types.
+- `plugin_mastodon_instance_media_size_limit()` — line 319 in `inc/media.php` — Return the configured byte-size limit for a media family, or 0 if unknown.
+- `plugin_mastodon_validate_local_media_item()` — line 346 in `inc/media.php` — Validate a local media item against known instance upload limits.
+- `plugin_mastodon_media_parse_tag_attributes()` — line 379 in `inc/media.php` — Parse key/value attributes from a FlatPress media tag.
+- `plugin_mastodon_media_description_from_bbcode_content()` — line 410 in `inc/media.php` — Normalize optional AudioVideo BBCode content into a Mastodon media description.
+- `plugin_mastodon_media_extract_default_path()` — line 436 in `inc/media.php` — Extract the default path parameter from a FlatPress media tag attribute string.
+- `plugin_mastodon_add_local_media_item()` — line 465 in `inc/media.php` — Append a local media item to the collection while avoiding duplicates.
+- `plugin_mastodon_collect_local_entry_media()` — line 514 in `inc/media.php` — Collect local images, galleries, audio and video referenced by an entry.
+- `plugin_mastodon_select_status_media_items()` — line 660 in `inc/media.php` — Select a Mastodon-compatible media set for one status.
+- `plugin_mastodon_prepare_entry_media_items()` — line 721 in `inc/media.php` — Normalize local entry media items for signature and export planning.
+- `plugin_mastodon_entry_media_attachment_signature_from_items()` — line 762 in `inc/media.php` — Build a signature for the actual media payload of local entry attachments.
+- `plugin_mastodon_entry_media_description_signature_from_items()` — line 785 in `inc/media.php` — Build a signature for local entry media descriptions.
+- `plugin_mastodon_entry_media_signature()` — line 804 in `inc/media.php` — Build a signature for media references contained in entry content.
+- `plugin_mastodon_remote_media_attachment_type()` — line 821 in `inc/media.php` — Return the normalized Mastodon attachment type.
+- `plugin_mastodon_remote_status_media_attachments()` — line 848 in `inc/media.php` — Extract supported media attachments from a remote Mastodon status.
+- `plugin_mastodon_remote_media_source_url()` — line 878 in `inc/media.php` — Resolve the best downloadable source URL for a remote attachment.
+- `plugin_mastodon_remote_media_source_urls()` — line 896 in `inc/media.php` — Return direct-download candidate URLs for a remote media attachment.
+- `plugin_mastodon_remote_media_description()` — line 918 in `inc/media.php` — Resolve the best description for a remote attachment.
+- `plugin_mastodon_remote_media_focus()` — line 932 in `inc/media.php` — Resolve the stored focus string for a remote attachment, if any.
+- `plugin_mastodon_remote_media_descriptors_from_status()` — line 949 in `inc/media.php` — Build sanitized remote-media descriptors from a Mastodon status payload.
+- `plugin_mastodon_remote_media_descriptors_from_media_ids()` — line 980 in `inc/media.php` — Build remote-media descriptors from freshly uploaded media IDs and the current local descriptions.
+- `plugin_mastodon_status_media_attributes()` — line 1014 in `inc/media.php` — Build media_attributes descriptors for PUT /api/v1/statuses/:id.
+- `plugin_mastodon_media_download()` — line 1049 in `inc/media.php` — Stream a remote media asset into a bounded staging file under the shared run budget.
+- `plugin_mastodon_iso_media_family()` — line 1058 in `inc/media.php` — Identify the media family from ISO container tracks and sample data.
+- `plugin_mastodon_remote_download_basename()` — line 1119 in `inc/media.php` — Validate the downloaded bytes and generate the local filename from their format.
+- `plugin_mastodon_import_stage()` — line 1160 in `inc/media.php` — Allocate a private temporary directory for an import.
+- `plugin_mastodon_publish_import_directory()` — line 1179 in `inc/media.php` — Publish a verified media revision or validate an existing copy before reuse.
+- `plugin_mastodon_build_imported_media_bbcode()` — line 1242 in `inc/media.php` — Build FlatPress BBCode for imported remote media attachments.
+- `plugin_mastodon_stage_imported_media()` — line 1266 in `inc/media.php` — Check attachments and posters and build BBCode for the published revisions.
 - `plugin_mastodon_is_two_digit_path_segment()` — line 583 in `inc/sync.php` — Determine whether a FlatPress content-tree path segment is a two-digit date segment.
 - `plugin_mastodon_two_digit_year_to_full_year()` — line 592 in `inc/sync.php` — Convert a FlatPress two-digit year segment into the full year used by PHP's legacy date parser.
 - `plugin_mastodon_entry_month_end_date_key()` — line 603 in `inc/sync.php` — Return the last date key that can occur inside a FlatPress YY/MM content directory.
@@ -614,14 +618,14 @@ This group performs network-facing work: request budgeting, persistent rate-limi
 - `plugin_mastodon_status_text_length()` — line 1201 in `inc/text.php` — Calculate the Mastodon-visible length of a plain-text status.
 - `plugin_mastodon_limit_status_text()` — line 1234 in `inc/text.php` — Limit Mastodon plain text while respecting the instance URL budget.
 - `plugin_mastodon_http_request_multipart()` — line 826 in `inc/api.php` — Perform a multipart HTTP request.
-- `plugin_mastodon_fetch_media_attachment()` — line 1304 in `inc/media.php` — Fetch the current processing status of a Mastodon media attachment.
-- `plugin_mastodon_delete_media_attachment()` — line 1314 in `inc/media.php` — Delete an uploaded Mastodon media attachment before it is attached to a final status.
-- `plugin_mastodon_cleanup_uploaded_media()` — line 1337 in `inc/media.php` — Best-effort cleanup for uploaded Mastodon media that never reached a final status request.
-- `plugin_mastodon_media_processing_attempts()` — line 1379 in `inc/media.php` — Determine how patiently the plugin should wait for Mastodon media processing.
-- `plugin_mastodon_media_transfer_timeout()` — line 1403 in `inc/media.php` — Determine a practical transfer timeout for one media upload.
-- `plugin_mastodon_wait_for_media_attachment()` — line 1423 in `inc/media.php` — Wait briefly until an asynchronously uploaded Mastodon media attachment is ready.
-- `plugin_mastodon_upload_media_items()` — line 1472 in `inc/media.php` — Upload local media items to Mastodon and collect the created media IDs.
-- `plugin_mastodon_prepare_entry_media_sync_plan()` — line 1589 in `inc/media.php` — Decide whether a local entry update can reuse already-uploaded Mastodon media or needs a fresh upload.
+- `plugin_mastodon_fetch_media_attachment()` — line 1460 in `inc/media.php` — Fetch the current processing status of a Mastodon media attachment.
+- `plugin_mastodon_delete_media_attachment()` — line 1470 in `inc/media.php` — Delete an uploaded Mastodon media attachment before it is attached to a final status.
+- `plugin_mastodon_cleanup_uploaded_media()` — line 1493 in `inc/media.php` — Best-effort cleanup for uploaded Mastodon media that never reached a final status request.
+- `plugin_mastodon_media_processing_attempts()` — line 1535 in `inc/media.php` — Determine how patiently the plugin should wait for Mastodon media processing.
+- `plugin_mastodon_media_transfer_timeout()` — line 1559 in `inc/media.php` — Determine a practical transfer timeout for one media upload.
+- `plugin_mastodon_wait_for_media_attachment()` — line 1579 in `inc/media.php` — Wait briefly until an asynchronously uploaded Mastodon media attachment is ready.
+- `plugin_mastodon_upload_media_items()` — line 1628 in `inc/media.php` — Upload local media items to Mastodon and collect the created media IDs.
+- `plugin_mastodon_prepare_entry_media_sync_plan()` — line 1745 in `inc/media.php` — Decide whether a local entry update can reuse already-uploaded Mastodon media or needs a fresh upload.
 - `plugin_mastodon_parse_http_response_headers()` — line 948 in `inc/api.php` — Parse raw HTTP response headers.
 - `plugin_mastodon_stream_context_request()` — line 978 in `inc/api.php` — Perform an HTTP request through a stream context fallback.
 - `plugin_mastodon_array_is_list()` — line 1018 in `inc/api.php` — Detect whether a value is a numerically indexed list.
@@ -697,7 +701,7 @@ The appendix is alphabetical and repeats every callable function/method with the
 - `plugin_mastodon_absolute_url()` — line 116 in `inc/text.php` — Convert a URL or path into an absolute URL when possible.
 - `plugin_mastodon_account_statuses_exclude_direct_should_retry_without()` — line 721 in `inc/api.php` — Check whether a failed account-status request may be retried without the optional `exclude_direct` filter for compatible or legacy Mastodon servers.
 - `plugin_mastodon_add_dirty_entry_files()` — line 794 in `inc/sync.php` — Append existing dirty entry files by canonical FlatPress ID.
-- `plugin_mastodon_add_local_media_item()` — line 471 in `inc/media.php` — Append a local media item to the collection while avoiding duplicates.
+- `plugin_mastodon_add_local_media_item()` — line 465 in `inc/media.php` — Append a local media item to the collection while avoiding duplicates.
 - `plugin_mastodon_admin_add_info_row()` — line 156 in `inc/admin.php` — Add one admin diagnostics row when the value is available.
 - `plugin_mastodon_admin_apply_save_post()` — line 18 in `inc/admin.php` — Apply submitted admin settings while preserving hidden remote-import options.
 - `plugin_mastodon_admin_assign()` — line 347 in `inc/admin.php` — Assign plugin data to Smarty for the admin panel.
@@ -725,10 +729,10 @@ The appendix is alphabetical and repeats every callable function/method with the
 - `plugin_mastodon_build_comment_status_text()` — line 1386 in `inc/text.php` — Build the status body used when exporting a FlatPress comment.
 - `plugin_mastodon_build_entry_status_text()` — line 1312 in `inc/text.php` — Build entry status text using the first More boundary, full-entry tags and the existing server/URL budget.
 - `plugin_mastodon_build_flatpress_tag_bbcode()` — line 364 in `inc/text.php` — Build Tag plugin BBCode from a list of remote Mastodon tags.
-- `plugin_mastodon_build_imported_media_bbcode()` — line 1102 in `inc/media.php` — Build FlatPress BBCode for imported remote media attachments.
+- `plugin_mastodon_build_imported_media_bbcode()` — line 1242 in `inc/media.php` — Build FlatPress BBCode for imported remote media attachments.
 - `plugin_mastodon_build_imported_reply_quote()` — line 1240 in `inc/sync.php` — Build an optional BBCode quote block for an imported Mastodon reply.
 - `plugin_mastodon_cleanup_imported_text()` — line 622 in `inc/text.php` — Clean imported text before saving it to FlatPress.
-- `plugin_mastodon_cleanup_uploaded_media()` — line 1337 in `inc/media.php` — Best-effort cleanup for uploaded Mastodon media that never reached a final status request.
+- `plugin_mastodon_cleanup_uploaded_media()` — line 1493 in `inc/media.php` — Best-effort cleanup for uploaded Mastodon media that never reached a final status request.
 - `plugin_mastodon_clear_saved_instance_info()` — line 12 in `inc/api.php` — Remove any stored Mastodon instance information from the plugin options.
 - `plugin_mastodon_cli_comment_shard_maintenance()` — line 2883 in `inc/state.php` — Print command-line comment-shard diagnostics or perform a repair.
 - `plugin_mastodon_collect_entry_files()` — line 706 in `inc/sync.php` — Collect canonical entry files directly from FlatPress YY/MM content directories.
@@ -736,7 +740,7 @@ The appendix is alphabetical and repeats every callable function/method with the
 - `plugin_mastodon_collect_entry_files_from_month()` — line 645 in `inc/sync.php` — Collect direct entry files from one canonical FlatPress YY/MM content directory.
 - `plugin_mastodon_collect_entry_files_legacy()` — line 678 in `inc/sync.php` — Legacy fallback for non-canonical content trees.
 - `plugin_mastodon_collect_known_entry_context_targets()` — line 1714 in `inc/sync.php` — Collect known synchronized entry threads that should have their Mastodon reply context refreshed.
-- `plugin_mastodon_collect_local_entry_media()` — line 520 in `inc/media.php` — Collect local images, galleries, audio and video referenced by an entry.
+- `plugin_mastodon_collect_local_entry_media()` — line 514 in `inc/media.php` — Collect local images, galleries, audio and video referenced by an entry.
 - `plugin_mastodon_collect_scheduled_entry_files()` — line 749 in `inc/sync.php` — Collect scheduled-sync entry candidates directly from relevant FlatPress YY/MM content directories.
 - `plugin_mastodon_comment_hash()` — line 565 in `inc/sync.php` — Build a change-detection hash for a FlatPress comment.
 - `plugin_mastodon_comment_parent_fields()` — line 415 in `inc/sync.php` — Return the comment fields that may contain a parent reference.
@@ -756,7 +760,7 @@ The appendix is alphabetical and repeats every callable function/method with the
 - `plugin_mastodon_default_deletion_stats()` — line 28 in `inc/state.php` — Return the default counters for the last deletion synchronization.
 - `plugin_mastodon_default_options()` — line 11 in `inc/options.php` — Return the default plugin option values.
 - `plugin_mastodon_default_state()` — line 41 in `inc/state.php` — Return the default runtime state structure.
-- `plugin_mastodon_delete_media_attachment()` — line 1314 in `inc/media.php` — Delete an uploaded Mastodon media attachment before it is attached to a final status.
+- `plugin_mastodon_delete_media_attachment()` — line 1470 in `inc/media.php` — Delete an uploaded Mastodon media attachment before it is attached to a final status.
 - `plugin_mastodon_delete_status()` — line 1539 in `inc/api.php` — Delete a Mastodon status.
 - `plugin_mastodon_delete_status_should_retry_without_delete_media()` — line 1567 in `inc/api.php` — Check whether a failed status deletion may be caused by Mastodon versions before 4.4.0 not understanding the optional delete_media query parameter.
 - `plugin_mastodon_deletion_sync_due()` — line 2822 in `inc/state.php` — Determine whether a pending deletion synchronization may start now using UTC cooldown timestamps.
@@ -774,19 +778,19 @@ The appendix is alphabetical and repeats every callable function/method with the
 - `plugin_mastodon_ensure_profile_dir()` — line 164 in `inc/profile.php` — Ensure the public profile-widget cache directory and directory-listing guard exist.
 - `plugin_mastodon_ensure_state_dir()` — line 81 in `inc/state.php` — Ensure that the plugin runtime directory exists.
 - `plugin_mastodon_entry_hash()` — line 553 in `inc/sync.php` — Build a change-detection hash for a FlatPress entry.
-- `plugin_mastodon_entry_media_attachment_signature_from_items()` — line 768 in `inc/media.php` — Build a signature for the actual media payload of local entry attachments.
-- `plugin_mastodon_entry_media_description_signature_from_items()` — line 791 in `inc/media.php` — Build a signature for local entry media descriptions.
-- `plugin_mastodon_entry_media_signature()` — line 810 in `inc/media.php` — Build a signature for media references contained in entry content.
+- `plugin_mastodon_entry_media_attachment_signature_from_items()` — line 762 in `inc/media.php` — Build a signature for the actual media payload of local entry attachments.
+- `plugin_mastodon_entry_media_description_signature_from_items()` — line 785 in `inc/media.php` — Build a signature for local entry media descriptions.
+- `plugin_mastodon_entry_media_signature()` — line 804 in `inc/media.php` — Build a signature for media references contained in entry content.
 - `plugin_mastodon_entry_month_end_date_key()` — line 603 in `inc/sync.php` — Return the last date key that can occur inside a FlatPress YY/MM content directory.
 - `plugin_mastodon_entry_month_may_match_scheduled_window()` — line 625 in `inc/sync.php` — Determine whether a FlatPress YY/MM directory can contain scheduled-sync entry candidates.
 - `plugin_mastodon_exchange_code_for_token()` — line 1371 in `inc/api.php` — Exchange an OAuth authorization code for an access token.
 - `plugin_mastodon_extend_time_limit()` — line 1247 in `inc/runtime.php` — Best-effort refresh/increase of the PHP execution time budget for long-running Mastodon work.
-- `plugin_mastodon_extension_from_mime_type()` — line 258 in `inc/media.php` — Return an appropriate file extension for a MIME type.
+- `plugin_mastodon_extension_from_mime_type()` — line 250 in `inc/media.php` — Return an appropriate file extension for a MIME type.
 - `plugin_mastodon_extract_flatpress_tags()` — line 211 in `inc/text.php` — Extract FlatPress Tag plugin labels from an entry body.
 - `plugin_mastodon_extract_url_token()` — line 99 in `inc/text.php` — Extract the URL token from a BBCode or attribute fragment.
 - `plugin_mastodon_fediverse_creator_value()` — line 102 in `inc/profile.php` — Build the fediverse creator meta value.
 - `plugin_mastodon_fetch_account_statuses()` — line 1436 in `inc/api.php` — Fetch statuses for the authenticated Mastodon account.
-- `plugin_mastodon_fetch_media_attachment()` — line 1304 in `inc/media.php` — Fetch the current processing status of a Mastodon media attachment.
+- `plugin_mastodon_fetch_media_attachment()` — line 1460 in `inc/media.php` — Fetch the current processing status of a Mastodon media attachment.
 - `plugin_mastodon_fetch_reply_notifications()` — line 1505 in `inc/api.php` — Fetch recent mention notifications for prioritized old-thread reply hints.
 - `plugin_mastodon_fetch_status()` — line 1528 in `inc/api.php` — Fetch a single Mastodon status.
 - `plugin_mastodon_fetch_status_context()` — line 1494 in `inc/api.php` — Fetch the conversation context for a Mastodon status.
@@ -811,6 +815,7 @@ The appendix is alphabetical and repeats every callable function/method with the
 - `plugin_mastodon_import_remote_entry()` — line 1055 in `inc/sync.php` — Import an eligible remote status as an entry; preserve missing mapped entries for deletion reconciliation before media, hash or write work.
 - `plugin_mastodon_import_remote_notification_context()` — line 1455 in `inc/sync.php` — Use a notification status context to import an unmapped parent chain below a known entry.
 - `plugin_mastodon_import_remote_notification_reply()` — line 1414 in `inc/sync.php` — Directly import a notification reply when its mapped parent entry or comment is already known.
+- `plugin_mastodon_import_stage()` — line 1160 in `inc/media.php` — Allocate a private temporary directory for an import.
 - `plugin_mastodon_imported_reply_quote_payload()` — line 1197 in `inc/sync.php` — Resolve the author and body that should be quoted for an imported Mastodon reply.
 - `plugin_mastodon_imported_status_footer_bbcode()` — line 1426 in `inc/text.php` — Build the FlatPress BBCode footer that links an imported entry back to its source Mastodon status with a new-tab target.
 - `plugin_mastodon_instance_authority()` — line 56 in `inc/profile.php` — Return the Mastodon instance authority used in fediverse creator metadata.
@@ -820,9 +825,9 @@ The appendix is alphabetical and repeats every callable function/method with the
 - `plugin_mastodon_instance_document_api_version()` — line 616 in `inc/api.php` — Return the machine-readable Mastodon API compatibility version from an instance document.
 - `plugin_mastodon_instance_media_description_limit()` — line 796 in `inc/api.php` — Return the media description length limit of the configured instance.
 - `plugin_mastodon_instance_media_limit()` — line 783 in `inc/api.php` — Return the media attachment limit of the configured instance.
-- `plugin_mastodon_instance_media_size_limit()` — line 325 in `inc/media.php` — Return the configured byte-size limit for a media family, or 0 if unknown.
+- `plugin_mastodon_instance_media_size_limit()` — line 319 in `inc/media.php` — Return the configured byte-size limit for a media family, or 0 if unknown.
 - `plugin_mastodon_instance_registration_summary()` — line 177 in `inc/admin.php` — Summarize the registration state advertised by the Mastodon instance.
-- `plugin_mastodon_instance_supported_media_mime_types()` — line 305 in `inc/media.php` — Return instance-advertised supported media MIME types.
+- `plugin_mastodon_instance_supported_media_mime_types()` — line 299 in `inc/media.php` — Return instance-advertised supported media MIME types.
 - `plugin_mastodon_instance_supports_account_statuses_exclude_direct()` — line 698 in `inc/api.php` — Determine whether cached instance information confirms support for the Mastodon 4.6 `exclude_direct` account-status filter.
 - `plugin_mastodon_instance_supports_mastodon_api_v4()` — line 668 in `inc/api.php` — Centralizes cached `api_versions[mastodon] >= 4` / Mastodon `>= 4.4.0` capability decisions for status deletion and unattached-media cleanup without extra network requests.
 - `plugin_mastodon_instance_supports_media_delete()` — line 764 in `inc/api.php` — Determine whether cached instance information confirms support for deleting unattached uploaded media through DELETE /api/v1/media/:id.
@@ -836,6 +841,7 @@ The appendix is alphabetical and repeats every callable function/method with the
 - `plugin_mastodon_io_write_file()` — line 308 in `inc/runtime.php` — Write a file through the FlatPress I/O layer when available.
 - `plugin_mastodon_is_public_host()` — line 494 in `inc/text.php` — Determine whether a host name resolves to a public endpoint.
 - `plugin_mastodon_is_two_digit_path_segment()` — line 583 in `inc/sync.php` — Determine whether a FlatPress content-tree path segment is a two-digit date segment.
+- `plugin_mastodon_iso_media_family()` — line 1058 in `inc/media.php` — Identify the media family from ISO container tracks and sample data.
 - `plugin_mastodon_json_decode_string_at()` — line 222 in `inc/state.php` — Decode a JSON string literal starting at the current offset.
 - `plugin_mastodon_json_skip_ws()` — line 259 in `inc/state.php` — Skip JSON whitespace in a string scanner.
 - `plugin_mastodon_json_top_level_property_bounds()` — line 276 in `inc/state.php` — Find a top-level JSON property value in an object payload without decoding the whole object.
@@ -871,18 +877,18 @@ The appendix is alphabetical and repeats every callable function/method with the
 - `plugin_mastodon_mastodon_html_to_flatpress()` — line 873 in `inc/text.php` — Convert Mastodon HTML content into FlatPress BBCode.
 - `plugin_mastodon_mastodon_json()` — line 1284 in `inc/api.php` — Call the Mastodon API and decode a JSON response.
 - `plugin_mastodon_maybe_sync()` — line 2272 in `inc/sync.php` — Run the scheduled synchronization when the current request is due.
-- `plugin_mastodon_media_copy_tree()` — line 119 in `inc/media.php` — Copy a directory tree used for media synchronization.
-- `plugin_mastodon_media_delete_tree()` — line 92 in `inc/media.php` — Delete a directory tree used for imported media.
-- `plugin_mastodon_media_description_from_bbcode_content()` — line 416 in `inc/media.php` — Normalize optional AudioVideo BBCode content into a Mastodon media description.
-- `plugin_mastodon_media_download()` — line 1055 in `inc/media.php` — Stream a remote media asset into a bounded staging file under the shared run budget.
-- `plugin_mastodon_media_extract_default_path()` — line 442 in `inc/media.php` — Extract the default path parameter from a FlatPress media tag attribute string.
-- `plugin_mastodon_media_guess_mime_type()` — line 157 in `inc/media.php` — Guess the MIME type of a local media file.
-- `plugin_mastodon_media_parse_tag_attributes()` — line 385 in `inc/media.php` — Parse key/value attributes from a FlatPress media tag.
-- `plugin_mastodon_media_prepare_directory()` — line 76 in `inc/media.php` — Ensure that a media directory exists.
-- `plugin_mastodon_media_processing_attempts()` — line 1379 in `inc/media.php` — Determine how patiently the plugin should wait for Mastodon media processing.
-- `plugin_mastodon_media_relative_to_absolute()` — line 63 in `inc/media.php` — Resolve a FlatPress media path to an absolute file path.
-- `plugin_mastodon_media_transfer_timeout()` — line 1403 in `inc/media.php` — Determine a practical transfer timeout for one media upload.
-- `plugin_mastodon_media_type_from_mime()` — line 224 in `inc/media.php` — Return a stable FlatPress/Mastodon media family for a MIME type.
+- `plugin_mastodon_media_copy_tree()` — line 114 in `inc/media.php` — Copy a directory tree used for media synchronization.
+- `plugin_mastodon_media_delete_tree()` — line 87 in `inc/media.php` — Delete a directory tree used for imported media.
+- `plugin_mastodon_media_description_from_bbcode_content()` — line 410 in `inc/media.php` — Normalize optional AudioVideo BBCode content into a Mastodon media description.
+- `plugin_mastodon_media_download()` — line 1049 in `inc/media.php` — Stream a remote media asset into a bounded staging file under the shared run budget.
+- `plugin_mastodon_media_extract_default_path()` — line 436 in `inc/media.php` — Extract the default path parameter from a FlatPress media tag attribute string.
+- `plugin_mastodon_media_guess_mime_type()` — line 149 in `inc/media.php` — Guess the MIME type of a local media file.
+- `plugin_mastodon_media_parse_tag_attributes()` — line 379 in `inc/media.php` — Parse key/value attributes from a FlatPress media tag.
+- `plugin_mastodon_media_prepare_directory()` — line 71 in `inc/media.php` — Ensure that a media directory exists.
+- `plugin_mastodon_media_processing_attempts()` — line 1535 in `inc/media.php` — Determine how patiently the plugin should wait for Mastodon media processing.
+- `plugin_mastodon_media_relative_to_absolute()` — line 58 in `inc/media.php` — Resolve a FlatPress media path to an absolute file path.
+- `plugin_mastodon_media_transfer_timeout()` — line 1559 in `inc/media.php` — Determine a practical transfer timeout for one media upload.
+- `plugin_mastodon_media_type_from_mime()` — line 216 in `inc/media.php` — Return a stable FlatPress/Mastodon media family for a MIME type.
 - `plugin_mastodon_minutes_to_sync_time()` — line 177 in `inc/runtime.php` — Convert minutes after midnight into a normalized HH:MM time value.
 - `plugin_mastodon_normalize_boolean_option()` — line 421 in `inc/options.php` — Normalize a boolean-like option value to the stored string representation.
 - `plugin_mastodon_normalize_comment_parent_id()` — line 424 in `inc/sync.php` — Normalize a stored local comment parent identifier.
@@ -893,7 +899,7 @@ The appendix is alphabetical and repeats every callable function/method with the
 - `plugin_mastodon_normalize_head_username()` — line 17 in `inc/profile.php` — Normalize the configured Mastodon username for HTML head metadata.
 - `plugin_mastodon_normalize_import_synced_comments_as_entries()` — line 491 in `inc/options.php` — Normalize the toggle that allows importing already synchronized local comments as entries.
 - `plugin_mastodon_normalize_instance_url()` — line 279 in `inc/options.php` — Normalize the configured Mastodon instance URL.
-- `plugin_mastodon_normalize_media_relative_path()` — line 40 in `inc/media.php` — Normalize a FlatPress media path relative to fp-content.
+- `plugin_mastodon_normalize_media_relative_path()` — line 35 in `inc/media.php` — Normalize a FlatPress media path relative to fp-content.
 - `plugin_mastodon_normalize_old_thread_context_limit()` — line 545 in `inc/options.php` — Clamp the admin-configurable old-thread refresh limit to the supported 1-10 range.
 - `plugin_mastodon_normalize_old_thread_reply_check()` — line 527 in `inc/options.php` — Normalize the toggle that enables rotating context checks for known synchronized Mastodon threads.
 - `plugin_mastodon_normalize_quote_imported_reply_parent()` — line 509 in `inc/options.php` — Normalize the toggle that controls whether imported Mastodon replies should quote the replied-to comment in FlatPress.
@@ -930,8 +936,8 @@ The appendix is alphabetical and repeats every callable function/method with the
 - `plugin_mastodon_photoswipe_plugin_active()` — line 708 in `inc/options.php` — Determine whether the PhotoSwipe plugin is active for the current FlatPress request.
 - `plugin_mastodon_plain_text_from_bbcode()` — line 536 in `inc/text.php` — Convert FlatPress BBCode into plain text for Mastodon export.
 - `plugin_mastodon_prepare_emoticons_for_mastodon()` — line 459 in `inc/text.php` — Convert FlatPress emoticon shortcodes to Mastodon-safe Unicode glyphs when the plugin is active.
-- `plugin_mastodon_prepare_entry_media_items()` — line 727 in `inc/media.php` — Normalize local entry media items for signature and export planning.
-- `plugin_mastodon_prepare_entry_media_sync_plan()` — line 1589 in `inc/media.php` — Decide whether a local entry update can reuse already-uploaded Mastodon media or needs a fresh upload.
+- `plugin_mastodon_prepare_entry_media_items()` — line 721 in `inc/media.php` — Normalize local entry media items for signature and export planning.
+- `plugin_mastodon_prepare_entry_media_sync_plan()` — line 1745 in `inc/media.php` — Decide whether a local entry update can reuse already-uploaded Mastodon media or needs a fresh upload.
 - `plugin_mastodon_process_pending_comment_remote_rechecks()` — line 82 in `inc/deletion.php` — Process queued descendant reply rechecks using a small FIFO queue.
 - `plugin_mastodon_process_remote_reply_notifications()` — line 1511 in `inc/sync.php` — Process mention notifications as budgeted reply hints before normal old-thread rotation.
 - `plugin_mastodon_profile_avatar_type()` — line 361 in `inc/profile.php` — Detect and allow only supported avatar image MIME types.
@@ -951,6 +957,7 @@ The appendix is alphabetical and repeats every callable function/method with the
 - `plugin_mastodon_public_comments_url()` — line 830 in `inc/text.php` — Return the public comments URL for a FlatPress entry.
 - `plugin_mastodon_public_entry_url()` — line 803 in `inc/text.php` — Return the public URL for a FlatPress entry.
 - `plugin_mastodon_public_url_for_mastodon()` — line 517 in `inc/text.php` — Return a Mastodon-safe public URL or an empty string.
+- `plugin_mastodon_publish_import_directory()` — line 1179 in `inc/media.php` — Publish a verified media revision or validate an existing copy before reuse.
 - `plugin_mastodon_queue_comment_descendant_remote_rechecks()` — line 43 in `inc/deletion.php` — Queue the direct mapped local children of one deleted remote comment for additional verification passes.
 - `plugin_mastodon_rate_limit_acquire()` — line 1025 in `inc/runtime.php` — Reserve budget for one Mastodon API request.
 - `plugin_mastodon_rate_limit_block()` — line 981 in `inc/runtime.php` — Mark the current rate-limit guard as blocked.
@@ -974,24 +981,24 @@ The appendix is alphabetical and repeats every callable function/method with the
 - `plugin_mastodon_rate_limit_window_write()` — line 795 in `inc/runtime.php` — Persist the current rate-limit windows.
 - `plugin_mastodon_reattach_local_comment_to_entry_status()` — line 2612 in `inc/state.php` — Reattach one imported local comment to the synchronized entry status after its remote parent reply disappeared.
 - `plugin_mastodon_refresh_instance_information()` — line 343 in `inc/api.php` — Force a live refresh of the Mastodon instance information and persist the compact snapshot.
-- `plugin_mastodon_refresh_profile_cache()` — line 562 in `inc/profile.php` — Refresh the public profile-widget cache through `verify_credentials`.
-- `plugin_mastodon_refresh_profile_cache_for_sync()` — line 581 in `inc/profile.php` — Refresh the public profile-widget cache during content synchronization without deciding the sync outcome by itself.
-- `plugin_mastodon_refresh_profile_cache_from_account()` — line 474 in `inc/profile.php` — Build the public profile-widget cache from a verified Mastodon account payload.
+- `plugin_mastodon_refresh_profile_cache()` — line 568 in `inc/profile.php` — Refresh the public profile-widget cache through `verify_credentials`.
+- `plugin_mastodon_refresh_profile_cache_for_sync()` — line 587 in `inc/profile.php` — Refresh the public profile-widget cache during content synchronization without deciding the sync outcome by itself.
+- `plugin_mastodon_refresh_profile_cache_from_account()` — line 480 in `inc/profile.php` — Build the public profile-widget cache from a verified Mastodon account payload.
 - `plugin_mastodon_register_app()` — line 1328 in `inc/api.php` — Register the FlatPress application on the configured Mastodon instance.
-- `plugin_mastodon_remote_download_basename()` — line 1069 in `inc/media.php` — Build a safe basename for a downloaded remote attachment.
-- `plugin_mastodon_remote_media_attachment_type()` — line 827 in `inc/media.php` — Return the normalized Mastodon attachment type.
-- `plugin_mastodon_remote_media_description()` — line 924 in `inc/media.php` — Resolve the best description for a remote attachment.
-- `plugin_mastodon_remote_media_descriptors_from_media_ids()` — line 986 in `inc/media.php` — Build remote-media descriptors from freshly uploaded media IDs and the current local descriptions.
-- `plugin_mastodon_remote_media_descriptors_from_status()` — line 955 in `inc/media.php` — Build sanitized remote-media descriptors from a Mastodon status payload.
-- `plugin_mastodon_remote_media_focus()` — line 938 in `inc/media.php` — Resolve the stored focus string for a remote attachment, if any.
-- `plugin_mastodon_remote_media_source_url()` — line 884 in `inc/media.php` — Resolve the best downloadable source URL for a remote attachment.
-- `plugin_mastodon_remote_media_source_urls()` — line 902 in `inc/media.php` — Return direct-download candidate URLs for a remote media attachment.
+- `plugin_mastodon_remote_download_basename()` — line 1119 in `inc/media.php` — Validate the downloaded bytes and generate the local filename from their format.
+- `plugin_mastodon_remote_media_attachment_type()` — line 821 in `inc/media.php` — Return the normalized Mastodon attachment type.
+- `plugin_mastodon_remote_media_description()` — line 918 in `inc/media.php` — Resolve the best description for a remote attachment.
+- `plugin_mastodon_remote_media_descriptors_from_media_ids()` — line 980 in `inc/media.php` — Build remote-media descriptors from freshly uploaded media IDs and the current local descriptions.
+- `plugin_mastodon_remote_media_descriptors_from_status()` — line 949 in `inc/media.php` — Build sanitized remote-media descriptors from a Mastodon status payload.
+- `plugin_mastodon_remote_media_focus()` — line 932 in `inc/media.php` — Resolve the stored focus string for a remote attachment, if any.
+- `plugin_mastodon_remote_media_source_url()` — line 878 in `inc/media.php` — Resolve the best downloadable source URL for a remote attachment.
+- `plugin_mastodon_remote_media_source_urls()` — line 896 in `inc/media.php` — Return direct-download candidate URLs for a remote media attachment.
 - `plugin_mastodon_remote_status_author_label()` — line 1440 in `inc/text.php` — Build a readable account label for a Mastodon status author.
 - `plugin_mastodon_remote_status_date_key()` — line 49 in `inc/sync.php` — Determine the date key of a remote Mastodon status.
 - `plugin_mastodon_remote_status_is_importable()` — line 403 in `inc/sync.php` — Determine whether a remote Mastodon status may be imported.
 - `plugin_mastodon_remote_status_matches_content_window()` — line 189 in `inc/sync.php` — Determine whether a remote Mastodon status is inside the active content synchronization window.
 - `plugin_mastodon_remote_status_matches_sync_start()` — line 178 in `inc/sync.php` — Determine whether a remote Mastodon status should be synchronized.
-- `plugin_mastodon_remote_status_media_attachments()` — line 854 in `inc/media.php` — Extract supported media attachments from a remote Mastodon status.
+- `plugin_mastodon_remote_status_media_attachments()` — line 848 in `inc/media.php` — Extract supported media attachments from a remote Mastodon status.
 - `plugin_mastodon_remote_status_tags()` — line 274 in `inc/text.php` — Collect remote Mastodon tags from a status entity.
 - `plugin_mastodon_remote_status_timestamp()` — line 371 in `inc/sync.php` — Resolve the best timestamp for a remote Mastodon status.
 - `plugin_mastodon_remote_status_visibility()` — line 390 in `inc/sync.php` — Return the normalized visibility of a remote Mastodon status.
@@ -1004,7 +1011,7 @@ The appendix is alphabetical and repeats every callable function/method with the
 - `plugin_mastodon_runtime_cache_clear()` — line 57 in `inc/runtime.php` — Clear one request-local plugin cache bucket or the complete cache.
 - `plugin_mastodon_runtime_cache_get()` — line 15 in `inc/runtime.php` — Return a value from the request-local plugin cache.
 - `plugin_mastodon_runtime_cache_set()` — line 39 in `inc/runtime.php` — Store a value in the request-local plugin cache.
-- `plugin_mastodon_safe_filename()` — line 27 in `inc/media.php` — Sanitize a file name for local storage.
+- `plugin_mastodon_safe_filename()` — line 22 in `inc/media.php` — Sanitize a file name for local storage.
 - `plugin_mastodon_safe_path_component()` — line 12 in `inc/media.php` — Sanitize a string so it can be used as a path component.
 - `plugin_mastodon_save_options()` — line 110 in `inc/options.php` — Persist plugin options.
 - `plugin_mastodon_saved_instance_document()` — line 248 in `inc/api.php` — Read a previously stored Mastodon instance snapshot from the plugin options.
@@ -1021,7 +1028,7 @@ The appendix is alphabetical and repeats every callable function/method with the
 - `plugin_mastodon_secret_decode()` — line 248 in `inc/options.php` — Decode a previously stored secret value.
 - `plugin_mastodon_secret_encode()` — line 225 in `inc/options.php` — Encode a secret value before storing it in the configuration.
 - `plugin_mastodon_secret_key()` — line 208 in `inc/options.php` — Build the encryption key used for stored secrets.
-- `plugin_mastodon_select_status_media_items()` — line 666 in `inc/media.php` — Select a Mastodon-compatible media set for one status.
+- `plugin_mastodon_select_status_media_items()` — line 660 in `inc/media.php` — Select a Mastodon-compatible media set for one status.
 - `plugin_mastodon_should_check_old_thread_replies()` — line 536 in `inc/options.php` — Check whether known synchronized Mastodon threads should be checked for replies in rotating batches.
 - `plugin_mastodon_should_import_remote_to_local()` — line 464 in `inc/options.php` — Check whether Mastodon responses may create, update or delete local FlatPress content.
 - `plugin_mastodon_should_import_synced_comments_as_entries()` — line 500 in `inc/options.php` — Check whether a remote Mastodon status that is already mapped to a local FlatPress comment may also be imported as an entry.
@@ -1031,6 +1038,7 @@ The appendix is alphabetical and repeats every callable function/method with the
 - `plugin_mastodon_should_run_deletion_sync()` — line 591 in `inc/options.php` — Check whether the follow-up deletion synchronization is enabled.
 - `plugin_mastodon_should_sync_comments_and_replies()` — line 482 in `inc/options.php` — Check whether FlatPress comments and Mastodon replies may be synchronized in either direction.
 - `plugin_mastodon_should_update_local_from_remote()` — line 446 in `inc/options.php` — Check whether remote Mastodon updates may overwrite already existing local FlatPress content.
+- `plugin_mastodon_stage_imported_media()` — line 1266 in `inc/media.php` — Check attachments and posters and build BBCode for the published revisions.
 - `plugin_mastodon_state_cleanup_stale_comment_shards()` — line 1122 in `inc/state.php` — Remove shard files that are no longer referenced by the main state.
 - `plugin_mastodon_state_comment_entry_loaded()` — line 843 in `inc/state.php` — Check whether one entry's comment shard is loaded into the state array.
 - `plugin_mastodon_state_comment_key()` — line 1631 in `inc/state.php` — Build the compound state key used for comment mappings.
@@ -1112,7 +1120,7 @@ The appendix is alphabetical and repeats every callable function/method with the
 - `plugin_mastodon_state_write_lock_acquire()` — line 186 in `inc/state.php` — Acquire the short state-write lock used for multi-file state mutations.
 - `plugin_mastodon_state_write_lock_release()` — line 209 in `inc/state.php` — Release a state-write lock handle.
 - `plugin_mastodon_state_write_with_last_error()` — line 1975 in `inc/state.php` — Persist state and copy a failed write reason into the caller-visible last_error field.
-- `plugin_mastodon_status_media_attributes()` — line 1020 in `inc/media.php` — Build media_attributes descriptors for PUT /api/v1/statuses/:id.
+- `plugin_mastodon_status_media_attributes()` — line 1014 in `inc/media.php` — Build media_attributes descriptors for PUT /api/v1/statuses/:id.
 - `plugin_mastodon_status_missing_response()` — line 1587 in `inc/api.php` — Check whether an API response means that the referenced Mastodon status is missing.
 - `plugin_mastodon_status_text_length()` — line 1201 in `inc/text.php` — Calculate the Mastodon-visible length of a plain-text status.
 - `plugin_mastodon_status_text_url_spans()` — line 1153 in `inc/text.php` — Extract Mastodon-countable URL spans and leave trailing sentence punctuation outside the URL placeholder budget.
@@ -1144,34 +1152,38 @@ The appendix is alphabetical and repeats every callable function/method with the
 - `plugin_mastodon_timestamp_to_flatpress_time()` — line 150 in `inc/runtime.php` — Convert a real Unix timestamp into FlatPress's offset-adjusted timestamp model.
 - `plugin_mastodon_two_digit_year_to_full_year()` — line 592 in `inc/sync.php` — Convert a FlatPress two-digit year segment into the full year used by PHP's legacy date parser.
 - `plugin_mastodon_update_status()` — line 1627 in `inc/api.php` — Update an existing Mastodon status.
-- `plugin_mastodon_upload_media_items()` — line 1472 in `inc/media.php` — Upload local media items to Mastodon and collect the created media IDs.
-- `plugin_mastodon_validate_local_media_item()` — line 352 in `inc/media.php` — Validate a local media item against known instance upload limits.
+- `plugin_mastodon_upload_media_items()` — line 1628 in `inc/media.php` — Upload local media items to Mastodon and collect the created media IDs.
+- `plugin_mastodon_validate_local_media_item()` — line 346 in `inc/media.php` — Validate a local media item against known instance upload limits.
 - `plugin_mastodon_verify_credentials()` — line 1401 in `inc/api.php` — Verify the currently configured access token.
-- `plugin_mastodon_wait_for_media_attachment()` — line 1423 in `inc/media.php` — Wait briefly until an asynchronously uploaded Mastodon media attachment is ready.
-- `plugin_mastodon_widget()` — line 628 in `inc/profile.php` — Render the compact Mastodon profile widget from local cache only.
-- `plugin_mastodon_widget_avatar_alt()` — line 607 in `inc/profile.php` — Build the localized avatar alt text for the public Mastodon widget.
+- `plugin_mastodon_wait_for_media_attachment()` — line 1579 in `inc/media.php` — Wait briefly until an asynchronously uploaded Mastodon media attachment is ready.
+- `plugin_mastodon_widget()` — line 634 in `inc/profile.php` — Render the compact Mastodon profile widget from local cache only.
+- `plugin_mastodon_widget_avatar_alt()` — line 613 in `inc/profile.php` — Build the localized avatar alt text for the public Mastodon widget.
 - `plugin_mastodon_widget_lang_string()` — line 184 in `inc/profile.php` — Return localized public Mastodon widget strings with safe fallbacks.
 - `setup()` — line 85 in `inc/admin-actions.php` — Register the active Mastodon admin template and assign plugin data to Smarty.
 
 ## Media safety helper catalog
 
 All functions below are defined in `fp-plugins/mastodon/inc/media-safety.php`.
-The main catalog above covers 463 declarations across the other plugin modules
-and excludes these 13 functions. Together they cover 476 declarations. The
+The main catalog above covers 467 declarations across the other plugin modules
+and excludes these 17 functions. Together they cover 484 declarations. The
 appendix is checked separately and does not change the main catalog counts.
 
-| Function                                    | Responsibility                                            |
-| ------------------------------------------- | --------------------------------------------------------- |
-| `plugin_mastodon_download_budget_start()`   | Reset the run budget and import error marker.             |
-| `plugin_mastodon_download_limit()`          | Read local file, byte and request limits.                 |
-| `plugin_mastodon_download_write()`          | Account for transport chunks and write them completely.   |
-| `plugin_mastodon_media_origin()`            | Determine an allowed URL origin.                          |
-| `plugin_mastodon_media_redirect()`          | Resolve a redirect target.                                |
-| `plugin_mastodon_download_to_file()`        | Manage transport, redirects, deadlines and partial files. |
-| `plugin_mastodon_probe_video()`             | Run a bounded local ffprobe process and cache its result. |
-| `plugin_mastodon_video_rate()`              | Parse numeric or rational frame rates.                    |
-| `plugin_mastodon_validate_video_metadata()` | Validate video dimensions and frame rate.                 |
-| `plugin_mastodon_refresh_instance_if_due()` | Coordinate refresh and failure cooldown.                  |
+| Function                                    | Responsibility                                                                 |
+| ------------------------------------------- | ------------------------------------------------------------------------------ |
+| `plugin_mastodon_download_budget_start()`   | Reset the run budget and import error marker.                                  |
+| `plugin_mastodon_download_limit()`          | Read local file, byte and request limits.                                      |
+| `plugin_mastodon_download_write()`          | Account for transport chunks and write them completely.                        |
+| `plugin_mastodon_media_dns()`               | Look up IPv4 and IPv6 addresses for one absolute DNS name.                     |
+| `plugin_mastodon_media_public_ip()`         | Reject special-purpose and non-public destinations.                            |
+| `plugin_mastodon_media_target()`            | Validate the authority and every returned address before selecting the peer.   |
+| `plugin_mastodon_media_transfer()`          | Connect to the verified address with the original HTTP Host and TLS peer name. |
+| `plugin_mastodon_media_origin()`            | Determine an allowed URL origin.                                               |
+| `plugin_mastodon_media_redirect()`          | Resolve a redirect target.                                                     |
+| `plugin_mastodon_download_to_file()`        | Manage transport, redirects, deadlines and partial files.                      |
+| `plugin_mastodon_probe_video()`             | Run a bounded local ffprobe process and cache its result.                      |
+| `plugin_mastodon_video_rate()`              | Parse numeric or rational frame rates.                                         |
+| `plugin_mastodon_validate_video_metadata()` | Validate video dimensions and frame rate.                                      |
+| `plugin_mastodon_refresh_instance_if_due()` | Coordinate refresh and failure cooldown.                                       |
 
 | Additional function                        | Responsibility                                                |
 | ------------------------------------------ | ------------------------------------------------------------- |

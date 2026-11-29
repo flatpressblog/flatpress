@@ -616,13 +616,15 @@ class admin_maintain_default extends AdminPanelAction {
 
 					$tpldel = new tpl_deleter();
 					unset($tpldel);
+					require_once FP_SMARTYPLUGINS_DIR . 'block.cache.php';
+					$fragmentsCleared = fp_smarty_cache_purge_files();
 
 					$this->smarty->caching = false;
 					$this->smarty->clearAllCache();
 					$this->smarty->clearCompiledTemplate();
 					$this->smarty->compile_check = true;
 					$this->smarty->force_compile = true;
-					$this->smarty->assign('success', 1);
+					$this->smarty->assign('success', $fragmentsCleared ? 1 : -1);
 
 					if (!file_exists(CACHE_DIR)) {
 						fs_mkdir(CACHE_DIR);

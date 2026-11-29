@@ -416,16 +416,22 @@ function plugin_mastodon_profile_download_avatar($avatarUrl, $oldAvatarFile = ''
 		return array();
 	}
 
-	$response = plugin_mastodon_http_request('GET', $avatarUrl, array('Accept: image/avif,image/webp,image/png,image/jpeg,image/gif;q=0.8,*/*;q=0.1'), '', '', PLUGIN_MASTODON_PROFILE_REQUEST_TIMEOUT);
-	if (isset($GLOBALS ['plugin_mastodon_test_profile_avatar_responses']) && is_array($GLOBALS ['plugin_mastodon_test_profile_avatar_responses'])) {
-		$GLOBALS ['plugin_mastodon_test_profile_avatar_responses'] [] = $response;
-	}
-	if (empty($response ['ok']) || !isset($response ['body']) || $response ['body'] === '') {
+	$stage = plugin_mastodon_import_stage();
+	if ($stage === '') {
 		return array();
 	}
-	$body = (string) $response ['body'];
-	if (strlen($body) > PLUGIN_MASTODON_PROFILE_AVATAR_MAX_BYTES) {
-		return array();
+	try {
+		$file = $stage . DIRECTORY_SEPARATOR . 'avatar.part';
+		$response = plugin_mastodon_download_to_file($avatarUrl, array('Accept: image/*'), $file, 'avatar');
+		if (empty($response ['ok'])) {
+			return array();
+		}
+		$body = file_get_contents($file);
+		if ($body === false || $body === '') {
+			return array();
+		}
+	} finally {
+		plugin_mastodon_media_delete_tree($stage);
 	}
 	$type = plugin_mastodon_profile_avatar_type($body, isset($response ['headers']) && is_array($response ['headers']) ? $response ['headers'] : array());
 	if (empty($type ['extension']) || empty($type ['mime'])) {
