@@ -3,7 +3,7 @@
 	{entry}
 	{assign var=the_comment_link value=$id|link:comments_link}
 
-	{cache id='shared_comment_feed_atom' ttl=60 group='feeds-comments' vary_request=true vary_login=false}
+	{cache id='shared_comment_feed_atom_v2' ttl=60 group='feeds-comments' vary_request=true vary_login=false}
 
 <!--
 
@@ -16,61 +16,64 @@
 
 
 The specified file is not intended for direct display in the browser, but solely for the configuration of your newsreader.
-To receive my Atom-feed, enter the address {'atom'|theme_comments_feed_link:$id|escape:'html'} in your newsreader.
+To subscribe, enter the feed address in your newsreader.
 
 Visit https://aboutfeeds.com to get started with newsreaders and subscribing. It's free.
 
 
 -->
-<feed xmlns="http://www.w3.org/2005/Atom">
+	<feed xmlns="http://www.w3.org/2005/Atom">
 
-	<title>{$flatpress.title|tag:wp_title:':'|escape:'html'} » {$subject|tag:the_title|escape:'html'} » {$lang.main.comments|escape:'html'}</title>
+		<title>{$flatpress.title|tag:wp_title:':'|escape:'html'} » {$subject|tag:the_title|escape:'html'} » {$lang.main.comments|escape:'html'}</title>
 
-	{if $flatpress.subtitle != ""}
+		{if $flatpress.subtitle != ""}
 
-	<subtitle>{$flatpress.subtitle|escape:'html'}</subtitle>
-	{/if}
+		<subtitle>{$flatpress.subtitle|escape:'html'}</subtitle>
+		{/if}
 
-	<link href="{$smarty.const.BLOG_BASEURL|escape:'html'}" />
-	<link rel="self" href="{'atom'|theme_comments_feed_link:$id|escape:'html'}" type="application/atom+xml" />
-	<generator uri="https://www.flatpress.org/" version="{$smarty.const.SYSTEM_VER}">FlatPress</generator>
-	<rights>{$flatpress.author|escape:'html'} {$smarty.now|date_format:'%Y'}</rights>
+		<link href="{$smarty.const.BLOG_BASEURL|escape:'html'}" />
+		<link rel="self" href="{'atom'|theme_comments_feed_link:$id|escape:'html'}" type="application/atom+xml" />
+		<generator uri="https://www.flatpress.org/" version="{$smarty.const.SYSTEM_VER}">FlatPress</generator>
+		<rights>{$flatpress.author|escape:'html'} {$smarty.now|date_format:'%Y'}</rights>
 
-	<updated>{$date|date_rfc3339}</updated>
-	<author>
-		<name>{$author|escape:'html'}</name>
-	</author>
-	<id>{$id|link:post_link|escape:'html'}</id>
+		<author>
+			<name>{$author|escape:'html'}</name>
+		</author>
+		<id>{$id|link:post_link|escape:'html'}</id>
 
-		{comment_block}
-			{comment}
-
-		<entry>
-
-			<title>{$name|escape:'html'}</title>
-			<author>
-				<name>{$name|escape:'html'}</name>
-				{if isset($www) && $www != ""}
-
-				<uri>{$www|escape:'html'}</uri>
+		{assign var=feed_updated value=$date}
+		{capture assign=comment_entries}
+			{comment_block}
+				{comment}
+				{if $date > $feed_updated}
+					{assign var=feed_updated value=$date}
 				{/if}
-			</author>
-			<link href="{$the_comment_link|escape:'html'}#{$id}" />
-			<id>{$the_comment_link|escape:'html'}#{$id}</id>
-			{assign var=the_date value=$date|date_rfc3339}
-			<published>{$the_date}</published>
-			<updated>{$the_date}</updated>
-			<content type="xhtml">
-				<div xmlns="http://www.w3.org/1999/xhtml">
-					<![CDATA[
-					{$content|tag:the_content|strip_tags|strip|escape|fix_encoding_issues}
-					]]>
-				</div>
-			</content>
 
-		</entry>
-			{/comment}
-		{/comment_block}
+			<entry>
+
+				<title>{$name|escape:'html'}</title>
+				<author>
+					<name>{$name|escape:'html'}</name>
+					{if isset($www) && $www != ""}
+
+					<uri>{$www|escape:'html'}</uri>
+					{/if}
+				</author>
+				<link href="{$the_comment_link|escape:'html'}#{$id|escape:'html'}" />
+				<id>{$the_comment_link|escape:'html'}#{$id|escape:'html'}</id>
+				{assign var=the_date value=$date|date_rfc3339}
+				<published>{$the_date}</published>
+				<updated>{$the_date}</updated>
+				<content type="xhtml">
+					<div xmlns="http://www.w3.org/1999/xhtml">{$content|tag:the_content|strip_tags|strip|comment_atom_text}</div>
+				</content>
+
+			</entry>
+				{/comment}
+			{/comment_block}
+		{/capture}
+		<updated>{$feed_updated|date_rfc3339}</updated>
+		{$comment_entries nofilter}
 
 	{/cache}
 

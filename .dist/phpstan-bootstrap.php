@@ -88,6 +88,12 @@ namespace {
 		}
 	}
 
+	// Installation renames setup/. Its excluded permission helpers still supply core symbols.
+	$installedPermissions = $flatpressRoot . '.setup/lib/permissions.lib.php';
+	if (!is_file($flatpressRoot . 'setup/lib/permissions.lib.php') && is_file($installedPermissions)) {
+		require_once $installedPermissions;
+	}
+
 	set_include_path(ABS_PATH . PATH_SEPARATOR . get_include_path());
 }
 

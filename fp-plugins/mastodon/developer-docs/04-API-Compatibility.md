@@ -353,18 +353,21 @@ content run; it does not replace the API guard or its persistent windows.
 cURL writes through a write callback; the PHP stream fallback reads chunks of
 at most 65536 bytes. Both use the same bounded file writer. Production responses
 contain a file path and an empty `body`, never the complete media file in PHP
-memory. The importer moves the completed file into the status staging directory.
+memory. For status attachments it checks the file in private staging, generates the local
+name from its verified type and publishes the revision before generating the BBCode reference.
 
-| Limit                                    | Default                     | Configuration before loading the plugin |
-| ---------------------------------------- | --------------------------- | --------------------------------------- |
-| Image or poster per download             | 16777216 bytes (16 MiB)     | `PLUGIN_MASTODON_DOWNLOAD_IMAGE_BYTES`  |
-| Audio or video per download              | 103809024 bytes (99 MiB)    | `PLUGIN_MASTODON_DOWNLOAD_AV_BYTES`     |
-| Media response bytes per content run     | 536870912 bytes (512 MiB)   | `PLUGIN_MASTODON_DOWNLOAD_TOTAL_BYTES`  |
-| Media requests per content run           | 64                          | `PLUGIN_MASTODON_DOWNLOAD_REQUESTS`     |
-| Redirects per download                   | At most 5 (6 HTTP requests) | Fixed                                   |
-| Download time window including redirects | 180 seconds                 | Fixed                                   |
+| Limit                                               | Default                                      | Configuration before loading the plugin                                               |
+| --------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Image or poster per download                        | 16777216 bytes (16 MiB)                      | `PLUGIN_MASTODON_DOWNLOAD_IMAGE_BYTES`                                                |
+| Audio or video per download                         | 103809024 bytes (99 MiB)                     | `PLUGIN_MASTODON_DOWNLOAD_AV_BYTES`                                                   |
+| Media response bytes per content run                | 536870912 bytes (512 MiB)                    | `PLUGIN_MASTODON_DOWNLOAD_TOTAL_BYTES`                                                |
+| Media requests per content run                      | 64                                           | `PLUGIN_MASTODON_DOWNLOAD_REQUESTS`                                                   |
+| Redirects per download                              | At most 5 (6 HTTP requests)                  | Fixed                                                                                 |
+| Attachment download time window including redirects | 180 seconds                                  | Fixed                                                                                 |
+| Avatar download time window including redirects     | 15 seconds                                   | `PLUGIN_MASTODON_PROFILE_REQUEST_TIMEOUT`                                             |
+| Avatar file size                                    | 5 MiB or the image limit, whichever is lower | `PLUGIN_MASTODON_PROFILE_AVATAR_MAX_BYTES` and `PLUGIN_MASTODON_DOWNLOAD_IMAGE_BYTES` |
 
-The four defaults are defined in the opening constants block of
+The four shared byte and request budget defaults are defined in the opening constants block of
 `plugin.mastodon.php`, each guarded by `if (!defined(...))`. Values defined
 before the plugin loads are preserved. `inc/media-safety.php` reads these
 constants without maintaining a second set of defaults. The isolated transport
@@ -382,10 +385,24 @@ counts, so the counter can exceed the limit by that chunk. The rejected chunk
 is not written. A new content run resets the budget. No new global time budget
 is imposed across all 64 possible requests.
 
-Only HTTP/HTTPS URLs without embedded user information are allowed. Bearer tokens
-are sent only to the configured instance origin; redirects to other origins
-remove Authorization and Cookie headers. The plugin handles redirects explicitly,
-rather than enabling automatic redirects in cURL or the stream wrapper.
+Attachments, fallback candidates, video posters and profile avatars use the same HTTP(S)
+destination checks. Each redirect repeats the checks, including redirects to the same host.
+A hostname must resolve successfully and every returned IPv4 and IPv6 address must pass the
+public-unicast policy. Local names, ambiguous numeric hosts, user information, special
+address ranges and mixed public/private DNS results are rejected. Literal IP addresses go
+through the same address policy. Explicit ports are supported. A configured private Mastodon
+instance receives the same media checks as any other host. The address policy references the
+[IANA IPv4 registry](https://www.iana.org/assignments/iana-ipv4-special-registry/) and the
+[IANA IPv6 registry](https://www.iana.org/assignments/iana-ipv6-special-registry/).
+
+cURL pins the selected address with `CURLOPT_RESOLVE` and uses a direct connection. The stream
+transport connects to the numeric address and sets `Host` and the TLS `peer_name` to the original
+authority and hostname respectively. Both transports verify the TLS certificate and handle each
+redirect explicitly. Bearer tokens belong to the configured instance origin. Once a redirect
+crosses origins, authorization and cookie headers are removed for the rest of the chain.
+An unavailable DNS resolver fails closed for hostnames. These rules apply to media downloads;
+the separately configured OAuth and Mastodon API operations retain their existing transport.
+
 Missing, empty, truncated or oversized responses leave no partial download file.
 When Content-Length is present and contains only decimal digits, it must match
 the number of bytes written. The helper does not compare non-numeric values;

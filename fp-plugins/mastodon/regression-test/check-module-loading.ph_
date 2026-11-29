@@ -2,7 +2,7 @@
 /**
  * Isolated loader regression: no FlatPress configuration or credentials loaded.
  * Run once per case: frontend, admin, scoped, cwd, overrides, repeat.
- * PHP 7.2 through 8.5.
+ * PHP 7.2 through 8.6.
  */
 if (PHP_SAPI !== 'cli') {
 	exit(2);
@@ -82,7 +82,7 @@ $functions = get_defined_functions();
 $pluginFunctions = array_filter($functions ['user'], function ($name) {
 	return strpos($name, 'plugin_mastodon_') === 0;
 });
-$ok = count($pluginFunctions) === 470 && $ok;
+$ok = count($pluginFunctions) === 478 && $ok;
 $expectedFunctions = array_column($expectedActions, 1);
 $expectedFunctions [] = 'plugin_mastodon_cli_comment_shard_maintenance';
 $ok = array_diff($expectedFunctions, $pluginFunctions) === array() && $ok;
@@ -94,8 +94,7 @@ $expectedPanels = $adminExpected ? array(array('plugin', 'mastodon', true), arra
 $ok = $GLOBALS ['mastodon_module_test_panels'] === $expectedPanels && $ok;
 if ($case === 'overrides') {
 	$constants = get_defined_constants();
-	$ok = $constants ['PLUGIN_MASTODON_DOWNLOAD_TOTAL_BYTES'] === 12345
-		&& $constants ['PLUGIN_MASTODON_DEFAULT_SYNC_TIME'] === '07:13' && $ok;
+	$ok = $constants ['PLUGIN_MASTODON_DOWNLOAD_TOTAL_BYTES'] === 12345 && $constants ['PLUGIN_MASTODON_DEFAULT_SYNC_TIME'] === '07:13' && $ok;
 }
 echo ($ok ? '[OK] ' : '[FAIL] ') . 'Module loading: ' . $case . PHP_EOL;
 exit($ok ? 0 : 1);

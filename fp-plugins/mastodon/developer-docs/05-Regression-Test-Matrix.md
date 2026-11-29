@@ -23,13 +23,13 @@ Recorded deterministic implementation result (not rerun by a documentation check
 ```text
 php fp-plugins/mastodon/regression-test/simulate_mastodon_plugin.ph_ --summary
 Exit-code: 0
-[OK]: 321
+[OK]: 332
 [FAIL]: 0
 [WARN]: 0
 [SKIP]: 0
 ```
 
-Static `test_result()` calls found in the script: `322`.
+Static `test_result()` calls found in the script: `333`.
 One authentication check is optional and runs only with `--live-auth`:
 
 ```text
@@ -63,9 +63,9 @@ The catalog below is generated from all static `test_result()` calls and therefo
 
 | Category                           | Static tests |
 | ---------------------------------- | ------------ |
-| Regular simulation tests           | 321          |
+| Regular simulation tests           | 332          |
 | Optional live/auth smoke           | 1            |
-| Total static `test_result()` calls | 322          |
+| Total static `test_result()` calls | 333          |
 
 ## What the harness proves well
 
@@ -253,7 +253,7 @@ incorrect physical function line, an incorrect declaration count and a drifting
 optional root harness. An inventory check confirmed descriptions for all 456
 distinct callable names across 459 named declarations. These 12 audit cases
 are separate from the 278 regular plugin simulations in that October 26 event;
-they are not the current 321-test total.
+the current simulation totals are listed above.
 
 All 69 Mermaid blocks in that historical documentation set were parsed and rendered
 with Mermaid 12.2.0. Rendering success checks syntax and SVG generation;
@@ -285,7 +285,7 @@ are separate from the 321 simulator assertions.
 
 ## Loading checks after modularization
 
-The 321 regular simulator checks remain unchanged. In separate PHP processes,
+In separate PHP processes,
 `regression-test/check-module-loading.ph_` also exercises the `frontend`, `admin`,
 `scoped`, `cwd`, `overrides`, and `repeat` cases. It checks callback availability,
 hook priorities/argument counts, admin classes, constant overrides, absence of
@@ -311,17 +311,19 @@ See [the module loading contract](03-Function-Process-Matrix.md#entry-point-and-
 The following records the media-hardening implementation evidence, not a new
 application runtime test of this documentation reorganization.
 
-The baseline run passed 294 checks. The extended simulator has 321 regular
+The baseline run passed 294 checks. That revision of the simulator had 321 regular
 checks; one additional authentication check remains explicitly optional.
 27 new groups cover media limits, failure and retry paths, posters, video
 metadata and instance refresh.
 
-`regression-test/media-transport-test.py` starts only a local HTTP test server
-and runs `media-transport-test.ph_`. Another 14 checks use real cURL and PHP
-stream downloads: the exact byte boundary, oversized responses, chunked
-responses, incomplete Content-Length, redirects, redirect loops and an exhausted
-total budget. Only the header adapter is supplied by this isolated transport
-fixture; no Mastodon credentials are loaded.
+`regression-test/media-transport-test.py` invokes `media-transport-test.ph_` for 18 HTTP transport checks
+on a local fixture server across cURL and PHP streams. They cover byte and request handling, redirects, changes
+to DNS results, and denial before a second connection. Address-policy fixtures also exercise
+IPv4, IPv6, ambiguous authorities and mixed DNS replies without contacting those targets.
+Pass `--tls` to exercise the same transfers over HTTPS plus two certificate-name rejection
+checks (20 transport checks). This option uses Python's `cryptography` package to create a
+temporary CA and certificate, and requires PHP OpenSSL for the stream transport. The fixture
+requires the expected HTTP Host and TLS server name. No Mastodon credentials are loaded.
 
 ```text
 python fp-plugins/mastodon/regression-test/media-transport-test.py --php <php.exe> --extension-dir <php/ext>
@@ -330,9 +332,8 @@ php -d memory_limit=4800M .dist/phpstan.phar analyse -c .dist/phpstan.neon.dist 
 php fp-plugins/mastodon/developer-docs/check-consistency.php
 ```
 
-On an installed instance, the renamed `.setup/` tree is excluded from analysis.
-Use a local configuration override to scan its permission helper; keep the
-shared configuration suitable for the visible `setup/` tree in the repository.
+On an installed instance the project bootstrap loads the hidden setup permission helper
+for symbol discovery. Keep the project configuration selected for the full run.
 See [the installed-instance PHPStan note](README.md#phpstan-on-an-installed-instance).
 The developer analysis requires the complete source tree, including setup.
 The optional `.ph_` simulator must be passed explicitly as a file argument for
@@ -341,336 +342,371 @@ Run the simulator and PHPStan sequentially: concurrent symbol discovery can
 otherwise select files from a temporary simulator copy that is removed before
 analysis finishes.
 
-The recorded runtime checks used PHP 8.5.5; the PHPStan configuration describes PHP 7.2 through
-8.5. This does not replace a runtime matrix covering every PHP version.
+The historical media-hardening checks used PHP 8.5.5. Snapshot 3526 declares PHP 7.2
+through 8.6 in the PHPStan configuration. Runtime coverage for this snapshot is recorded below.
 Video parameters are injected deterministically in the simulator. ffprobe was
 not installed on that test system: an actual codec/ffprobe run and uploads to
 a production Mastodon instance are outside this evidence. No specific nightly
 version is declared fully tested solely on the basis of its version name.
 
+## Snapshot 3526 security regression run
+
+On 29 November 2026 the three fixes were checked together on Windows with PHP 8.5.5
+and Smarty 5.9.0. The tests used isolated fixtures and local HTTP and HTTPS servers.
+
+| Reported issue                                       | Source boundary                                                                                               | Evidence in this run                                                                                                                                                                                                      |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Comment Atom feed and Smarty fragment cache (CWE-94) | Comment text is XML-escaped. The file backend reads serialized data from private `.fragment` files.           | File and APCu rendering, cache hits and expiry, XML text and dates, unsafe or unknown document root, concurrent readers and writers, legacy cleanup dry-run and targeted cleanup of fixtures all passed.                  |
+| Mastodon attachment filenames and content (CWE-434)  | Private staging, content-derived extension, generated name and a verified revision before BBCode publication. | The simulator checked images, galleries, audio, video, GIFV and posters, misleading suffixes, rejected content and preservation of the previous entry and media on failure.                                               |
+| Mastodon server-side media requests (CWE-918)        | Destination checks and IP pinning apply to each candidate and redirect, including avatars.                    | Both transports rejected blocked redirects and changed DNS answers. The TLS run verified the server name and rejected a mismatched certificate. The simulator checked CDN fallback and credential removal across origins. |
+
+The Mastodon simulator passed all 332 regular assertions with zero failures, warnings or skips.
+All six module-loading cases passed. The transport harness passed 18 HTTP and 20 HTTPS cases.
+The optional live-auth check and additional PHP/Smarty runtime versions were outside this run.
+
+From the snapshot root, run the [fragment-cache harness](../../../.dist/test-fragment-cache.py)
+with `python .dist/test-fragment-cache.py --php <php-cli> --extension-dir <php/ext> --apcu`
+when the CLI APCu extension is available. Run the Mastodon simulator and transport commands
+above, repeating the transport command with `--tls`. Run `regression-test/check-module-loading.ph_`
+from the plugin directory in six separate PHP processes with `frontend`, `admin`, `scoped`,
+`cwd`, `overrides` and `repeat` as the argument. The legacy cleanup test modifies fixture files
+only. To inventory the installed cache separately, run the
+[cleanup tool](../../../.dist/cleanup-legacy-fragments.php) with `fp-content/cache` as its only argument.
+
 ## Full static test catalog
 
 | Line  | Static test name                                                                                                                                                |
 | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 3213  | Simulation summary mode shortens verbose JSON details                                                                                                           |
-| 3225  | Simulation final summary reports exit code and status counters                                                                                                  |
-| 3246  | Simulation sandbox excludes live fp-content/content by default                                                                                                  |
-| 3257  | Simulation sandbox can include live fp-content/content only when explicitly requested                                                                           |
-| 3281  | Entry file scanner skips comment directories while keeping real FlatPress entries                                                                               |
-| 3340  | Scheduled direct YY/MM scanner keeps active-window entries and dirty-comment parents                                                                            |
-| 3389  | Scheduled direct scanner honors the 7-day admin window at parse stage                                                                                           |
-| 3424  | Scheduled direct scanner honors the 14-day admin window across a month boundary                                                                                 |
-| 3459  | Scheduled direct scanner honors the 30-day admin window across a year boundary                                                                                  |
-| 3493  | Scheduled direct scanner treats more than three dirty entries as mandatory candidates                                                                           |
-| 3533  | Scheduled direct scanner treats more than three dirty-comment parents as mandatory candidates                                                                   |
-| 3560  | Manual force sync keeps the direct all-YY/MM scanner repair path                                                                                                |
-| 3584  | Mastodon companion-plugin detection uses FlatPress central enabled-plugin state                                                                                 |
-| 3593  | Mastodon companion-plugin detection respects FlatPress plugin_exists() for missing configured plugins                                                           |
-| 3606  | Mastodon admin companion-plugin diagnostics cover BBCode, PhotoSwipe, AudioVideo, Tag and Emoticons                                                             |
-| 3636  | One-way companion-plugin diagnostics hide import-only helpers and describe export helpers                                                                       |
-| 3655  | FlatPress locale is normalized to a Mastodon language code                                                                                                      |
-| 3673  | Mastodon HTML -> FlatPress BBCode                                                                                                                               |
-| 3694  | Mastodon mention noise is cleaned for FlatPress                                                                                                                 |
-| 3699  | Imported Mastodon entry keeps the Mastodon status link on a new line with target blank                                                                          |
-| 3706  | Imported Mastodon status footer BBCode opens the single toot in a new tab                                                                                       |
-| 3712  | Imported Mastodon status footer attributes are stripped for outbound Mastodon text                                                                              |
-| 3720  | Imported Mastodon status footer renders target blank HTML for the single toot                                                                                   |
-| 3730  | Mastodon emojis become FlatPress emoticons                                                                                                                      |
-| 3738  | FlatPress BBCode -> Mastodon text                                                                                                                               |
-| 3746  | FlatPress URLs lose HTML-like attributes and omit localhost links                                                                                               |
-| 3824  | Comment author target blank is limited to external URLs                                                                                                         |
-| 3839  | FlatPress entry tags become a Mastodon hashtag footer                                                                                                           |
-| 3864  | Mastodon tags become FlatPress tag BBCode without a visible hashtag footer                                                                                      |
-| 3887  | Removing Mastodon tags removes FlatPress tag BBCode on update                                                                                                   |
-| 3900  | FlatPress entry without tag BBCode has no Mastodon hashtag footer                                                                                               |
-| 3913  | Mastodon head metadata uses the configured instance URL and username                                                                                            |
-| 3926  | Mastodon head metadata tolerates usernames stored with a leading at-sign                                                                                        |
-| 3939  | Mastodon head metadata omits profile metadata when no username is configured                                                                                    |
-| 3954  | Actual FlatPress comment exports as readable Mastodon reply                                                                                                     |
-| 3964  | FlatPress comment export appends the public comment link on a new line                                                                                          |
-| 3975  | FlatPress entry export converts Emoticons plugin shortcodes in titles and bodies to Unicode emoji for Mastodon                                                  |
-| 3994  | FlatPress comment export converts Emoticons plugin shortcodes in author lines and bodies to Unicode emoji for Mastodon                                          |
-| 4012  | Long local entry export is limited even without a public permalink                                                                                              |
-| 4036  | Entry More boundary handles first marker, empty teaser, Unicode and literal text                                                                                |
-| 4056  | Entry More boundary preserves title, permalink, tag footer and original entry data                                                                              |
-| 4085  | Entry More teaser still respects server character and URL budgets with and without tags                                                                         |
-| 4095  | FlatPress single-image entry exposes one uploadable media item                                                                                                  |
-| 4105  | FlatPress gallery entry exposes uploadable media items and keeps raw gallery BBCode out of Mastodon text                                                        |
-| 4158  | FlatPress AudioVideo entry exposes described audio/video media items and strips raw player BBCode from Mastodon text                                            |
-| 4178  | AudioVideo BBCode parser renders optional description endtags as media attributes and keeps legacy single tags working                                          |
-| 4214  | Mastodon media upload sends AudioVideo files with descriptions and video thumbnail                                                                              |
-| 4239  | Mastodon media planner exports only images when an entry mixes image, audio and video media                                                                     |
-| 4250  | Mastodon media planner exports exactly one audio attachment when an entry mixes audio and video media                                                           |
-| 4264  | Mastodon media planner exports one video and keeps its poster as an upload thumbnail only                                                                       |
-| 4277  | Mastodon media planner keeps multiple images up to the Mastodon media limit                                                                                     |
-| 4306  | Mastodon export uploads only the selected audio item from an audio/video FlatPress entry                                                                        |
-| 4336  | Mastodon export sends a video poster as upload thumbnail instead of a second media ID                                                                           |
-| 4368  | Mastodon single image imports into a FlatPress image tag and stored file                                                                                        |
-| 4392  | Mastodon import preserves long remote media descriptions without corrupting FlatPress image markup                                                              |
-| 4436  | Mastodon multiple images import into a FlatPress gallery with captions                                                                                          |
-| 4485  | Mastodon audio and video attachments import into FlatPress AudioVideo BBCode and stored files                                                                   |
-| 4524  | Mastodon audio/video import retries alternate direct media URLs when the first download candidate fails                                                         |
-| 4538  | First sync is immediately due                                                                                                                                   |
-| 4541  | Next day after 23:00 is due                                                                                                                                     |
-| 4542  | Before configured time is not due                                                                                                                               |
-| 4563  | Scheduled synchronization due checks use stored UTC time regardless of PHP default timezone                                                                     |
-| 4585  | Pending deletion synchronization due checks use UTC cooldowns regardless of PHP default timezone                                                                |
-| 4616  | Admin state timestamps are formatted with FlatPress timeoffset regardless of PHP default timezone                                                               |
-| 4631  | Scheduled content synchronization uses a short file/APCu cooldown guard                                                                                         |
-| 4648  | Full Mastodon state fallback is not stored in APCu                                                                                                              |
-| 4680  | Central Mastodon rate-limit guard stops requests after the per-run request budget                                                                               |
-| 4714  | Central Mastodon rate-limit guard stops media uploads after the per-run media budget                                                                            |
-| 4738  | Central Mastodon rate-limit guard stops status deletions after the per-run delete budget                                                                        |
-| 4764  | Cached Mastodon versions before 4.4 delete statuses without the delete_media query parameter                                                                    |
-| 4788  | Status deletion retries without delete_media when an older Mastodon server rejects the query parameter                                                          |
-| 4818  | Persistent Mastodon media-upload window budget is shared across forced runs                                                                                     |
-| 4848  | Persistent media-upload window budget is written to the synchronization last error                                                                              |
-| 4875  | Persistent Mastodon delete window budget is shared across forced runs                                                                                           |
-| 4899  | Persistent delete window budget is written to the synchronization last error                                                                                    |
-| 4926  | Persistent Mastodon account-status paging window budget is shared across forced runs                                                                            |
-| 4949  | Persistent account-status paging window budget is written to the synchronization last error                                                                     |
-| 4972  | Admin synchronization time converts stored UTC to FlatPress local time and back                                                                                 |
-| 4995  | Admin synchronization time conversion supports fractional FlatPress offsets                                                                                     |
-| 5011  | Sync start date normalization accepts valid ISO dates                                                                                                           |
-| 5017  | Local and remote date helpers derive stable date keys                                                                                                           |
-| 5026  | Remote-to-local update toggle normalizes safely                                                                                                                 |
-| 5037  | Comment-as-entry import toggle normalizes safely                                                                                                                |
-| 5059  | Comment/reply synchronization disable toggle normalizes and saves safely                                                                                        |
-| 5090  | Mastodon comment opt-in is required only when local comments may be exported                                                                                    |
-| 5116  | Mastodon comment opt-in markup is shown only while comment/reply sync is active                                                                                 |
-| 5133  | State entry mapping created                                                                                                                                     |
-| 5134  | State comment mapping created                                                                                                                                   |
-| 5136  | State comment-to-reply opt-in marker created                                                                                                                    |
-| 5137  | Local visitor comment without Mastodon opt-in is not eligible for Mastodon export                                                                               |
-| 5188  | Mastodon runtime files in fp-content/plugin_mastodon use FlatPress FILE_PERMISSIONS                                                                             |
-| 5227  | Initial local thread comment/reply sync is enabled                                                                                                              |
-| 5386  | OAuth code exchange                                                                                                                                             |
-| 5394  | State cache stays fresh after writing state.json                                                                                                                |
-| 5415  | Pretty-printed legacy state.json remains readable after compact-state optimization                                                                              |
-| 5463  | State write persists compact split state.json while preserving round-trip mappings                                                                              |
-| 5528  | Split comment shards support bounded per-entry state reads                                                                                                      |
-| 5552  | Partial split-state writes preserve unloaded comment shards                                                                                                     |
-| 5596  | Legacy inline comment state migrates to per-entry comment shards on write                                                                                       |
-| 5671  | Legacy inline migration preserves non-contiguous comments and creates a migration backup                                                                        |
-| 5730  | Comment-shard diagnostics detect stale metadata and repair the reverse index from shards                                                                        |
-| 5751  | CLI comment-shard diagnostics entry point returns a machine-checkable status                                                                                    |
-| 5786  | Shard-write failures leave the main state unchanged and return failure                                                                                          |
-| 5825  | Main-state write failures after shard writes remain repairable from shard files                                                                                 |
-| 5862  | Legacy combined stats are migrated into separate content and deletion counters                                                                                  |
-| 5886  | Instance configuration cache avoids repeated /api/v2/instance requests                                                                                          |
-| 5913  | Nightly Mastodon versions use cached api_versions for status edit and delete capabilities                                                                       |
-| 5936  | Machine-readable api_versions are preferred over complex human-readable Mastodon version strings                                                                |
-| 5965  | api_versions below delete_media support suppress the delete_media query even with a nightly version string                                                      |
-| 5991  | api_versions below unattached media delete support skip uploaded media cleanup DELETE requests                                                                  |
-| 6014  | Cached Mastodon versions before 4.4 skip unattached media DELETE cleanup requests                                                                               |
-| 6048  | Unknown unattached media delete capability stays best-effort without an instance lookup                                                                         |
-| 6087  | Mastodon API version 4 deletes unattached uploaded media during cleanup                                                                                         |
-| 6118  | Mastodon 4.6 configuration.accounts limits survive compact instance snapshots                                                                                   |
-| 6150  | Mastodon 4.6.0-nightly account-status import sends exclude_direct for privacy                                                                                   |
-| 6182  | Mastodon API version 10 account-status import sends exclude_direct even on forked version strings                                                               |
-| 6218  | Account-status import retries without exclude_direct when a compatible server rejects the parameter                                                             |
-| 6253  | Cached Mastodon versions before 4.6 keep account-status import compatible without exclude_direct                                                                |
-| 6282  | Failed instance-information lookups are negatively cached per request and fall back to defaults                                                                 |
-| 6319  | Mastodon URL budgeting respects characters_reserved_per_url when limiting plain-text exports                                                                    |
-| 6338  | Mastodon URL budgeting counts trailing punctuation outside the URL placeholder                                                                                  |
-| 6368  | Configured credentials verify (read-only smoke test)                                                                                                            |
-| 6380  | Entry export uses clean Mastodon text and suppresses localhost permalinks                                                                                       |
-| 6388  | Comment export is reply-like, localized and emoji-aware                                                                                                         |
-| 6425  | Remote entry imported through sync with Mastodon media visible in FlatPress                                                                                     |
-| 6431  | Deletion sync is queued for a follow-up request instead of running inside the content sync request                                                              |
-| 6437  | Content sync updates the synchronization timestamp and counters while leaving the deletion timestamp for the follow-up request                                  |
-| 6456  | Private mention status is skipped during Mastodon import                                                                                                        |
-| 6462  | Remote imported entry keeps a stable FlatPress date                                                                                                             |
-| 6468  | Remote comment imported through sync                                                                                                                            |
-| 6474  | Nested remote comment keeps parent mapping metadata                                                                                                             |
-| 6480  | Private mention reply is skipped during Mastodon import                                                                                                         |
-| 6518  | Entry export creates a top-level Mastodon status                                                                                                                |
-| 6524  | Comment to entry exports with in_reply_to_id on the entry status                                                                                                |
-| 6530  | Comment to comment exports with in_reply_to_id on the parent reply                                                                                              |
-| 6536  | Entry and comment exports include the configured Mastodon language code                                                                                         |
-| 6555  | Deletion sync waits at least five minutes after a completed content sync                                                                                        |
-| 6607  | Create and update status requests include the configured Mastodon language code                                                                                 |
-| 6650  | Initial Mastodon media uploads include the attachment description in POST /api/v2/media                                                                         |
-| 6682  | Unchanged entry media is reused without a new upload when only the post text changes                                                                            |
-| 6755  | Mastodon 4.1+ updates changed image descriptions through status media_attributes without re-uploading media                                                     |
-| 6792  | Older Mastodon versions fall back to a fresh upload when only the media description changes                                                                     |
-| 6879  | Full local-to-remote sync reuses stored media IDs when the attachments did not change                                                                           |
-| 6979  | Full sync updates changed media descriptions through status media_attributes on Mastodon 4.1+                                                                   |
-| 7104  | Batch entry export keeps older FlatPress entries below newer ones on Mastodon                                                                                   |
-| 7141  | Entry More boundary applies to status creation and mapped status updates                                                                                        |
-| 7239  | New local comment on an already synchronized older entry is exported to Mastodon                                                                                |
-| 7318  | Disabled comment/reply sync keeps local comments off Mastodon                                                                                                   |
-| 7397  | Disabled comment/reply sync skips remote reply deletion follow-up                                                                                               |
-| 7493  | Known synchronized entry mappings older than the sync start date do not trigger context refreshes                                                               |
-| 7567  | Scheduled content synchronization respects the automatic recent-content window                                                                                  |
-| 7593  | Productive content-sync workset loads only active scheduled comment shards                                                                                      |
-| 7652  | Normal manual synchronization bypasses the daily due check but still respects the automatic window                                                              |
-| 7714  | Explicit full manual synchronization bypasses the automatic window while keeping normal limits                                                                  |
-| 7793  | Older changed mapped FlatPress entries are synchronized through the dirty queue                                                                                 |
-| 7845  | Post-success comment hook queues older changed mapped comments                                                                                                  |
-| 7875  | Scheduled sync updates older dirty comments through direct YY/MM dirty-parent candidates                                                                        |
-| 7922  | Remote-write guard suppresses dirty tracking for Mastodon-owned entry_save calls                                                                                |
-| 8011  | Large scheduled dirty-tracking sync parses only active-window and dirty entries                                                                                 |
-| 8094  | Optional old-thread reply checks rotate through known synchronized threads                                                                                      |
-| 8135  | Disabled old-thread reply checks do not refresh known synchronized entry contexts                                                                               |
-| 8216  | Disabled comment/reply sync imports Mastodon entries without fetching reply contexts or notifications                                                           |
-| 8295  | Automatic scheduled synchronization rotates known synchronized threads through the full sync path                                                               |
-| 8381  | Notification hints import a new reply on an old mapped Mastodon entry without context rotation                                                                  |
-| 8397  | Notification fallback payloads are ignored when a normal mention status is available                                                                            |
-| 8466  | Notification hints import a new reply on an old mapped Mastodon reply with reply metadata                                                                       |
-| 8571  | Notification context hints use the old-thread budget before normal rotation                                                                                     |
-| 8622  | Reply-notification polling is skipped until read:notifications is authorized                                                                                    |
-| 8745  | Remote updates do not overwrite existing local content when the toggle is disabled                                                                              |
-| 8765  | Remote updates overwrite existing local content when the toggle is enabled                                                                                      |
-| 8790  | FlatPress single-image entry exports Mastodon media_ids and strips raw image BBCode                                                                             |
-| 8801  | FlatPress gallery entry exports Mastodon media_ids up to the instance limit and strips raw gallery BBCode                                                       |
-| 8939  | Sync start date filters local exports by entry and comment date                                                                                                 |
-| 9025  | Sync start date filters remote imports by status and reply date                                                                                                 |
-| 9117  | Remote Mastodon imports honor the FlatPress timeoffset for stored entry/comment dates and ordering keys                                                         |
-| 9188  | Remote sync start filtering respects the FlatPress timeoffset near midnight                                                                                     |
-| 9253  | Sync reports local export failures instead of silently succeeding                                                                                               |
-| 9271  | Shared-request synchronization refreshes the PHP execution budget for long Mastodon work                                                                        |
-| 9354  | Synchronized local comments are not imported as duplicate entries from Mastodon by default                                                                      |
-| 9446  | Synchronized local comments may be imported as entries when the toggle is enabled                                                                               |
-| 9581  | Local FlatPress comments on imported Mastodon entries sync back to Mastodon, including nested replies                                                           |
-| 9657  | Asynchronous Mastodon media uploads are polled until the attachment is ready                                                                                    |
-| 9681  | Long-running Mastodon media uploads refresh the PHP execution budget for upload and polling                                                                     |
-| 9753  | Slow asynchronous Mastodon video uploads keep polling beyond the old short retry window                                                                         |
-| 9819  | Mastodon audio uploads keep polling even when pending responses have no preview_url                                                                             |
-| 9884  | Follow-up deletion sync removes remote Mastodon content after local FlatPress deletion                                                                          |
-| 9909  | Follow-up deletion sync updates last_deletion_run without overwriting the last synchronization timestamp or content counters                                    |
-| 9965  | Deletion sync falls back to DELETE without delete_media for older Mastodon servers                                                                              |
-| 10028 | Follow-up deletion sync removes mirrored FlatPress content after remote Mastodon deletion                                                                       |
-| 10083 | Deletion sync skips old locally deleted mappings outside the sync start date window                                                                             |
-| 10133 | Deletion sync skips old remotely mirrored mappings outside the sync start date window                                                                           |
-| 10190 | Scheduled deletion sync skips remote lookups outside the automatic scheduled window                                                                             |
-| 10264 | Scheduled deletion sync still propagates old local deletions outside the automatic window                                                                       |
-| 10325 | Large scheduled deletion syncs resume from the saved entry cursor                                                                                               |
-| 10409 | Large scheduled deletion syncs resume from the saved comment cursor inside one entry shard                                                                      |
-| 10454 | Disabling deletion synchronization clears pending delete work without issuing deletion requests                                                                 |
-| 10474 | Content sync before deletion sync protects a locally deleted exported FlatPress comment from stale re-import                                                    |
-| 10493 | Deletion sync after the protected content sync reattaches the imported descendant reply to the synchronized entry status and keeps a later verification pending |
-| 10536 | Normal manual partial content sync keeps an old locally deleted exported comment tombstoned without stale re-import                                             |
-| 10575 | Automatic scheduled partial content sync keeps an old locally deleted exported comment tombstoned without stale re-import                                       |
-| 10612 | Remote import defensively tombstones a missing source=local comment when the deletion hook was bypassed                                                         |
-| 10639 | Comment mapping rejects duplicate remote ids and removes the previous reverse id on a legitimate remap                                                          |
-| 10666 | Deletion sync keeps imported descendants for a later follow-up verification when Mastodon still returns the child reply once                                    |
-| 10683 | Tombstones prevent re-importing the deleted exported parent comment while descendant rechecks are still pending                                                 |
-| 10696 | A later follow-up deletion sync removes the imported descendant once Mastodon reports the child reply missing                                                   |
-| 10727 | Content sync before deletion sync also protects a locally deleted exported FlatPress comment when the imported descendant reply already has its own child       |
-| 10747 | Deletion sync after the protected content sync keeps the descendant child below the reattached reply and verifies both remote replies in the same pass          |
-| 10787 | Deletion sync removes imported descendants immediately when Mastodon already reports the child reply missing in the first follow-up pass                        |
-| 10818 | Hybrid descendant rechecks keep only the direct child queued after the first stale follow-up pass of a deeper reply chain                                       |
-| 10837 | Hybrid descendant rechecks remove the direct child and its direct child within the same targeted follow-up request                                              |
-| 10862 | Locally deleted imported external Mastodon reply is tombstoned immediately and not re-imported unchanged                                                        |
-| 10887 | Locally deleted imported external Mastodon reply is not re-imported after the remote author edits it                                                            |
-| 10910 | Deletion sync treats locally deleted imported remote replies as local ignore decisions without remote DELETE                                                    |
-| 10992 | Remote Mastodon comment updates increment the local-comment update counter instead of the entry counter                                                         |
-| 11033 | Admin assignment exposes split sync counters, local timestamps, old-thread and deletion-sync options                                                            |
-| 11126 | Admin maintenance actions are separated into a dedicated template reached from the main plugin page                                                             |
-| 11217 | Media upload cleanup deletes already uploaded attachments when a later media upload fails                                                                       |
-| 11284 | Media upload cleanup deletes uploaded attachments when final status creation fails                                                                              |
-| 11342 | OAuth scope discovery prefers the profile scope on current Mastodon instances                                                                                   |
-| 11388 | OAuth scope discovery falls back to read:accounts plus notifications on older Mastodon instances                                                                |
-| 11440 | Existing registered apps keep the legacy read:accounts scope until they are re-registered                                                                       |
-| 11531 | Instance information refresh persists a compact snapshot including the exact Mastodon version                                                                   |
-| 11577 | Admin assignment exposes cached instance-information rows without triggering another live instance request                                                      |
-| 11594 | Changing the configured instance URL invalidates the saved instance-information snapshot                                                                        |
-| 11632 | Sync-related instance limit helpers reuse the stored instance snapshot without another /api/v2/instance request                                                 |
-| 11670 | Entry More export uses cached limits across Mastodon 4.0 through 5.0 nightly without extra requests                                                             |
-| 11682 | Manual sync exports FlatPress comments on remote-sourced entries to Mastodon replies                                                                            |
-| 11700 | Replies to FlatPress comments on remote-sourced entries are exported as replies to the parent Mastodon reply                                                    |
-| 11730 | Unsynchronized local parent comment is exported before local child reply                                                                                        |
-| 11750 | Non-forced sync exports FlatPress comments on remote-sourced entries to Mastodon replies                                                                        |
-| 11773 | Manual sync exports Emoticons plugin shortcodes from FlatPress entries to Unicode emoji in Mastodon status requests                                             |
-| 11789 | Manual sync exports Emoticons plugin shortcodes from FlatPress comments to Unicode emoji in Mastodon reply requests                                             |
-| 11810 | Manual sync imports another Mastodon member reply to an exported FlatPress comment only as a FlatPress comment when comment-as-entry import is disabled         |
-| 11836 | Non-forced sync imports another Mastodon member reply to an exported FlatPress comment only as a FlatPress comment when comment-as-entry import is disabled     |
-| 11859 | Another Mastodon member reply to an exported FlatPress comment is still imported as a FlatPress comment when comment-as-entry import is enabled                 |
-| 11876 | Disabling the quote option imports a Mastodon reply to an exported FlatPress comment without a leading quote block                                              |
-| 11890 | Imported Mastodon replies to another Mastodon reply quote the replied-to Mastodon user and text by default                                                      |
-| 11909 | Disabling the quote option imports Mastodon reply-to-reply comments without a leading quote block                                                               |
-| 11923 | Manual sync imports a Mastodon self-reply to an exported FlatPress comment only as a FlatPress comment                                                          |
-| 11947 | Non-forced sync imports a Mastodon self-reply to an exported FlatPress comment only as a FlatPress comment                                                      |
-| 12000 | Scheduler state is written as a compact summary without full mapping arrays                                                                                     |
-| 12019 | Fresh scheduler-state read uses the APCu-capable FlatPress I/O path and does not load full state.json                                                           |
-| 12048 | Stale scheduler-state falls back to the full state and rebuilds the summary                                                                                     |
-| 12069 | Manual admin synchronization still loads the full state before reporting configuration errors                                                                   |
-| 12088 | sync.log uses append-only writes with size-based rotation                                                                                                       |
-| 12114 | Large skip volumes are logged as aggregate summaries                                                                                                            |
-| 12127 | Small 300x10 state keeps scheduler-state compact and disables full APCu fallback                                                                                |
-| 12149 | Fresh small scheduler-state read avoids full state.json and uses APCu-capable file I/O                                                                          |
-| 12172 | Large 3000x10 state keeps scheduler-state compact and disables full APCu fallback                                                                               |
-| 12195 | Fresh large scheduler-state read avoids full state.json and uses APCu-capable file I/O                                                                          |
-| 12311 | Automatic scheduled sync exports a new current comment on an old mapped entry through dirty_comments                                                            |
-| 12414 | Authenticated FlatPress comments export after a stored LOGGEDIN marker without visitor opt-in                                                                   |
-| 12525 | Admin session does not grant Mastodon export to visitor comments without opt-in                                                                                 |
-| 12591 | Visitor Mastodon opt-in checkbox preserves POST state and hook priorities/signatures are explicit                                                               |
-| 12693 | Visitor opt-in persists through the direct FlatPress save path when CommentCenter is disabled                                                                   |
-| 12872 | CommentCenter preserves visitor Mastodon opt-in until admin approval and export                                                                                 |
-| 13010 | CommentCenter rejection and bounded pruning remove orphaned pending opt-in grants                                                                               |
-| 13116 | Visitor opt-in is stored without complete credentials and later permits comment export                                                                          |
-| 13221 | Opted-in visitor replies export even when their local parent has no Mastodon opt-in                                                                             |
-| 13282 | One-way mode option is disabled by default, normalized, assigned to admin UI, templated and translated                                                          |
-| 13322 | One-way admin save preserves hidden import options while keeping one-way mode enabled                                                                           |
-| 13339 | One-way admin save preserves hidden import options when one-way mode is disabled in the same submit                                                             |
-| 13359 | Bidirectional admin save still stores visible unchecked import options as disabled                                                                              |
-| 13391 | One-way admin template hides import controls, notification hints and import-only counters                                                                       |
-| 13417 | One-way admin template keeps export, OAuth, instance, token, state and deletion outputs visible                                                                 |
-| 13433 | One-way admin assignment hides import-only companion plugins and uses one-way companion intro                                                                   |
-| 13539 | One-way mode blocks Mastodon-to-FlatPress imports while FlatPress-to-Mastodon export still runs                                                                 |
-| 13626 | Automatic one-way content sync refreshes the Mastodon widget profile cache without remote import reads                                                          |
-| 13701 | One-way deletion sync keeps local content, removes stale remote mappings and queues re-export                                                                   |
-| 13776 | One-way content sync re-exports local objects whose remote mappings were unlinked after remote deletion                                                         |
-| 13845 | One-way pending descendant rechecks keep local comments and queue them for re-export instead of deleting them                                                   |
-| 13866 | Mastodon widget remains hidden and performs no HTTP requests while its local profile cache is missing                                                           |
-| 13909 | Mastodon widget profile cache is refreshed from verify_credentials and stores only public profile data plus a local avatar                                      |
-| 13934 | Mastodon widget renders compact local-cache markup without remote API calls or inline CSS                                                                       |
-| 13958 | Mastodon widget stylesheet is loaded by plugin_mastodon_head as a versioned CSS asset                                                                           |
-| 13973 | Mastodon widget profile refresh reuses the cached avatar when the Mastodon avatar URL is unchanged                                                              |
-| 14000 | Mastodon widget uses a localized fallback avatar alt text for Mastodon 4.0-4.5 account payloads without avatar_description                                      |
-| 14019 | Mastodon widget hides incomplete local profile caches instead of falling back to remote avatar URLs                                                             |
-| 14044 | Mastodon widget is registered and translated in all FlatPress plugin language files                                                                             |
-| 14227 | Normal content sync preserves a deleted exported entry and its mapping until deletion sync removes the Mastodon status                                          |
-| 14235 | Scheduled and full content sync cannot resurrect deleted mapped entries even when remote updates are enabled                                                    |
-| 14242 | Entry import deletion protection precedes matching hashes and covers bypassed hooks and remote-sourced mappings                                                 |
-| 14247 | Disabling deletion sync preserves missing entry mappings without recreating local content or deleting remote statuses                                           |
-| 14252 | Failed remote entry deletion retains import protection and mapping ownership until a successful retry                                                           |
-| 14257 | Entry deletion after a protected content replay accepts an already missing Mastodon status                                                                      |
-| 14268 | Deleted entry replay and deletion remain compatible with Mastodon 4.0 through 5.0 nightly API capability gates                                                  |
-| 14273 | Protected entry deletion retains the legacy retry without delete_media when instance capability is unknown                                                      |
-| 14443 | Local entry deletion deadlines are fixed at five minutes per entry and repeated markings do not postpone them                                                   |
-| 14459 | Repeated content scheduling preserves fixed entry deadlines and the compact scheduler prioritizes due deletions                                                 |
-| 14470 | New entry deletion markings and content runs cannot bypass a persisted deletion retry deadline                                                                  |
-| 14486 | Legacy deletion states keep their previous follow-up timing while malformed or orphaned fixed deadlines are discarded                                           |
-| 14496 | Real entry hooks and every content mode preserve fixed deadlines including an interleaved content-state write                                                   |
-| 14501 | Deletion sweeps never remove a queued entry early and retain future entries after deleting a due entry                                                          |
-| 14506 | Restoring an entry resets its deletion decision and disabled deletion sync retains original deadlines for re-enabling                                           |
-| 14511 | Entry deadline processing preserves failed-delete retries and Mastodon rate-limit resets through final successful cleanup                                       |
-| 14524 | Media download defaults are initialized centrally and exposed by the limit helper                                                                               |
-| 14541 | Streamed media accepts the exact byte boundary and returns a path without a binary body                                                                         |
-| 14544 | Streamed media rejects one byte over the per-file limit and removes partial files                                                                               |
-| 14547 | Failed media attempts consume the shared byte budget and cannot exceed it on retry                                                                              |
-| 14552 | Media request budget spans multiple downloads and blocks further requests                                                                                       |
-| 14557 | Truncated media responses fail without publishing a partial file                                                                                                |
-| 14566 | Media redirects share request budgets and remove cross-origin credentials                                                                                       |
-| 14568 | Media downloads reject non-HTTP URLs before transport                                                                                                           |
-| 14581 | Failed streamed imports preserve existing published media and expose a retryable error                                                                          |
-| 14585 | Failed media import does not create an entry or advance its mapping                                                                                             |
-| 14591 | Successful media imports resume after failure and unchanged replays consume no downloads                                                                        |
-| 14604 | Oversized video posters are omitted while valid videos remain exportable                                                                                        |
-| 14608 | Valid video posters survive MIME size and pixel preflight                                                                                                       |
-| 14612 | Video metadata rejects dimensions above the advertised instance matrix                                                                                          |
-| 14615 | Video metadata rejects frame rates above the advertised instance limit                                                                                          |
-| 14618 | Video metadata rejects missing or invalid frame rates without division by zero                                                                                  |
-| 14621 | Hosts without ffprobe retain server-validated video export                                                                                                      |
-| 14628 | Fresh instance information avoids a redundant synchronization request                                                                                           |
-| 14633 | Stale instance information refreshes and persists its timestamp even when limits are unchanged                                                                  |
-| 14640 | Failed instance refresh preserves previous limits and respects the retry cooldown                                                                               |
-| 14646 | Multipart memory parser handles bytes K M G unlimited and invalid values                                                                                        |
-| 14656 | Multipart memory preflight includes current usage copies and reserve at the exact boundary                                                                      |
-| 14663 | Multipart unlimited PHP memory retains the local cap and unknown limits fail closed                                                                             |
-| 14682 | Multipart builder preserves binary data poster text fields and closing boundary                                                                                 |
-| 14692 | Multipart builder rejects missing files without exposing a partial body                                                                                         |
-| 14702 | Multipart builder honors the actual PHP memory limit before reading payloads                                                                                    |
-| 14720 | Multipart total cap includes file poster and framing before any large reads                                                                                     |
+| 3214  | Simulation summary mode shortens verbose JSON details                                                                                                           |
+| 3226  | Simulation final summary reports exit code and status counters                                                                                                  |
+| 3247  | Simulation sandbox excludes live fp-content/content by default                                                                                                  |
+| 3258  | Simulation sandbox can include live fp-content/content only when explicitly requested                                                                           |
+| 3282  | Entry file scanner skips comment directories while keeping real FlatPress entries                                                                               |
+| 3341  | Scheduled direct YY/MM scanner keeps active-window entries and dirty-comment parents                                                                            |
+| 3390  | Scheduled direct scanner honors the 7-day admin window at parse stage                                                                                           |
+| 3425  | Scheduled direct scanner honors the 14-day admin window across a month boundary                                                                                 |
+| 3460  | Scheduled direct scanner honors the 30-day admin window across a year boundary                                                                                  |
+| 3494  | Scheduled direct scanner treats more than three dirty entries as mandatory candidates                                                                           |
+| 3534  | Scheduled direct scanner treats more than three dirty-comment parents as mandatory candidates                                                                   |
+| 3561  | Manual force sync keeps the direct all-YY/MM scanner repair path                                                                                                |
+| 3585  | Mastodon companion-plugin detection uses FlatPress central enabled-plugin state                                                                                 |
+| 3594  | Mastodon companion-plugin detection respects FlatPress plugin_exists() for missing configured plugins                                                           |
+| 3607  | Mastodon admin companion-plugin diagnostics cover BBCode, PhotoSwipe, AudioVideo, Tag and Emoticons                                                             |
+| 3637  | One-way companion-plugin diagnostics hide import-only helpers and describe export helpers                                                                       |
+| 3656  | FlatPress locale is normalized to a Mastodon language code                                                                                                      |
+| 3674  | Mastodon HTML -> FlatPress BBCode                                                                                                                               |
+| 3695  | Mastodon mention noise is cleaned for FlatPress                                                                                                                 |
+| 3700  | Imported Mastodon entry keeps the Mastodon status link on a new line with target blank                                                                          |
+| 3707  | Imported Mastodon status footer BBCode opens the single toot in a new tab                                                                                       |
+| 3713  | Imported Mastodon status footer attributes are stripped for outbound Mastodon text                                                                              |
+| 3721  | Imported Mastodon status footer renders target blank HTML for the single toot                                                                                   |
+| 3731  | Mastodon emojis become FlatPress emoticons                                                                                                                      |
+| 3739  | FlatPress BBCode -> Mastodon text                                                                                                                               |
+| 3747  | FlatPress URLs lose HTML-like attributes and omit localhost links                                                                                               |
+| 3825  | Comment author target blank is limited to external URLs                                                                                                         |
+| 3840  | FlatPress entry tags become a Mastodon hashtag footer                                                                                                           |
+| 3865  | Mastodon tags become FlatPress tag BBCode without a visible hashtag footer                                                                                      |
+| 3888  | Removing Mastodon tags removes FlatPress tag BBCode on update                                                                                                   |
+| 3901  | FlatPress entry without tag BBCode has no Mastodon hashtag footer                                                                                               |
+| 3914  | Mastodon head metadata uses the configured instance URL and username                                                                                            |
+| 3927  | Mastodon head metadata tolerates usernames stored with a leading at-sign                                                                                        |
+| 3940  | Mastodon head metadata omits profile metadata when no username is configured                                                                                    |
+| 3955  | Actual FlatPress comment exports as readable Mastodon reply                                                                                                     |
+| 3965  | FlatPress comment export appends the public comment link on a new line                                                                                          |
+| 3976  | FlatPress entry export converts Emoticons plugin shortcodes in titles and bodies to Unicode emoji for Mastodon                                                  |
+| 3995  | FlatPress comment export converts Emoticons plugin shortcodes in author lines and bodies to Unicode emoji for Mastodon                                          |
+| 4013  | Long local entry export is limited even without a public permalink                                                                                              |
+| 4037  | Entry More boundary handles first marker, empty teaser, Unicode and literal text                                                                                |
+| 4057  | Entry More boundary preserves title, permalink, tag footer and original entry data                                                                              |
+| 4086  | Entry More teaser still respects server character and URL budgets with and without tags                                                                         |
+| 4096  | FlatPress single-image entry exposes one uploadable media item                                                                                                  |
+| 4106  | FlatPress gallery entry exposes uploadable media items and keeps raw gallery BBCode out of Mastodon text                                                        |
+| 4159  | FlatPress AudioVideo entry exposes described audio/video media items and strips raw player BBCode from Mastodon text                                            |
+| 4179  | AudioVideo BBCode parser renders optional description endtags as media attributes and keeps legacy single tags working                                          |
+| 4215  | Mastodon media upload sends AudioVideo files with descriptions and video thumbnail                                                                              |
+| 4240  | Mastodon media planner exports only images when an entry mixes image, audio and video media                                                                     |
+| 4251  | Mastodon media planner exports exactly one audio attachment when an entry mixes audio and video media                                                           |
+| 4265  | Mastodon media planner exports one video and keeps its poster as an upload thumbnail only                                                                       |
+| 4278  | Mastodon media planner keeps multiple images up to the Mastodon media limit                                                                                     |
+| 4307  | Mastodon export uploads only the selected audio item from an audio/video FlatPress entry                                                                        |
+| 4337  | Mastodon export sends a video poster as upload thumbnail instead of a second media ID                                                                           |
+| 4377  | Mastodon single image imports into a FlatPress image tag and stored file                                                                                        |
+| 4403  | Mastodon import preserves long remote media descriptions without corrupting FlatPress image markup                                                              |
+| 4448  | Mastodon multiple images import into a FlatPress gallery with captions                                                                                          |
+| 4499  | Mastodon audio and video attachments import into FlatPress AudioVideo BBCode and stored files                                                                   |
+| 4539  | Mastodon audio/video import retries alternate direct media URLs when the first download candidate fails                                                         |
+| 4560  | A real PNG from a single misleading suffix gets only the generated PNG name                                                                                     |
+| 4574  | Text, SVG, truncated PNG and wrong-family reimports preserve the published image                                                                                |
+| 4578  | A damaged existing media revision is never referenced by a new import                                                                                           |
+| 4587  | GIFV and a double-suffix poster keep their verified formats, loop flag and old image reference                                                                  |
+| 4590  | Invalid replacement poster aborts the whole import and preserves the previous player                                                                            |
+| 4593  | A container brand without tracks or sample data is rejected                                                                                                     |
+| 4601  | First sync is immediately due                                                                                                                                   |
+| 4604  | Next day after 23:00 is due                                                                                                                                     |
+| 4605  | Before configured time is not due                                                                                                                               |
+| 4626  | Scheduled synchronization due checks use stored UTC time regardless of PHP default timezone                                                                     |
+| 4648  | Pending deletion synchronization due checks use UTC cooldowns regardless of PHP default timezone                                                                |
+| 4679  | Admin state timestamps are formatted with FlatPress timeoffset regardless of PHP default timezone                                                               |
+| 4694  | Scheduled content synchronization uses a short file/APCu cooldown guard                                                                                         |
+| 4711  | Full Mastodon state fallback is not stored in APCu                                                                                                              |
+| 4739  | Central Mastodon rate-limit guard stops requests after the per-run request budget                                                                               |
+| 4773  | Central Mastodon rate-limit guard stops media uploads after the per-run media budget                                                                            |
+| 4797  | Central Mastodon rate-limit guard stops status deletions after the per-run delete budget                                                                        |
+| 4821  | Cached Mastodon versions before 4.4 delete statuses without the delete_media query parameter                                                                    |
+| 4845  | Status deletion retries without delete_media when an older Mastodon server rejects the query parameter                                                          |
+| 4875  | Persistent Mastodon media-upload window budget is shared across forced runs                                                                                     |
+| 4905  | Persistent media-upload window budget is written to the synchronization last error                                                                              |
+| 4932  | Persistent Mastodon delete window budget is shared across forced runs                                                                                           |
+| 4956  | Persistent delete window budget is written to the synchronization last error                                                                                    |
+| 4983  | Persistent Mastodon account-status paging window budget is shared across forced runs                                                                            |
+| 5006  | Persistent account-status paging window budget is written to the synchronization last error                                                                     |
+| 5029  | Admin synchronization time converts stored UTC to FlatPress local time and back                                                                                 |
+| 5052  | Admin synchronization time conversion supports fractional FlatPress offsets                                                                                     |
+| 5067  | Sync start date normalization accepts valid ISO dates                                                                                                           |
+| 5073  | Local and remote date helpers derive stable date keys                                                                                                           |
+| 5082  | Remote-to-local update toggle normalizes safely                                                                                                                 |
+| 5093  | Comment-as-entry import toggle normalizes safely                                                                                                                |
+| 5115  | Comment/reply synchronization disable toggle normalizes and saves safely                                                                                        |
+| 5146  | Mastodon comment opt-in is required only when local comments may be exported                                                                                    |
+| 5172  | Mastodon comment opt-in markup is shown only while comment/reply sync is active                                                                                 |
+| 5189  | State entry mapping created                                                                                                                                     |
+| 5190  | State comment mapping created                                                                                                                                   |
+| 5192  | State comment-to-reply opt-in marker created                                                                                                                    |
+| 5193  | Local visitor comment without Mastodon opt-in is not eligible for Mastodon export                                                                               |
+| 5244  | Mastodon runtime files in fp-content/plugin_mastodon use FlatPress FILE_PERMISSIONS                                                                             |
+| 5283  | Initial local thread comment/reply sync is enabled                                                                                                              |
+| 5442  | OAuth code exchange                                                                                                                                             |
+| 5450  | State cache stays fresh after writing state.json                                                                                                                |
+| 5471  | Pretty-printed legacy state.json remains readable after compact-state optimization                                                                              |
+| 5519  | State write persists compact split state.json while preserving round-trip mappings                                                                              |
+| 5583  | Split comment shards support bounded per-entry state reads                                                                                                      |
+| 5607  | Partial split-state writes preserve unloaded comment shards                                                                                                     |
+| 5651  | Legacy inline comment state migrates to per-entry comment shards on write                                                                                       |
+| 5726  | Legacy inline migration preserves non-contiguous comments and creates a migration backup                                                                        |
+| 5785  | Comment-shard diagnostics detect stale metadata and repair the reverse index from shards                                                                        |
+| 5806  | CLI comment-shard diagnostics entry point returns a machine-checkable status                                                                                    |
+| 5841  | Shard-write failures leave the main state unchanged and return failure                                                                                          |
+| 5880  | Main-state write failures after shard writes remain repairable from shard files                                                                                 |
+| 5917  | Legacy combined stats are migrated into separate content and deletion counters                                                                                  |
+| 5941  | Instance configuration cache avoids repeated /api/v2/instance requests                                                                                          |
+| 5968  | Nightly Mastodon versions use cached api_versions for status edit and delete capabilities                                                                       |
+| 5991  | Machine-readable api_versions are preferred over complex human-readable Mastodon version strings                                                                |
+| 6020  | api_versions below delete_media support suppress the delete_media query even with a nightly version string                                                      |
+| 6046  | api_versions below unattached media delete support skip uploaded media cleanup DELETE requests                                                                  |
+| 6069  | Cached Mastodon versions before 4.4 skip unattached media DELETE cleanup requests                                                                               |
+| 6103  | Unknown unattached media delete capability stays best-effort without an instance lookup                                                                         |
+| 6142  | Mastodon API version 4 deletes unattached uploaded media during cleanup                                                                                         |
+| 6173  | Mastodon 4.6 configuration.accounts limits survive compact instance snapshots                                                                                   |
+| 6205  | Mastodon 4.6.0-nightly account-status import sends exclude_direct for privacy                                                                                   |
+| 6237  | Mastodon API version 10 account-status import sends exclude_direct even on forked version strings                                                               |
+| 6273  | Account-status import retries without exclude_direct when a compatible server rejects the parameter                                                             |
+| 6308  | Cached Mastodon versions before 4.6 keep account-status import compatible without exclude_direct                                                                |
+| 6337  | Failed instance-information lookups are negatively cached per request and fall back to defaults                                                                 |
+| 6374  | Mastodon URL budgeting respects characters_reserved_per_url when limiting plain-text exports                                                                    |
+| 6393  | Mastodon URL budgeting counts trailing punctuation outside the URL placeholder                                                                                  |
+| 6423  | Configured credentials verify (read-only smoke test)                                                                                                            |
+| 6435  | Entry export uses clean Mastodon text and suppresses localhost permalinks                                                                                       |
+| 6443  | Comment export is reply-like, localized and emoji-aware                                                                                                         |
+| 6480  | Remote entry imported through sync with Mastodon media visible in FlatPress                                                                                     |
+| 6486  | Deletion sync is queued for a follow-up request instead of running inside the content sync request                                                              |
+| 6492  | Content sync updates the synchronization timestamp and counters while leaving the deletion timestamp for the follow-up request                                  |
+| 6511  | Private mention status is skipped during Mastodon import                                                                                                        |
+| 6517  | Remote imported entry keeps a stable FlatPress date                                                                                                             |
+| 6523  | Remote comment imported through sync                                                                                                                            |
+| 6529  | Nested remote comment keeps parent mapping metadata                                                                                                             |
+| 6535  | Private mention reply is skipped during Mastodon import                                                                                                         |
+| 6573  | Entry export creates a top-level Mastodon status                                                                                                                |
+| 6579  | Comment to entry exports with in_reply_to_id on the entry status                                                                                                |
+| 6585  | Comment to comment exports with in_reply_to_id on the parent reply                                                                                              |
+| 6591  | Entry and comment exports include the configured Mastodon language code                                                                                         |
+| 6610  | Deletion sync waits at least five minutes after a completed content sync                                                                                        |
+| 6662  | Create and update status requests include the configured Mastodon language code                                                                                 |
+| 6705  | Initial Mastodon media uploads include the attachment description in POST /api/v2/media                                                                         |
+| 6737  | Unchanged entry media is reused without a new upload when only the post text changes                                                                            |
+| 6810  | Mastodon 4.1+ updates changed image descriptions through status media_attributes without re-uploading media                                                     |
+| 6847  | Older Mastodon versions fall back to a fresh upload when only the media description changes                                                                     |
+| 6934  | Full local-to-remote sync reuses stored media IDs when the attachments did not change                                                                           |
+| 7034  | Full sync updates changed media descriptions through status media_attributes on Mastodon 4.1+                                                                   |
+| 7159  | Batch entry export keeps older FlatPress entries below newer ones on Mastodon                                                                                   |
+| 7196  | Entry More boundary applies to status creation and mapped status updates                                                                                        |
+| 7294  | New local comment on an already synchronized older entry is exported to Mastodon                                                                                |
+| 7373  | Disabled comment/reply sync keeps local comments off Mastodon                                                                                                   |
+| 7452  | Disabled comment/reply sync skips remote reply deletion follow-up                                                                                               |
+| 7548  | Known synchronized entry mappings older than the sync start date do not trigger context refreshes                                                               |
+| 7622  | Scheduled content synchronization respects the automatic recent-content window                                                                                  |
+| 7648  | Productive content-sync workset loads only active scheduled comment shards                                                                                      |
+| 7707  | Normal manual synchronization bypasses the daily due check but still respects the automatic window                                                              |
+| 7769  | Explicit full manual synchronization bypasses the automatic window while keeping normal limits                                                                  |
+| 7848  | Older changed mapped FlatPress entries are synchronized through the dirty queue                                                                                 |
+| 7900  | Post-success comment hook queues older changed mapped comments                                                                                                  |
+| 7930  | Scheduled sync updates older dirty comments through direct YY/MM dirty-parent candidates                                                                        |
+| 7977  | Remote-write guard suppresses dirty tracking for Mastodon-owned entry_save calls                                                                                |
+| 8066  | Large scheduled dirty-tracking sync parses only active-window and dirty entries                                                                                 |
+| 8149  | Optional old-thread reply checks rotate through known synchronized threads                                                                                      |
+| 8190  | Disabled old-thread reply checks do not refresh known synchronized entry contexts                                                                               |
+| 8271  | Disabled comment/reply sync imports Mastodon entries without fetching reply contexts or notifications                                                           |
+| 8350  | Automatic scheduled synchronization rotates known synchronized threads through the full sync path                                                               |
+| 8436  | Notification hints import a new reply on an old mapped Mastodon entry without context rotation                                                                  |
+| 8452  | Notification fallback payloads are ignored when a normal mention status is available                                                                            |
+| 8521  | Notification hints import a new reply on an old mapped Mastodon reply with reply metadata                                                                       |
+| 8626  | Notification context hints use the old-thread budget before normal rotation                                                                                     |
+| 8677  | Reply-notification polling is skipped until read:notifications is authorized                                                                                    |
+| 8800  | Remote updates do not overwrite existing local content when the toggle is disabled                                                                              |
+| 8820  | Remote updates overwrite existing local content when the toggle is enabled                                                                                      |
+| 8845  | FlatPress single-image entry exports Mastodon media_ids and strips raw image BBCode                                                                             |
+| 8856  | FlatPress gallery entry exports Mastodon media_ids up to the instance limit and strips raw gallery BBCode                                                       |
+| 8994  | Sync start date filters local exports by entry and comment date                                                                                                 |
+| 9080  | Sync start date filters remote imports by status and reply date                                                                                                 |
+| 9172  | Remote Mastodon imports honor the FlatPress timeoffset for stored entry/comment dates and ordering keys                                                         |
+| 9243  | Remote sync start filtering respects the FlatPress timeoffset near midnight                                                                                     |
+| 9308  | Sync reports local export failures instead of silently succeeding                                                                                               |
+| 9326  | Shared-request synchronization refreshes the PHP execution budget for long Mastodon work                                                                        |
+| 9409  | Synchronized local comments are not imported as duplicate entries from Mastodon by default                                                                      |
+| 9501  | Synchronized local comments may be imported as entries when the toggle is enabled                                                                               |
+| 9636  | Local FlatPress comments on imported Mastodon entries sync back to Mastodon, including nested replies                                                           |
+| 9712  | Asynchronous Mastodon media uploads are polled until the attachment is ready                                                                                    |
+| 9736  | Long-running Mastodon media uploads refresh the PHP execution budget for upload and polling                                                                     |
+| 9808  | Slow asynchronous Mastodon video uploads keep polling beyond the old short retry window                                                                         |
+| 9874  | Mastodon audio uploads keep polling even when pending responses have no preview_url                                                                             |
+| 9939  | Follow-up deletion sync removes remote Mastodon content after local FlatPress deletion                                                                          |
+| 9964  | Follow-up deletion sync updates last_deletion_run without overwriting the last synchronization timestamp or content counters                                    |
+| 10020 | Deletion sync falls back to DELETE without delete_media for older Mastodon servers                                                                              |
+| 10083 | Follow-up deletion sync removes mirrored FlatPress content after remote Mastodon deletion                                                                       |
+| 10138 | Deletion sync skips old locally deleted mappings outside the sync start date window                                                                             |
+| 10188 | Deletion sync skips old remotely mirrored mappings outside the sync start date window                                                                           |
+| 10245 | Scheduled deletion sync skips remote lookups outside the automatic scheduled window                                                                             |
+| 10319 | Scheduled deletion sync still propagates old local deletions outside the automatic window                                                                       |
+| 10380 | Large scheduled deletion syncs resume from the saved entry cursor                                                                                               |
+| 10464 | Large scheduled deletion syncs resume from the saved comment cursor inside one entry shard                                                                      |
+| 10509 | Disabling deletion synchronization clears pending delete work without issuing deletion requests                                                                 |
+| 10529 | Content sync before deletion sync protects a locally deleted exported FlatPress comment from stale re-import                                                    |
+| 10548 | Deletion sync after the protected content sync reattaches the imported descendant reply to the synchronized entry status and keeps a later verification pending |
+| 10591 | Normal manual partial content sync keeps an old locally deleted exported comment tombstoned without stale re-import                                             |
+| 10630 | Automatic scheduled partial content sync keeps an old locally deleted exported comment tombstoned without stale re-import                                       |
+| 10667 | Remote import defensively tombstones a missing source=local comment when the deletion hook was bypassed                                                         |
+| 10694 | Comment mapping rejects duplicate remote ids and removes the previous reverse id on a legitimate remap                                                          |
+| 10721 | Deletion sync keeps imported descendants for a later follow-up verification when Mastodon still returns the child reply once                                    |
+| 10738 | Tombstones prevent re-importing the deleted exported parent comment while descendant rechecks are still pending                                                 |
+| 10751 | A later follow-up deletion sync removes the imported descendant once Mastodon reports the child reply missing                                                   |
+| 10782 | Content sync before deletion sync also protects a locally deleted exported FlatPress comment when the imported descendant reply already has its own child       |
+| 10802 | Deletion sync after the protected content sync keeps the descendant child below the reattached reply and verifies both remote replies in the same pass          |
+| 10842 | Deletion sync removes imported descendants immediately when Mastodon already reports the child reply missing in the first follow-up pass                        |
+| 10873 | Hybrid descendant rechecks keep only the direct child queued after the first stale follow-up pass of a deeper reply chain                                       |
+| 10892 | Hybrid descendant rechecks remove the direct child and its direct child within the same targeted follow-up request                                              |
+| 10917 | Locally deleted imported external Mastodon reply is tombstoned immediately and not re-imported unchanged                                                        |
+| 10942 | Locally deleted imported external Mastodon reply is not re-imported after the remote author edits it                                                            |
+| 10965 | Deletion sync treats locally deleted imported remote replies as local ignore decisions without remote DELETE                                                    |
+| 11047 | Remote Mastodon comment updates increment the local-comment update counter instead of the entry counter                                                         |
+| 11088 | Admin assignment exposes split sync counters, local timestamps, old-thread and deletion-sync options                                                            |
+| 11181 | Admin maintenance actions are separated into a dedicated template reached from the main plugin page                                                             |
+| 11272 | Media upload cleanup deletes already uploaded attachments when a later media upload fails                                                                       |
+| 11339 | Media upload cleanup deletes uploaded attachments when final status creation fails                                                                              |
+| 11397 | OAuth scope discovery prefers the profile scope on current Mastodon instances                                                                                   |
+| 11443 | OAuth scope discovery falls back to read:accounts plus notifications on older Mastodon instances                                                                |
+| 11495 | Existing registered apps keep the legacy read:accounts scope until they are re-registered                                                                       |
+| 11586 | Instance information refresh persists a compact snapshot including the exact Mastodon version                                                                   |
+| 11632 | Admin assignment exposes cached instance-information rows without triggering another live instance request                                                      |
+| 11649 | Changing the configured instance URL invalidates the saved instance-information snapshot                                                                        |
+| 11687 | Sync-related instance limit helpers reuse the stored instance snapshot without another /api/v2/instance request                                                 |
+| 11725 | Entry More export uses cached limits across Mastodon 4.0 through 5.0 nightly without extra requests                                                             |
+| 11737 | Manual sync exports FlatPress comments on remote-sourced entries to Mastodon replies                                                                            |
+| 11755 | Replies to FlatPress comments on remote-sourced entries are exported as replies to the parent Mastodon reply                                                    |
+| 11785 | Unsynchronized local parent comment is exported before local child reply                                                                                        |
+| 11805 | Non-forced sync exports FlatPress comments on remote-sourced entries to Mastodon replies                                                                        |
+| 11828 | Manual sync exports Emoticons plugin shortcodes from FlatPress entries to Unicode emoji in Mastodon status requests                                             |
+| 11844 | Manual sync exports Emoticons plugin shortcodes from FlatPress comments to Unicode emoji in Mastodon reply requests                                             |
+| 11865 | Manual sync imports another Mastodon member reply to an exported FlatPress comment only as a FlatPress comment when comment-as-entry import is disabled         |
+| 11891 | Non-forced sync imports another Mastodon member reply to an exported FlatPress comment only as a FlatPress comment when comment-as-entry import is disabled     |
+| 11914 | Another Mastodon member reply to an exported FlatPress comment is still imported as a FlatPress comment when comment-as-entry import is enabled                 |
+| 11931 | Disabling the quote option imports a Mastodon reply to an exported FlatPress comment without a leading quote block                                              |
+| 11945 | Imported Mastodon replies to another Mastodon reply quote the replied-to Mastodon user and text by default                                                      |
+| 11964 | Disabling the quote option imports Mastodon reply-to-reply comments without a leading quote block                                                               |
+| 11978 | Manual sync imports a Mastodon self-reply to an exported FlatPress comment only as a FlatPress comment                                                          |
+| 12002 | Non-forced sync imports a Mastodon self-reply to an exported FlatPress comment only as a FlatPress comment                                                      |
+| 12055 | Scheduler state is written as a compact summary without full mapping arrays                                                                                     |
+| 12074 | Fresh scheduler-state read uses the APCu-capable FlatPress I/O path and does not load full state.json                                                           |
+| 12103 | Stale scheduler-state falls back to the full state and rebuilds the summary                                                                                     |
+| 12124 | Manual admin synchronization still loads the full state before reporting configuration errors                                                                   |
+| 12143 | sync.log uses append-only writes with size-based rotation                                                                                                       |
+| 12169 | Large skip volumes are logged as aggregate summaries                                                                                                            |
+| 12182 | Small 300x10 state keeps scheduler-state compact and disables full APCu fallback                                                                                |
+| 12204 | Fresh small scheduler-state read avoids full state.json and uses APCu-capable file I/O                                                                          |
+| 12227 | Large 3000x10 state keeps scheduler-state compact and disables full APCu fallback                                                                               |
+| 12250 | Fresh large scheduler-state read avoids full state.json and uses APCu-capable file I/O                                                                          |
+| 12366 | Automatic scheduled sync exports a new current comment on an old mapped entry through dirty_comments                                                            |
+| 12469 | Authenticated FlatPress comments export after a stored LOGGEDIN marker without visitor opt-in                                                                   |
+| 12580 | Admin session does not grant Mastodon export to visitor comments without opt-in                                                                                 |
+| 12646 | Visitor Mastodon opt-in checkbox preserves POST state and hook priorities/signatures are explicit                                                               |
+| 12748 | Visitor opt-in persists through the direct FlatPress save path when CommentCenter is disabled                                                                   |
+| 12927 | CommentCenter preserves visitor Mastodon opt-in until admin approval and export                                                                                 |
+| 13065 | CommentCenter rejection and bounded pruning remove orphaned pending opt-in grants                                                                               |
+| 13171 | Visitor opt-in is stored without complete credentials and later permits comment export                                                                          |
+| 13276 | Opted-in visitor replies export even when their local parent has no Mastodon opt-in                                                                             |
+| 13337 | One-way mode option is disabled by default, normalized, assigned to admin UI, templated and translated                                                          |
+| 13377 | One-way admin save preserves hidden import options while keeping one-way mode enabled                                                                           |
+| 13394 | One-way admin save preserves hidden import options when one-way mode is disabled in the same submit                                                             |
+| 13414 | Bidirectional admin save still stores visible unchecked import options as disabled                                                                              |
+| 13446 | One-way admin template hides import controls, notification hints and import-only counters                                                                       |
+| 13472 | One-way admin template keeps export, OAuth, instance, token, state and deletion outputs visible                                                                 |
+| 13488 | One-way admin assignment hides import-only companion plugins and uses one-way companion intro                                                                   |
+| 13594 | One-way mode blocks Mastodon-to-FlatPress imports while FlatPress-to-Mastodon export still runs                                                                 |
+| 13681 | Automatic one-way content sync refreshes the Mastodon widget profile cache without remote import reads                                                          |
+| 13756 | One-way deletion sync keeps local content, removes stale remote mappings and queues re-export                                                                   |
+| 13831 | One-way content sync re-exports local objects whose remote mappings were unlinked after remote deletion                                                         |
+| 13900 | One-way pending descendant rechecks keep local comments and queue them for re-export instead of deleting them                                                   |
+| 13921 | Mastodon widget remains hidden and performs no HTTP requests while its local profile cache is missing                                                           |
+| 13963 | Mastodon widget profile cache is refreshed from verify_credentials and stores only public profile data plus a local avatar                                      |
+| 13988 | Mastodon widget renders compact local-cache markup without remote API calls or inline CSS                                                                       |
+| 14012 | Mastodon widget stylesheet is loaded by plugin_mastodon_head as a versioned CSS asset                                                                           |
+| 14027 | Mastodon widget profile refresh reuses the cached avatar when the Mastodon avatar URL is unchanged                                                              |
+| 14054 | Mastodon widget uses a localized fallback avatar alt text for Mastodon 4.0-4.5 account payloads without avatar_description                                      |
+| 14073 | Mastodon widget hides incomplete local profile caches instead of falling back to remote avatar URLs                                                             |
+| 14098 | Mastodon widget is registered and translated in all FlatPress plugin language files                                                                             |
+| 14281 | Normal content sync preserves a deleted exported entry and its mapping until deletion sync removes the Mastodon status                                          |
+| 14289 | Scheduled and full content sync cannot resurrect deleted mapped entries even when remote updates are enabled                                                    |
+| 14296 | Entry import deletion protection precedes matching hashes and covers bypassed hooks and remote-sourced mappings                                                 |
+| 14301 | Disabling deletion sync preserves missing entry mappings without recreating local content or deleting remote statuses                                           |
+| 14306 | Failed remote entry deletion retains import protection and mapping ownership until a successful retry                                                           |
+| 14311 | Entry deletion after a protected content replay accepts an already missing Mastodon status                                                                      |
+| 14322 | Deleted entry replay and deletion remain compatible with Mastodon 4.0 through 5.0 nightly API capability gates                                                  |
+| 14327 | Protected entry deletion retains the legacy retry without delete_media when instance capability is unknown                                                      |
+| 14497 | Local entry deletion deadlines are fixed at five minutes per entry and repeated markings do not postpone them                                                   |
+| 14513 | Repeated content scheduling preserves fixed entry deadlines and the compact scheduler prioritizes due deletions                                                 |
+| 14524 | New entry deletion markings and content runs cannot bypass a persisted deletion retry deadline                                                                  |
+| 14540 | Legacy deletion states keep their previous follow-up timing while malformed or orphaned fixed deadlines are discarded                                           |
+| 14550 | Real entry hooks and every content mode preserve fixed deadlines including an interleaved content-state write                                                   |
+| 14555 | Deletion sweeps never remove a queued entry early and retain future entries after deleting a due entry                                                          |
+| 14560 | Restoring an entry resets its deletion decision and disabled deletion sync retains original deadlines for re-enabling                                           |
+| 14565 | Entry deadline processing preserves failed-delete retries and Mastodon rate-limit resets through final successful cleanup                                       |
+| 14577 | Media download defaults are initialized centrally and exposed by the limit helper                                                                               |
+| 14594 | Streamed media accepts the exact byte boundary and returns a path without a binary body                                                                         |
+| 14597 | Streamed media rejects one byte over the per-file limit and removes partial files                                                                               |
+| 14600 | Failed media attempts consume the shared byte budget and cannot exceed it on retry                                                                              |
+| 14605 | Media request budget spans multiple downloads and blocks further requests                                                                                       |
+| 14610 | Truncated media responses fail without publishing a partial file                                                                                                |
+| 14619 | Media redirects share request budgets and remove cross-origin credentials                                                                                       |
+| 14621 | Media downloads reject non-HTTP URLs before transport                                                                                                           |
+| 14634 | Failed streamed imports preserve existing published media and expose a retryable error                                                                          |
+| 14638 | Failed media import does not create an entry or advance its mapping                                                                                             |
+| 14646 | Successful media imports resume after failure and unchanged replays consume no downloads                                                                        |
+| 14661 | A changed remote entry with invalid media retains its saved content and mapping                                                                                 |
+| 14674 | Oversized video posters are omitted while valid videos remain exportable                                                                                        |
+| 14678 | Valid video posters survive MIME size and pixel preflight                                                                                                       |
+| 14682 | Video metadata rejects dimensions above the advertised instance matrix                                                                                          |
+| 14685 | Video metadata rejects frame rates above the advertised instance limit                                                                                          |
+| 14688 | Video metadata rejects missing or invalid frame rates without division by zero                                                                                  |
+| 14691 | Hosts without ffprobe retain server-validated video export                                                                                                      |
+| 14698 | Fresh instance information avoids a redundant synchronization request                                                                                           |
+| 14703 | Stale instance information refreshes and persists its timestamp even when limits are unchanged                                                                  |
+| 14710 | Failed instance refresh preserves previous limits and respects the retry cooldown                                                                               |
+| 14716 | Multipart memory parser handles bytes K M G unlimited and invalid values                                                                                        |
+| 14726 | Multipart memory preflight includes current usage copies and reserve at the exact boundary                                                                      |
+| 14733 | Multipart unlimited PHP memory retains the local cap and unknown limits fail closed                                                                             |
+| 14752 | Multipart builder preserves binary data poster text fields and closing boundary                                                                                 |
+| 14762 | Multipart builder rejects missing files without exposing a partial body                                                                                         |
+| 14772 | Multipart builder honors the actual PHP memory limit before reading payloads                                                                                    |
+| 14790 | Multipart total cap includes file poster and framing before any large reads                                                                                     |
+| 14810 | Media import skips a denied candidate and downloads the public CDN fallback without credentials                                                                 |
+| 14817 | A blocked optional poster is never requested and the verified video remains usable                                                                              |
+| 14820 | The widget avatar downloader rejects mixed DNS answers before HTTP                                                                                              |
+| 14833 | Origin credentials stay stripped when a public redirect chain returns to the instance                                                                           |

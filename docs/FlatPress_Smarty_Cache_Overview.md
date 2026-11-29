@@ -33,7 +33,7 @@ In practice, this approach is useful for fragments that are:
 FlatPress chooses the storage backend automatically:
 
 1. **APCu**, when APCu is available for the current request
-2. **Filesystem fallback** below `CACHE_DIR`, when APCu is unavailable
+2. **Private filesystem fallback** in PHP's temporary directory, when APCu is unavailable
 
 ### APCu backend
 
@@ -54,8 +54,12 @@ fp:<NS>:smarty:block:<group>:<hash>
 When APCu is unavailable, cached fragments are written below:
 
 ```text
-CACHE_DIR/smarty-block-cache/<group>/<hash-prefix>/<hash>.cache.php
+<sys_temp_dir>/flatpress-fragments-<installation hash>/<fragment hash>.fragment
 ```
+
+The directory must be outside both the installation and the web document root. Configure PHP's temporary directory outside all web aliases and restrict the PHP service account's temporary directory using operating-system permissions (NTFS ACLs on Windows). Unix instance directories require mode `0700`. When the private directory or document root cannot be verified, the block renders live. The file backend publishes a completed private staging file by rename. Template-cache maintenance also clears this instance's private fragments.
+
+**Upgrading from the public file cache.** With the site offline and old PHP workers stopped, run `php .dist/cleanup-legacy-fragments.php fp-content/cache` from the installation root. Supply the actual `CACHE_DIR` if customized. Repeat with `--apply` to remove matching legacy fragment and staging files, then rerun the preview and verify a count of zero before reopening the site. Review linked or nonstandard legacy storage separately. The tool checks the old group, hash bucket and filename layout and leaves other cache files and compiled templates in place. APCu-only installations may still contain older disk fragments.
 
 The filesystem payload stores:
 
@@ -169,7 +173,7 @@ The block implementation currently resolves the backend automatically:
 This keeps one template syntax for both environments:
 
 - production hosts with APCu use RAM-backed fragments
-- hosts without APCu keep the proven file-backed fallback
+- hosts without APCu can use the private file-backed fallback
 - CLI regression tests can exercise the APCu code path through the dedicated `FP_APCU_ENABLE_CLI=1` test override
 
 On Windows, APCu is documented as a per-process cache under process-based SAPIs. The feature still works correctly there, but fragment reuse may be limited to requests handled by the same process.
@@ -302,7 +306,7 @@ Comment streams are more volatile than navigation widgets, so the cache should r
 
 - **File:** `fp-interface/sharedtpls/comment-atom.tpl`
 - **Block parameters:**
-  - `id='shared_comment_feed_atom'`
+  - `id='shared_comment_feed_atom_v2'`
   - `ttl=60`
   - `group='feeds-comments'`
   - `vary_request=true`
@@ -413,7 +417,7 @@ Avoid block caches when the fragment is:
 | Main RSS feed            | `fp-interface/sharedtpls/rss.tpl`                              | `shared_feed_rss`                  | 120  | `feeds-main`            | `vary_request=true`, `vary_login=false`            | APCu, file fallback | Repeated polling by feed readers              |
 | Main Atom feed           | `fp-interface/sharedtpls/atom.tpl`                             | `shared_feed_atom`                 | 120  | `feeds-main`            | `vary_request=true`, `vary_login=false`            | APCu, file fallback | Repeated polling by feed readers              |
 | Comment RSS feed         | `fp-interface/sharedtpls/comment-rss.tpl`                      | `shared_comment_feed_rss`          | 60   | `feeds-comments`        | `vary_request=true`, `vary_login=false`            | APCu, file fallback | Short-lived per-request comment feed cache    |
-| Comment Atom feed        | `fp-interface/sharedtpls/comment-atom.tpl`                     | `shared_comment_feed_atom`         | 60   | `feeds-comments`        | `vary_request=true`, `vary_login=false`            | APCu, file fallback | Short-lived per-request comment feed cache    |
+| Comment Atom feed        | `fp-interface/sharedtpls/comment-atom.tpl`                     | `shared_comment_feed_atom_v2`      | 60   | `feeds-comments`        | `vary_request=true`, `vary_login=false`            | APCu, file fallback | Short-lived per-request comment feed cache    |
 | LastComments RSS feed    | `fp-plugins/lastcomments/tpls/plugin.lastcomments-feed.tpl`    | `plugin_lastcomments_feed_rss`     | 60   | `feeds-lastcomments`    | `vary_request=true`, `vary_login=false`            | APCu, file fallback | Short-lived public plugin feed cache          |
 | LastComments Atom feed   | `fp-plugins/lastcomments/tpls/plugin.lastcomments-atom.tpl`    | `plugin_lastcomments_feed_atom`    | 60   | `feeds-lastcomments`    | `vary_request=true`, `vary_login=false`            | APCu, file fallback | Short-lived public plugin feed cache          |
 

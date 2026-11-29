@@ -131,16 +131,16 @@ CommentCenter moderation stores pending visitor comments outside the normal Flat
 
 A mapped entry typically carries:
 
-| Key                                                              | Meaning                                                                                                                          |
-| ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `remote_id`                                                      | Mastodon status ID for the local entry.                                                                                          |
-| `hash`                                                           | Content hash used to skip unchanged local entries.                                                                               |
-| `import_fingerprint`                                             | SHA-1 of the imported JSON status; together with the unchanged local `hash`, skips repeated downloads. Not a security guarantee. |
-| `local_date_key` / `remote_date_key` / `remote_updated_at`       | Used for sync window decisions.                                                                                                  |
-| `remote_media`                                                   | Stored remote media descriptors for the effective Mastodon media selection, used for reuse and cleanup decisions.                |
-| `media_attachment_signature`                                     | Signature of the selected local status media files/paths/types, not every media tag found in the FlatPress entry.                |
-| `media_description_signature`                                    | Signature of descriptions/alt text for the selected status media set.                                                            |
-| `source` (`local` or `remote`)                                   | Indicates whether a local entry originated from Mastodon.                                                                        |
+| Key                                                        | Meaning                                                                                                                          |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `remote_id`                                                | Mastodon status ID for the local entry.                                                                                          |
+| `hash`                                                     | Content hash used to skip unchanged local entries.                                                                               |
+| `import_fingerprint`                                       | SHA-1 of the imported JSON status; together with the unchanged local `hash`, skips repeated downloads. Not a security guarantee. |
+| `local_date_key` / `remote_date_key` / `remote_updated_at` | Used for sync window decisions.                                                                                                  |
+| `remote_media`                                             | Stored remote media descriptors for the effective Mastodon media selection, used for reuse and cleanup decisions.                |
+| `media_attachment_signature`                               | Signature of the selected local status media files/paths/types, not every media tag found in the FlatPress entry.                |
+| `media_description_signature`                              | Signature of descriptions/alt text for the selected status media set.                                                            |
+| `source` (`local` or `remote`)                             | Indicates whether a local entry originated from Mastodon.                                                                        |
 
 The media signatures are computed after `plugin_mastodon_select_status_media_items()` has reduced the collected media to one Mastodon-compatible family. For example, if an entry contains images, audio, and video, only the selected image set contributes to the stored media signatures and remote media descriptors. The raw FlatPress content hash still includes the content itself, so ignored media changes can still make the entry dirty, but they do not force an invalid mixed-media Mastodon status.
 
@@ -150,15 +150,15 @@ The entry hash covers the complete stored content, including `[more]` and the bo
 
 A mapped comment typically carries:
 
-| Key                                  | Meaning                                                                                             |
-| ------------------------------------ | --------------------------------------------------------------------------------------------------- |
-| `remote_id`                          | Mastodon reply status ID.                                                                           |
-| `hash`                               | Export hash used to skip unchanged comments.                                                        |
-| `parent_comment_id`                  | Local parent comment ID for nested replies.                                                         |
-| `in_reply_to_remote_id`              | Remote status ID that the reply must target.                                                        |
-| `source` (`local` or `remote`)       | Indicates whether a local comment originated from Mastodon.                                         |
-| `optin_comment_to_reply`             | Preserves that an exported local visitor comment had explicit Mastodon/Fediverse approval.          |
-| `optin_comment_to_reply_at`          | Stores the approval timestamp copied from `comment_reply_optins` when the reply mapping is created. |
+| Key                            | Meaning                                                                                             |
+| ------------------------------ | --------------------------------------------------------------------------------------------------- |
+| `remote_id`                    | Mastodon reply status ID.                                                                           |
+| `hash`                         | Export hash used to skip unchanged comments.                                                        |
+| `parent_comment_id`            | Local parent comment ID for nested replies.                                                         |
+| `in_reply_to_remote_id`        | Remote status ID that the reply must target.                                                        |
+| `source` (`local` or `remote`) | Indicates whether a local comment originated from Mastodon.                                         |
+| `optin_comment_to_reply`       | Preserves that an exported local visitor comment had explicit Mastodon/Fediverse approval.          |
+| `optin_comment_to_reply_at`    | Stores the approval timestamp copied from `comment_reply_optins` when the reply mapping is created. |
 
 ### Comment-to-reply export grants (Comment-to-reply opt-in markers)
 
@@ -427,15 +427,16 @@ Previously published media for that status remain unchanged on this download
 failure. No entry is created or updated and no new mapping is written for the
 failed status. The import coordinator stops before advancing
 `last_remote_status_id`. Previously successful imports remain in place.
-A missing optional video poster does not prevent the primary import.
+A blocked or unavailable optional video poster is omitted. A downloaded poster that fails
+image validation sets `media_import_invalid_content` and aborts the import.
 
 `entries[entryId].import_fingerprint` is the SHA-1 of the JSON status, not a
 security guarantee. Together with the existing local `hash`, it prevents
 unchanged successful imports from consuming the download budget again on retry.
-Changed statuses or local content are checked normally. The existing publication
-path copies media directories; it is not a transaction spanning media, entry
-and state. Filesystem failures during that later publication stage are a
-separate concern.
+Changed statuses or local content are checked normally. The importer publishes verified files in revision directories before saving
+the entry and its mapping. It checks filenames and hashes before reusing an existing revision.
+If a later publication or entry save fails, earlier references still resolve. A completed
+revision can remain on disk without a corresponding entry reference.
 
 The budget and current media error marker are request-local, not new state
 files. `instance_info_fetched_at` is persisted after every successful refresh,
