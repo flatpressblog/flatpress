@@ -349,30 +349,6 @@ not installed on that test system: an actual codec/ffprobe run and uploads to
 a production Mastodon instance are outside this evidence. No specific nightly
 version is declared fully tested solely on the basis of its version name.
 
-## Snapshot 3526 security regression run
-
-On 29 November 2026 the three fixes were checked together on Windows with PHP 8.5.5
-and Smarty 5.9.0. The tests used isolated fixtures and local HTTP and HTTPS servers.
-
-| Reported issue                                       | Source boundary                                                                                               | Evidence in this run                                                                                                                                                                                                      |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Comment Atom feed and Smarty fragment cache (CWE-94) | Comment text is XML-escaped. The file backend reads serialized data from private `.fragment` files.           | File and APCu rendering, cache hits and expiry, XML text and dates, unsafe or unknown document root, concurrent readers and writers, legacy cleanup dry-run and targeted cleanup of fixtures all passed.                  |
-| Mastodon attachment filenames and content (CWE-434)  | Private staging, content-derived extension, generated name and a verified revision before BBCode publication. | The simulator checked images, galleries, audio, video, GIFV and posters, misleading suffixes, rejected content and preservation of the previous entry and media on failure.                                               |
-| Mastodon server-side media requests (CWE-918)        | Destination checks and IP pinning apply to each candidate and redirect, including avatars.                    | Both transports rejected blocked redirects and changed DNS answers. The TLS run verified the server name and rejected a mismatched certificate. The simulator checked CDN fallback and credential removal across origins. |
-
-The Mastodon simulator passed all 332 regular assertions with zero failures, warnings or skips.
-All six module-loading cases passed. The transport harness passed 18 HTTP and 20 HTTPS cases.
-The optional live-auth check and additional PHP/Smarty runtime versions were outside this run.
-
-From the snapshot root, run the [fragment-cache harness](../../../.dist/test-fragment-cache.py)
-with `python .dist/test-fragment-cache.py --php <php-cli> --extension-dir <php/ext> --apcu`
-when the CLI APCu extension is available. Run the Mastodon simulator and transport commands
-above, repeating the transport command with `--tls`. Run `regression-test/check-module-loading.ph_`
-from the plugin directory in six separate PHP processes with `frontend`, `admin`, `scoped`,
-`cwd`, `overrides` and `repeat` as the argument. The legacy cleanup test modifies fixture files
-only. To inventory the installed cache separately, run the
-[cleanup tool](../../../.dist/cleanup-legacy-fragments.php) with `fp-content/cache` as its only argument.
-
 ## Full static test catalog
 
 | Line  | Static test name                                                                                                                                                |
