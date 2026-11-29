@@ -1442,6 +1442,11 @@ if (is_array($documentationFiles)) {
 				}
 				$parts = explode('#', $link, 2);
 				$relativePath = rawurldecode($parts [0]);
+				// Snapshot ZIP helpers may exist locally even though a clean checkout cannot resolve their links.
+				if (preg_match('~(?:^|/)\.dist/(?:cleanup-legacy-fragments\.php|test-fragment-cache\.(?:py|ph_))$~D', $relativePath)) {
+					$errors [] = $docName . ' links to a snapshot-only tool. Use an inline code path: ' . $relativePath;
+					continue;
+				}
 				$target = $relativePath === '' ? $documentationFile : __DIR__ . '/' . $relativePath;
 				if (!is_file($target)) {
 					$errors [] = $docName . ' links to a missing local file: ' . $relativePath;
