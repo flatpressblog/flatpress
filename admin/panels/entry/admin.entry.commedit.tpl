@@ -21,7 +21,7 @@
 			{else}
 				{assign var=namevalue value=""}
 			{/if}
-				<input type="text" name="name" class="{$class}" id="name" value="{$values.name|default:''}">
+				<input type="text" name="name" class="{$class}" id="name" value="{$values.name|default:''|wp_specialchars:1}">
 			</dd>
 
 			<dt><label class="textlabel" for="email">{$plang.email}</label></dt>
