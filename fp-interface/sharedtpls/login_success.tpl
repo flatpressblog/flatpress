@@ -1,11 +1,8 @@
-{if isset($smarty.request.do) && $smarty.request.do.logout}
+{if !empty($logout_done)}
 <p>{$lang.login.success.logout}</p>
-{if isset($smarty.request.redirect)}
-<p>{$lang.login.success.redirect} <a href="{$smarty.request.redirect}">{$smarty.request.redirect}</a>
-{/if}
 
 <ul>
-	<li><a href="index.php">{$lang.login.success.opt1}</a></li>
+	<li><a href="{$smarty.const.BLOG_BASEURL|escape:'html'}">{$lang.login.success.opt1}</a></li>
 </ul>
 {else}
 <p>{$lang.login.success.success}</p>

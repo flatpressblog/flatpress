@@ -225,6 +225,293 @@ function user_add($user) {
 }
 
 /**
+ * The host fingerprint and PID only restrict recovery. Neither proves death.
+ * Refuse recovery if we cannot identify the host or distinguish its workers.
+ */
+function user_lock_worker() {
+	if (function_exists('gethostname') && function_exists('getmypid')) {
+		$host = @gethostname();
+		$pid = getmypid();
+		if ($host && $pid > 0) {
+			return [$host, (string)$pid];
+		}
+	}
+	return null;
+}
+
+/**
+ * Bind recovery to the actual locked file. The same path may later name
+ * another file. If the filesystem supplies no identity, only the owner cleans up.
+ * @param resource $handle
+ */
+function user_lock_identity($worker, $handle) {
+	if ($worker === null || !function_exists('fstat')) {
+		return '';
+	}
+	$stat = @fstat($handle);
+	if (!$stat || !isset($stat['dev']) || empty($stat['ino'])) {
+		return '';
+	}
+	$identity = $worker [0] . ':' . $stat ['dev'] . ':' . $stat ['ino'];
+	return substr(hash('sha256', $identity), 0, 16);
+}
+
+/**
+ * Remove only our exact, empty generation. A delayed cleanup must never
+ * remove a successor's directory, even if several workers saw the old name.
+ */
+function user_remove_lock_guard($marker) {
+	$guard = dirname($marker);
+	clearstatcache(true, $guard);
+	clearstatcache(true, $marker);
+	return !is_link($guard) && !is_link($marker) && @rmdir($marker) && @rmdir($guard);
+}
+
+/**
+ * Optional fallback for hosts with flock disabled. Only opt in on reliable
+ * local storage. SQLite owns a separate, persistent, empty file. Never open
+ * that file with ordinary PHP streams or unlink it while workers are running.
+ * @return SQLite3|null
+ */
+function user_lock_sqlite($file, $create, &$identity) {
+	if (!defined('FP_LOCAL_SQLITE_LOCKS') || FP_LOCAL_SQLITE_LOCKS !== true || !function_exists('extension_loaded') || !extension_loaded('sqlite3') || !class_exists('SQLite3', false) || !function_exists('stat') || !function_exists('filesize') || $identity === '' || substr($file, 0, 2) === '\\\\') {
+		return null;
+	}
+	$path = $file . '.lock.sqlite';
+	clearstatcache(true, $path);
+	if (is_link($path) || (file_exists($path) ? !is_file($path) || @filesize($path) !== 0 : !$create)) {
+		return null;
+	}
+	foreach (['-journal', '-wal', '-shm'] as $suffix) {
+		if (file_exists($path . $suffix) || is_link($path . $suffix)) {
+			return null;
+		}
+	}
+
+	try {
+		$flags = SQLITE3_OPEN_READWRITE | ($create ? SQLITE3_OPEN_CREATE : 0);
+		$db = @new SQLite3($path, $flags);
+		// No data is stored. A disk journal could itself survive a hard kill.
+		if (!@$db->busyTimeout(0) || @$db->querySingle('PRAGMA journal_mode=MEMORY') !== 'memory' || !@$db->exec('BEGIN EXCLUSIVE')) {
+			return null;
+		}
+		clearstatcache(true, $path);
+		$stat = @stat($path);
+		if (!$stat || !isset($stat ['dev']) || empty($stat ['ino']) || $stat ['size'] !== 0 || is_link($path)) {
+			return null;
+		}
+		$identity = substr(hash('sha256', $identity . ':' . $stat ['dev'] . ':' . $stat ['ino']), 0, 16);
+		// The connection keeps the transaction open until the guard is released.
+		return $db;
+	} catch (Throwable $e) {
+		return null;
+	}
+}
+
+/**
+ * Optional process-lifetime reservation. The configured ID must be unique
+ * to one host and network namespace. Bind only, never listen or connect.
+ * @return array|null Socket, bound port and identity of this reservation.
+ */
+function user_lock_socket($identity, $port = 0, $expected = null) {
+	if ($identity === '' || !defined('FP_LOCAL_SOCKET_LOCK_ID') || !is_string(FP_LOCAL_SOCKET_LOCK_ID) || trim(FP_LOCAL_SOCKET_LOCK_ID) === '' || !function_exists('extension_loaded') || !extension_loaded('sockets') || !function_exists('socket_create') || !function_exists('socket_get_option') || !function_exists('socket_bind') || !function_exists('socket_getsockname')) {
+		return null;
+	}
+	$scope = PHP_OS_FAMILY . ':' . FP_LOCAL_SOCKET_LOCK_ID;
+	if (PHP_OS_FAMILY === 'Linux') {
+		$ns = function_exists('readlink') ? @readlink('/proc/self/ns/net') : false;
+		if (!$ns || !preg_match('/^net:\[[0-9]+\]$/D', $ns)) {
+			return null;
+		}
+		$scope .= ':' . $ns;
+	} elseif (PHP_OS_FAMILY !== 'Windows' || !defined('SO_EXCLUSIVEADDRUSE') || !function_exists('socket_set_option')) {
+		return null;
+	}
+	$key = $identity . ':' . $scope . ':';
+	if ($expected !== null && ($port < 1024 || $port > 65535 || substr(hash('sha256', $key . $port), 0, 16) !== $expected)) {
+		return null;
+	}
+	try {
+		$socket = @socket_create(AF_INET, SOCK_STREAM, SOL_TCP);
+		if (!$socket || @socket_get_option($socket, SOL_SOCKET, SO_REUSEADDR) !== 0) {
+			return null;
+		}
+		if (PHP_OS_FAMILY === 'Windows' && (!@socket_set_option($socket, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, 1) || @socket_get_option($socket, SOL_SOCKET, SO_EXCLUSIVEADDRUSE) !== 1)) {
+			return null;
+		}
+		if (!@socket_bind($socket, '127.0.0.1', $port) || !@socket_getsockname($socket, $address, $bound) || $address !== '127.0.0.1' || $bound < 1024 || ($port !== 0 && $port !== $bound)) {
+			return null;
+		}
+		return [$socket, $bound, substr(hash('sha256', $key . $bound), 0, 16)];
+	} catch (Throwable $e) {
+		return null;
+	}
+}
+
+/**
+ * Probe only the backend that actually protected the marked generation.
+ * Missing evidence, including legacy directory-only markers, fails closed.
+ */
+function user_recover_lock_guard($file, $worker) {
+	$guard = $file . '.busy';
+	if ($worker === null || !function_exists('scandir') || is_link($guard) || !is_dir($guard) || is_link($file) || !is_file($file)) {
+		return false;
+	}
+	$entries = @scandir($guard);
+	if (!$entries || count($entries) !== 3 || $entries [0] !== '.' || $entries [1] !== '..') {
+		return false;
+	}
+	$name = $entries[2];
+	if (!preg_match('/^fp([123])-([a-f0-9]{16})-([1-9][0-9]*)-(?:([1-9][0-9]{3,4})-)?[a-f0-9]{24}$/D', $name, $owner) || $owner [3] === $worker [1] || ($owner [1] === '3') !== isset($owner [4])) {
+		return false;
+	}
+
+	$probe = @fopen($file, 'r+b');
+	if (!$probe) {
+		return false;
+	}
+	try {
+		$identity = user_lock_identity($worker, $probe);
+		if ($owner [1] === '3') {
+			$reservation = user_lock_socket($identity, (int)$owner [4], $owner [2]);
+			if ($reservation === null) {
+				return false;
+			}
+			$identity = $reservation[2];
+		} elseif ($owner [1] === '2') {
+			$db = user_lock_sqlite($file, false, $identity);
+			if ($db === null) {
+				return false;
+			}
+		} elseif (!function_exists('flock') || !@flock($probe, LOCK_EX | LOCK_NB)) {
+			return false;
+		}
+		return $identity === $owner [2] && user_remove_lock_guard($guard . '/' . $name);
+	} finally {
+		fclose($probe);
+	}
+}
+
+/**
+ * Track ownership per request. PHP shutdown may run after a change of cwd.
+ * @return array
+ */
+function &user_active_locks() {
+	static $locks = null;
+	if ($locks === null) {
+		$locks = [];
+		if (!function_exists('register_shutdown_function')) {
+			return $locks;
+		}
+		register_shutdown_function(static function () {
+			foreach (user_active_locks() as $entry) {
+				user_close_locked_file($entry [0], $entry [1]);
+			}
+		});
+	}
+	return $locks;
+}
+
+/**
+ * All workers share the mkdir gate, including hosts with flock disabled.
+ * @return resource|false
+ */
+function user_open_locked_file($file) {
+	if (!function_exists('mkdir') || !function_exists('rmdir') || !function_exists('is_link')) {
+		return false;
+	}
+	$parent = realpath(dirname($file));
+	if ($parent === false) {
+		return false;
+	}
+	$path = $parent . DIRECTORY_SEPARATOR . basename($file);
+	if (is_link($path)) {
+		return false;
+	}
+	$guard = $path . '.busy';
+	$native = function_exists('flock');
+	$worker = user_lock_worker();
+	$locks = &user_active_locks();
+
+	for ($attempt = 0; !@mkdir($guard, PRIVATE_DIR_PERMISSIONS); ++$attempt) {
+		if (($attempt === 0 || $attempt === 50) && user_recover_lock_guard($path, $worker)) {
+			continue;
+		}
+		if ($attempt >= 100 || !function_exists('usleep')) {
+			return false;
+		}
+		usleep(20000);
+	}
+
+	$handle = false;
+	$ready = false;
+	try {
+		$mask = null;
+		$handle = fs_open_masked($path, 'c+b', fs_private_file_mode(), $mask);
+		if ($handle === false || ($native && !@flock($handle, LOCK_EX | LOCK_NB))) {
+			return false;
+		}
+		if (DIRECTORY_SEPARATOR !== '\\' && function_exists('chmod')) {
+			$mode = fs_private_file_mode();
+			$stat = function_exists('fstat') ? @fstat($handle) : false;
+			$current = $stat['mode'] ?? (function_exists('fileperms') ? @fileperms($path) : false);
+			if ($current !== false && ($current & 0777 & ~$mode) !== 0) {
+				@chmod($path, $current & $mode);
+			}
+		}
+		$identity = user_lock_identity($worker, $handle);
+		$lease = $native ? null : user_lock_sqlite($path, true, $identity);
+		$prefix = $lease === null ? '/fp1-' : '/fp2-';
+		$port = '';
+		if (!$native && $lease === null) {
+			$reservation = user_lock_socket($identity);
+			if ($reservation === null) {
+				$identity = '';
+			} else {
+				[$lease, $number, $identity] = $reservation;
+				$prefix = '/fp3-';
+				$port = '-' . $number;
+			}
+		}
+		$owner = $identity === '' ? 'local' : $identity . '-' . $worker [1] . $port;
+		$marker = $guard . $prefix . $owner . '-' . bin2hex(random_bytes(12));
+		if (!@mkdir($marker, PRIVATE_DIR_PERMISSIONS)) {
+			return false;
+		}
+		$locks[(int)$handle] = [$handle, $file, $marker, function_exists('getmypid') ? getmypid() : false, $lease];
+		$ready = true;
+		return $handle;
+	} finally {
+		if (!$ready) {
+			if (is_resource($handle)) {
+				fclose($handle);
+			}
+			@rmdir($guard);
+		}
+	}
+}
+
+/** @param resource $handle */
+function user_close_locked_file($handle, $file) {
+	$locks = &user_active_locks();
+	$id = (int)$handle;
+	if (!isset($locks [$id]) || $locks [$id] [0] !== $handle || $locks [$id] [1] !== $file) {
+		return;
+	}
+	// A forked child must never release the parent's guard.
+	if ($locks [$id] [3] && $locks [$id] [3] !== getmypid()) {
+		return;
+	}
+	$marker = $locks [$id] [2];
+	if (is_resource($handle)) {
+		fclose($handle);
+	}
+	user_remove_lock_guard($marker);
+	// Keep the optional SQLite transaction or socket alive through cleanup.
+	unset($locks [$id]);
+}
+
+/**
  * Update the current account without deleting it before its replacement is safe.
  * The optional commit saves the associated configuration before removing the old name.
  * @param string $userid
@@ -233,18 +520,15 @@ function user_add($user) {
  * @return string|null Localized error key, or null on success.
  */
 function user_update($userid, $user, $commit = null) {
-	if (!is_string($userid) || !is_valid_userid($userid) || !isset($user ['userid'])
-		|| !is_string($user ['userid']) || !is_valid_userid($user ['userid'])) {
+	if (!is_string($userid) || !is_valid_userid($userid) || !isset($user ['userid']) || !is_string($user ['userid']) || !is_valid_userid($user ['userid'])) {
 		return 'account_save';
 	}
-	$lock = @fopen(USERS_DIR . '.accounts.lock', 'c+b');
+	$file = USERS_DIR . '.accounts.lock';
+	$lock = user_open_locked_file($file);
 	if ($lock === false) {
 		return 'account_save';
 	}
 	try {
-		if (!flock($lock, LOCK_EX)) {
-			return 'account_save';
-		}
 		$original = user_get($userid);
 		if (!is_array($original)) {
 			return 'account_save';
@@ -271,8 +555,7 @@ function user_update($userid, $user, $commit = null) {
 		}
 		return null;
 	} finally {
-		flock($lock, LOCK_UN);
-		fclose($lock);
+		user_close_locked_file($lock, $file);
 	}
 }
 
@@ -286,19 +569,12 @@ function user_update($userid, $user, $commit = null) {
  */
 function user_check_password($userid, $pwd, $hash) {
 	$file = USERS_DIR . '.login-' . hash('sha256', $userid) . '.php';
-	$lock = @fopen($file, 'c+b');
+	$lock = user_open_locked_file($file);
 	if ($lock === false) {
 		$_SESSION ['login_error'] = 'storage';
 		return false;
 	}
-	if (function_exists('chmod')) {
-		@chmod($file, 0600);
-	}
 	try {
-		if (!flock($lock, LOCK_EX)) {
-			$_SESSION ['login_error'] = 'storage';
-			return false;
-		}
 		$data = stream_get_contents($lock, 8192);
 		$prefix = "<?php exit; ?>\n";
 		$state = is_string($data) && strpos($data, $prefix) === 0 ? json_decode(substr($data, strlen($prefix)), true) : [];
@@ -333,8 +609,7 @@ function user_check_password($userid, $pwd, $hash) {
 		}
 		return $valid;
 	} finally {
-		flock($lock, LOCK_UN);
-		fclose($lock);
+		user_close_locked_file($lock, $file);
 	}
 }
 

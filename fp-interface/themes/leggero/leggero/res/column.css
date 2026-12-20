@@ -16,11 +16,11 @@
 /* ===== COLUMN ===== */
 #column {
 	float: right;
-	width: 29.5%;
+	width: var(--fp-sidebar-width, 29.5%);
 	font-size: 80%;
 	height: 1%;
-	margin: 1em 1em 1em 0em;
-	padding: 0.7em
+	margin: var(--fp-sidebar-margin, 1em) var(--fp-sidebar-margin, 1em) var(--fp-sidebar-margin, 1em) 0;
+	padding: var(--fp-sidebar-padding, 0.7em)
 }
 
 #column h4 { /* Titles of the sections */
@@ -34,6 +34,7 @@
 
 #column a:link,
 #column a:visited {
+	background-color: transparent;
 	color: gray
 }
 
@@ -103,9 +104,9 @@ End of Calendar plugin
 #columntop,
 #columnbottom {
 	margin: 10px;
-	background: none;
+	background-color: transparent;
 	border: none;
-	font-size: 90%;
+	font-size: var(--fp-bar-size, 90%);
 	clear: both;
 	color: white
 }
@@ -117,7 +118,7 @@ End of Calendar plugin
  
 #columntop li,
 #columnbottom li {
-	padding: 0px 10px
+	padding: 0 var(--fp-bar-padding, 10px)
 }
  
 #columntop ul li,
@@ -134,42 +135,20 @@ End of Calendar plugin
 	list-style-type: none
 }
 
-@media (max-width: 768px) { 
-	/* ===== TOP BAR ===== */
+@media (max-width: 768px) {
 	#columntop,
 	#columnbottom {
-		margin: 10px;
-		background: none;
-		border: none;
-		font-size: 100%;
+		--fp-bar-size: 100%;
+		--fp-bar-padding: 4px;
+	}
+
+	#columntop {
 		text-align: center;
-		color: white
 	}
 
-	#columntop ul {
-		list-style-type: none;
-		margin-bottom: 0.5em
-	}
-
-	#columntop li,
-	#columnbottom li {
-		padding: 0px 4px
-	}
-
-	#columntop ul li,
-	#columnbottom ul li {
-		display: inline
-	}
-
-	/* ===== RIGHT MENU ===== */
 	#column {
-		width: 100%;
-		margin: 0;
-		padding: 0
-	}
-
-	/* ===== BOTTOM BAR ===== */
-	#columnbottom ul {
-		list-style-type: none
+		--fp-sidebar-width: 100%;
+		--fp-sidebar-margin: 0;
+		--fp-sidebar-padding: 0;
 	}
 }

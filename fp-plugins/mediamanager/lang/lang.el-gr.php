@@ -15,6 +15,7 @@ $lang ['admin'] ['uploader'] ['mediamanager'] = array(
 	'coltype' => 'Τύπος',
 	'colmtime' => 'Μεταφορτώθηκε στις',
 	'colusecount' => '# χρήση',
+	'colaction' => 'Ενέργεια',
 	'nofiles' => 'Δεν έχουν φορτωθεί αρχεία.',
 	'loadfile' => 'Φόρτωση αρχείου',
 

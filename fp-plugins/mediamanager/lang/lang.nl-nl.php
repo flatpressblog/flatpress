@@ -15,6 +15,7 @@ $lang ['admin'] ['uploader'] ['mediamanager'] = array(
 	'coltype' => 'Tijpe',
 	'colmtime' => 'Geladen op',
 	'colusecount' => '# use',
+	'colaction' => 'Actie',
 	'nofiles' => 'Geen bestanden geladen.',
 	'loadfile' => 'Bestand laden',
 

@@ -38,9 +38,9 @@
 	pointer-events: none;
 	z-index: 9999;
 	display: none;
-	background: #fff;
-	border: 1px solid rgba(0,0,0,.15);
-	box-shadow: 0 4px 18px rgba(0,0,0,.2);
+	background: var(--mm-preview-bg, #fff);
+	color: var(--mm-preview-color, #111);
+	border: 1px solid var(--mm-preview-border, rgba(0,0,0,.15));
 	padding: 4px;
 	border-radius: 8px;
 	max-width: 320px;
@@ -56,10 +56,17 @@
 	width: auto;
 }
 
-@media (prefers-color-scheme: dark) {
+@media (prefers-color-scheme: light) {
 	.mm-hover-preview {
-		background: #1f2937;
-		border-color: rgba(255,255,255,.15);
+		box-shadow: 0 4px 18px rgba(0,0,0,.2);
+	}
+}
+
+@media (prefers-color-scheme: dark) {
+	body .mm-hover-preview {
+		--mm-preview-bg: #1f2937;
+		--mm-preview-color: #fff;
+		--mm-preview-border: rgba(255,255,255,.15);
 		box-shadow: 0 10px 24px rgba(0,0,0,.5);
 	}
 }

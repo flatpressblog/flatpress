@@ -1,31 +1,92 @@
-/* prevents too large font size on mobile devices */
-@media (max-width: 1920px) {
-	#cookie_banner {
-		-webkit-text-size-adjust: none;
-		-moz-text-size-adjust: none;
-		text-size-adjust: none
+/* Keep the footer fallback in the document flow without JavaScript. */
+body #cookie_banner {
+	position: static;
+	box-sizing: border-box;
+	max-width: 100%;
+	overflow-wrap: anywhere;
+}
+
+#cookie_banner {
+	background: #cccdcd;
+	color: #000000;
+	font-size: 1rem;
+}
+
+@media screen {
+	html.cookiebanner-open {
+		scroll-padding-bottom: var(--cookiebanner-height, 0px);
+	}
+
+	html.cookiebanner-open body::after {
+		content: "";
+		display: block;
+		clear: both;
+		height: var(--cookiebanner-height, 0px);
+	}
+
+	/* Only float the notice once the dismiss button works. */
+	.cookiebanner-open body > #cookie_banner {
+		position: fixed;
+		bottom: 0;
+		left: 0;
+		z-index: 10000;
+		width: 100%;
+		max-height: 50vh;
+		overflow: auto;
+		box-shadow: 0 -2px 10px rgba(0, 0, 0, .18);
 	}
 }
 
-/* Cookie-Banner */
-#cookie_banner { 
-	background: #cccdcd;
-	color: #000000;
-	position: fixed;
-	bottom: 0px;
-	left: 0;
-	z-index: 10000;
-	opacity: 0.9;
-	width: 100%;
+/* Leave room for the footer inset and scrollbar in fixed-width themes. */
+#footer #cookie_banner {
+	max-width: calc(100vw - 2.5rem);
 }
 
-.text-center, #cookie_banner div.buttonbar {
+@media (max-width: 159px) {
+	#footer #cookie_banner,
+	#footer #cookie_banner .buttonbar {
+		padding: .25rem;
+	}
+}
+
+body #cookie_banner .buttonbar a {
+	color: inherit;
+	background-color: inherit;
+	text-decoration: underline;
+}
+
+#cookie_banner[hidden],
+#cookie_banner #btn-primary[hidden] {
+	display: none;
+}
+
+#cookie_banner div.buttonbar {
 	text-align: center;
-	margin: 2px;
+	padding: .5rem;
 }
 
-/* OK-Button */
-.btn.btn-primary.btn-sm {
+#cookie_banner #btn-primary {
+	box-sizing: border-box;
+	max-width: calc(100% - .5rem);
+	white-space: normal;
+	overflow-wrap: inherit;
+	min-height: 44px;
+	min-width: 44px;
+	padding: .5rem .85rem;
+	cursor: pointer;
+	margin: .25rem;
 	color: #ffffff;
-	background: #008A17;
+	background: #007313;
+}
+
+/* Preserve the touch target when zoom leaves little room for the label. */
+#cookie_banner.cookiebanner-compact,
+#cookie_banner.cookiebanner-compact .buttonbar {
+	padding: .25rem;
+}
+
+#cookie_banner.cookiebanner-compact #btn-primary {
+	padding: .25rem;
+	margin: .25rem 0;
+	max-width: 100%;
 }

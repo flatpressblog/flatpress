@@ -12,7 +12,7 @@
 
 */
 /*
-	
+
 	1. Buttons
 
  */
@@ -21,28 +21,24 @@
   width: 44px;
   height: 44px;
   position: relative;
-  background: none;
+  color: inherit;
+  background-color: transparent;
   cursor: pointer;
   overflow: visible;
-  -webkit-appearance: none;
+  appearance: none;
   display: block;
   border: 0;
   padding: 0;
   margin: 0;
   float: right;
   opacity: 0.75;
-  -webkit-transition: opacity 0.2s;
-          transition: opacity 0.2s;
-  -webkit-box-shadow: none;
-          box-shadow: none; }
+  transition: opacity 0.2s;
+  box-shadow: none; }
   .pswp__button:focus, .pswp__button:hover {
     opacity: 1; }
   .pswp__button:active {
     outline: none;
     opacity: 0.9; }
-  .pswp__button::-moz-focus-inner {
-    padding: 0;
-    border: 0; }
 
 /* pswp__ui--over-close class it added when mouse is over element that should close gallery */
 .pswp__ui--over-close .pswp__button--close {
@@ -51,12 +47,11 @@
 .pswp__button,
 .pswp__button--arrow--left:before,
 .pswp__button--arrow--right:before {
-  background: url(default-skin.png) 0 0 no-repeat;
-  background-size: 264px 88px;
-  width: 44px;
-  height: 44px; }
+  background-image: url(default-skin.png);
+  background-repeat: no-repeat;
+  background-size: 264px 88px; }
 
-@media (-webkit-min-device-pixel-ratio: 1.1), (-webkit-min-device-pixel-ratio: 1.09375), (min-resolution: 105dpi), (min-resolution: 1.1dppx) {
+@media (min-resolution: 105dpi), (min-resolution: 1.1dppx) {
   /* Serve SVG sprite if browser supports SVG and resolution is more than 105dpi */
   .pswp--svg .pswp__button,
   .pswp--svg .pswp__button--arrow--left:before,
@@ -117,6 +112,7 @@
 
 .pswp__button--arrow--left:before,
 .pswp__button--arrow--right:before {
+  color: inherit;
   content: '';
   top: 35px;
   background-color: rgba(0, 0, 0, 0.3);
@@ -139,12 +135,10 @@
  */
 .pswp__counter,
 .pswp__share-modal {
-  -webkit-user-select: none;
-  -moz-user-select: none;
-  -ms-user-select: none;
-      user-select: none; }
+  user-select: none; }
 
 .pswp__share-modal {
+  color: #fff;
   display: block;
   background: rgba(0, 0, 0, 0.5);
   width: 100%;
@@ -155,15 +149,15 @@
   position: absolute;
   z-index: 1600;
   opacity: 0;
-  -webkit-transition: opacity 0.25s ease-out;
-          transition: opacity 0.25s ease-out;
-  -webkit-backface-visibility: hidden;
+  transition: opacity 0.25s ease-out;
+  backface-visibility: hidden;
   will-change: opacity; }
 
 .pswp__share-modal--hidden {
   display: none; }
 
 .pswp__share-tooltip {
+  color: #000;
   z-index: 1620;
   position: absolute;
   background: #FFF;
@@ -172,16 +166,13 @@
   display: block;
   width: auto;
   right: 44px;
-  -webkit-box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
-          box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
-  -webkit-transform: translateY(6px);
-      -ms-transform: translateY(6px);
-          transform: translateY(6px);
-  -webkit-transition: -webkit-transform 0.25s;
-          transition: transform 0.25s;
-  -webkit-backface-visibility: hidden;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
+  transform: translateY(6px);
+  transition: transform 0.25s;
+  backface-visibility: hidden;
   will-change: transform; }
   .pswp__share-tooltip a {
+    background-color: transparent;
     display: block;
     padding: 8px 12px;
     color: #000;
@@ -189,6 +180,7 @@
     font-size: 14px;
     line-height: 18px; }
     .pswp__share-tooltip a:hover {
+      background-color: transparent;
       text-decoration: none;
       color: #000; }
     .pswp__share-tooltip a:first-child {
@@ -200,9 +192,7 @@
 .pswp__share-modal--fade-in {
   opacity: 1; }
   .pswp__share-modal--fade-in .pswp__share-tooltip {
-    -webkit-transform: translateY(0);
-        -ms-transform: translateY(0);
-            transform: translateY(0); }
+    transform: translateY(0); }
 
 /* increase size of share links on touch devices */
 .pswp--touch .pswp__share-tooltip a {
@@ -216,10 +206,8 @@ a.pswp__share--facebook:before {
   position: absolute;
   top: -12px;
   right: 15px;
-  border: 6px solid transparent;
-  border-bottom-color: #FFF;
-  -webkit-pointer-events: none;
-  -moz-pointer-events: none;
+  border: 6px solid;
+  border-color: transparent transparent #FFF;
   pointer-events: none; }
 
 a.pswp__share--facebook:hover {
@@ -237,6 +225,7 @@ a.pswp__share--pinterest:hover {
   color: #CE272D; }
 
 a.pswp__share--download:hover {
+  color: #000;
   background: #DDD; }
 
 /*
@@ -245,6 +234,7 @@ a.pswp__share--download:hover {
 
  */
 .pswp__counter {
+  background-color: transparent;
   position: absolute;
   left: 0;
   top: 0;
@@ -256,7 +246,7 @@ a.pswp__share--download:hover {
   padding: 0 10px; }
 
 /*
-	
+
 	4. Caption
 
  */
@@ -267,10 +257,12 @@ a.pswp__share--download:hover {
   width: 100%;
   min-height: 44px; }
   .pswp__caption small {
+    background-color: transparent;
     font-size: 11px;
     color: #BBB; }
 
 .pswp__caption__center {
+  background-color: transparent;
   text-align: left;
   max-width: 420px;
   margin: 0 auto;
@@ -296,13 +288,8 @@ a.pswp__share--download:hover {
 .pswp__preloader {
   width: 44px;
   height: 44px;
-  position: absolute;
-  top: 0;
-  left: 50%;
-  margin-left: -22px;
   opacity: 0;
-  -webkit-transition: opacity 0.25s ease-out;
-          transition: opacity 0.25s ease-out;
+  transition: opacity 0.25s ease-out;
   will-change: opacity;
   direction: ltr; }
 
@@ -320,11 +307,9 @@ a.pswp__share--download:hover {
 .pswp--css_animation .pswp__preloader--active {
   opacity: 1; }
   .pswp--css_animation .pswp__preloader--active .pswp__preloader__icn {
-    -webkit-animation: clockwise 500ms linear infinite;
-            animation: clockwise 500ms linear infinite; }
+    animation: clockwise 500ms linear infinite; }
   .pswp--css_animation .pswp__preloader--active .pswp__preloader__donut {
-    -webkit-animation: donut-rotate 1000ms cubic-bezier(0.4, 0, 0.22, 1) infinite;
-            animation: donut-rotate 1000ms cubic-bezier(0.4, 0, 0.22, 1) infinite; }
+    animation: donut-rotate 1000ms cubic-bezier(0.4, 0, 0.22, 1) infinite; }
 
 .pswp--css_animation .pswp__preloader__icn {
   background: none;
@@ -347,14 +332,12 @@ a.pswp__share--download:hover {
   overflow: hidden; }
 
 .pswp--css_animation .pswp__preloader__donut {
-  -webkit-box-sizing: border-box;
-          box-sizing: border-box;
+  box-sizing: border-box;
   width: 14px;
   height: 14px;
-  border: 2px solid #FFF;
+  border: 2px solid;
+  border-color: #FFF #FFF transparent transparent;
   border-radius: 50%;
-  border-left-color: transparent;
-  border-bottom-color: transparent;
   position: absolute;
   top: 0;
   left: 0;
@@ -362,59 +345,32 @@ a.pswp__share--download:hover {
   margin: 0; }
 
 @media screen and (max-width: 1024px) {
-  .pswp__preloader {
+  .pswp__top-bar .pswp__preloader {
     position: relative;
-    left: auto;
-    top: auto;
-    margin: 0;
     float: right; } }
 
-@-webkit-keyframes clockwise {
-  0% {
-    -webkit-transform: rotate(0deg);
-            transform: rotate(0deg); }
-  100% {
-    -webkit-transform: rotate(360deg);
-            transform: rotate(360deg); } }
+@media not screen and (max-width: 1024px) {
+  .pswp__preloader {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    margin-left: -22px; } }
 
 @keyframes clockwise {
-  0% {
-    -webkit-transform: rotate(0deg);
-            transform: rotate(0deg); }
   100% {
-    -webkit-transform: rotate(360deg);
-            transform: rotate(360deg); } }
-
-@-webkit-keyframes donut-rotate {
-  0% {
-    -webkit-transform: rotate(0);
-            transform: rotate(0); }
-  50% {
-    -webkit-transform: rotate(-140deg);
-            transform: rotate(-140deg); }
-  100% {
-    -webkit-transform: rotate(0);
-            transform: rotate(0); } }
+    transform: rotate(360deg); } }
 
 @keyframes donut-rotate {
-  0% {
-    -webkit-transform: rotate(0);
-            transform: rotate(0); }
   50% {
-    -webkit-transform: rotate(-140deg);
-            transform: rotate(-140deg); }
-  100% {
-    -webkit-transform: rotate(0);
-            transform: rotate(0); } }
+    transform: rotate(-140deg); } }
 
 /*
-	
+
 	6. Additional styles
 
  */
 /* root element of UI */
 .pswp__ui {
-  -webkit-font-smoothing: auto;
   visibility: visible;
   opacity: 1;
   z-index: 1550; }
@@ -431,10 +387,9 @@ a.pswp__share--download:hover {
 .pswp__top-bar,
 .pswp--has_mouse .pswp__button--arrow--left,
 .pswp--has_mouse .pswp__button--arrow--right {
-  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
   will-change: opacity;
-  -webkit-transition: opacity 333ms cubic-bezier(0.4, 0, 0.22, 1);
-          transition: opacity 333ms cubic-bezier(0.4, 0, 0.22, 1); }
+  transition: opacity 333ms cubic-bezier(0.4, 0, 0.22, 1); }
 
 /* pswp--has_mouse class is added only when two subsequent mousemove events occur */
 .pswp--has_mouse .pswp__button--arrow--left,
@@ -443,11 +398,13 @@ a.pswp__share--download:hover {
 
 .pswp__top-bar,
 .pswp__caption {
+  color: #fff;
   background-color: rgba(0, 0, 0, 0.5); }
 
 /* pswp__ui--fit class is added when main image "fits" between top bar and bottom bar (caption) */
 .pswp__ui--fit .pswp__top-bar,
 .pswp__ui--fit .pswp__caption {
+  color: #fff;
   background-color: rgba(0, 0, 0, 0.3); }
 
 /* pswp__ui--idle class is added when mouse isn't moving for several seconds (JS option timeToIdle) */

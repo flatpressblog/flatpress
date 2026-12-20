@@ -15,6 +15,7 @@ $lang ['admin'] ['uploader'] ['mediamanager'] = array(
 	'coltype' => 'Mota',
 	'colmtime' => 'Kargatze data',
 	'colusecount' => 'Erabilpen kopurua',
+	'colaction' => 'Ekintza',
 	'nofiles' => 'Ez da fitxategirik kargatu.',
 	'loadfile' => 'Kargatu fitxategia',
 

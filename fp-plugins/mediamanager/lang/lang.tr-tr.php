@@ -15,6 +15,7 @@ $lang ['admin'] ['uploader'] ['mediamanager'] = array(
 	'coltype' => 'Tür',
 	'colmtime' => 'Yüklenme tarihi',
 	'colusecount' => '# kullanım',
+	'colaction' => 'Eylem',
 	'nofiles' => 'Yüklenmiş dosya yok.',
 	'loadfile' => 'Dosya yükle',
 

@@ -15,6 +15,7 @@ $lang ['admin'] ['uploader'] ['mediamanager'] = array(
 	'coltype' => 'Type',
 	'colmtime' => 'Uploaded on',
 	'colusecount' => '# use',
+	'colaction' => 'Action',
 	'nofiles' => 'No files loaded.',
 	'loadfile' => 'Load file',
 

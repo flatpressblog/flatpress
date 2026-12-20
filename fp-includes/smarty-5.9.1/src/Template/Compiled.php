@@ -55,8 +55,11 @@ class Compiled extends GeneratedPhpFile {
 		$source = $_template->getSource();
 		$smarty = $_template->getSmarty();
 		$this->filepath = $smarty->getCompileDir();
-		if (isset($_template->compile_id)) {
-			$this->filepath .= preg_replace('![^\w]+!', '_', $_template->compile_id) .
+		// TemplateBase defaults to null until a compile ID is assigned.
+		/** @var string|null $compileId */
+		$compileId = $_template->compile_id;
+		if ($compileId !== null) {
+			$this->filepath .= preg_replace('![^\w]+!', '_', $compileId) .
 				($smarty->use_sub_dirs ? DIRECTORY_SEPARATOR : '^');
 		}
 		// if use_sub_dirs, break file into directories
@@ -89,7 +92,7 @@ class Compiled extends GeneratedPhpFile {
 	 *
 	 * @param Template $_template
 	 *
-	 * @return string
+	 * @return void
 	 * @throws \Smarty\Exception
 	 */
 	public function render(Template $_template) {
@@ -140,8 +143,7 @@ class Compiled extends GeneratedPhpFile {
 		}
 
 		if (!$this->isValid) {
-			$this->compileAndWrite($_smarty_tpl);
-			$this->loadCompiledTemplate($_smarty_tpl);
+			$this->compileWithLock($_smarty_tpl, true);
 		}
 
 		$this->processed = true;
@@ -154,13 +156,13 @@ class Compiled extends GeneratedPhpFile {
 	 *
 	 * @throws Exception
 	 */
-	private function recompile(Template $_smarty_tpl) {
+	private function recompile(Template $_smarty_tpl, ?string $code = null) {
 		$level = ob_get_level();
 		ob_start();
 		// call compiler
 		try {
-			eval('?>' . $this->doCompile($_smarty_tpl));
-		} catch (\Exception $e) {
+			eval('?>' . ($code ?? $this->doCompile($_smarty_tpl)));
+		} catch (\Throwable $e) {
 			while (ob_get_level() > $level) {
 				ob_end_clean();
 			}
@@ -179,21 +181,89 @@ class Compiled extends GeneratedPhpFile {
 	 * @throws Exception
 	 */
 	public function compileAndWrite(Template $_template) {
-		// compile locking
-		if ($saved_timestamp = (!$_template->getSource()->handler->recompiled && is_file($this->filepath))) {
-			$saved_timestamp = $this->getTimeStamp();
-			touch($this->filepath);
+		$this->compileWithLock($_template, false);
+	}
+
+	/**
+	 * FlatPress: lock only on a miss. Keep the lock file stable across renames
+	 * and concurrent waiters. Never lock the compiled PHP file itself.
+	 *
+	 * @return resource|false|null Handle, busy after waiting, or locking unavailable.
+	 */
+	private function acquireCompileLock(Template $template) {
+		if (!$template->getSmarty()->compile_locking || !function_exists('flock')) {
+			return null;
 		}
-		// compile locking
-		try {
-			// call compiler
-			$this->write($_template, $this->doCompile($_template));
-		} catch (\Exception $e) {
-			// restore old timestamp in case of error
-			if ($saved_timestamp && is_file($this->filepath)) {
-				touch($this->filepath, $saved_timestamp);
+
+		$dir = dirname($this->filepath);
+		if (!is_dir($dir) && !\Smarty\Smarty::ensureWriteDirectory($dir)) {
+			return null;
+		}
+		$path = $dir . DIRECTORY_SEPARATOR . '.smarty-' . sha1(basename($this->filepath)) . '.lock';
+		$handle = @fopen($path, 'c+b');
+		if (!$handle) {
+			return null;
+		}
+
+		// Cap the total requested sleep at 255 ms, even on a stalled writer.
+		$blocked = 0;
+		for ($delay = 1000; ; $delay *= 2) {
+			if (@flock($handle, LOCK_EX | LOCK_NB, $blocked)) {
+				return $handle;
 			}
-			throw $e;
+			if (!$blocked || $delay > 128000 || !function_exists('usleep')) {
+				fclose($handle);
+				return $blocked ? false : null;
+			}
+			usleep($delay);
+		}
+	}
+
+	/**
+	 * Recheck after waiting. A peer may already have published this template.
+	 * Explicit compile requests must still write, and force_compile stays effective.
+	 */
+	private function compileWithLock(Template $template, bool $render) {
+		$lock = $this->acquireCompileLock($template);
+		try {
+			if ($render && !$template->getSmarty()->force_compile) {
+				clearstatcache(true, $this->filepath);
+				$mtime = @filemtime($this->filepath);
+				if ($mtime !== false && (!$template->compile_check || $template->getSource()->getTimeStamp() <= $mtime)) {
+					$this->timestamp = $mtime;
+					$this->exists = true;
+					$this->loadCompiledTemplate($template);
+					if ($this->isValid) {
+						return;
+					}
+				}
+			}
+
+			// A timeout must not introduce another writer. Use Smarty's existing
+			// in-memory compilation path for this request only.
+			if ($lock === false) {
+				if (!$render) {
+					throw new Exception("Template is busy: {$this->filepath}");
+				}
+				$this->recompile($template);
+				return;
+			}
+
+			$code = $this->doCompile($template);
+			if (!$this->write($template, $code)) {
+				if (!$render) {
+					throw new Exception("Unable to publish compiled template: {$this->filepath}");
+				}
+				$this->recompile($template, $code);
+				return;
+			}
+			if ($render) {
+				$this->loadCompiledTemplate($template);
+			}
+		} finally {
+			if (is_resource($lock)) {
+				fclose($lock);
+			}
 		}
 	}
 
@@ -209,7 +279,7 @@ class Compiled extends GeneratedPhpFile {
 		$this->file_dependency = [];
 		$this->includes = [];
 		$this->nocache_hash = null;
-		$this->unifunc = null;
+		$this->unifunc = '';
 		return $_smarty_tpl->getCompiler()->compileTemplate($_smarty_tpl);
 	}
 
@@ -224,7 +294,18 @@ class Compiled extends GeneratedPhpFile {
 	 */
 	private function write(Template $_template, $code) {
 		if (!$_template->getSource()->handler->recompiled) {
-			if ($_template->getSmarty()->writeFile($this->filepath, $code) === true) {
+			// Readers never take the writer lock. Do not touch, unlink or copy over
+			// a live FlatPress template, even if the filesystem rejects the rename.
+			if (\function_exists('io_write_file')) {
+				$written = \io_write_file($this->filepath, $code, [
+					'preserve_existing' => true,
+					'fsync' => \Smarty\Smarty::$_IS_WINDOWS,
+					'invalidate_opcache' => true,
+				]);
+			} else {
+				$written = $_template->getSmarty()->writeFile($this->filepath, $code);
+			}
+			if ($written === true) {
 				$this->timestamp = $this->exists = is_file($this->filepath);
 				if ($this->exists) {
 					$this->timestamp = filemtime($this->filepath);

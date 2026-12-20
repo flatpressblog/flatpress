@@ -3,6 +3,7 @@
 }
 
 #tagplace span {
+	color: #222;
 	background: #DDDDDD;
 	border: 1px solid #CCCCCC;
 	padding: 0.25em 0.5em;
@@ -10,9 +11,10 @@
 	cursor: default;
 }
 
-#tagplace span:hover { background: #EEEEEE; }
+#tagplace span:hover { color: #222; background: #EEEEEE; }
 
 .tagsuggestions {
+	color: #222;
 	position: absolute;
 	border: 1px solid #CCCCCC;
 	background: #FFFFFF;
@@ -33,5 +35,6 @@
 }
 
 .tagsuggestions li.over {
+	color: #222;
 	background: #5598D7;
 }

@@ -14,28 +14,14 @@ Module: common.css
 	color-scheme: light dark
 }
 
-/* Chrome, Edge and Safari */
-@supports selector(::-webkit-scrollbar) {
-	body::-webkit-scrollbar {
-		width: 6px
-	}
-	body::-webkit-scrollbar-thumb {
-		background-color: #82271f;
-		border-radius: 3px
-	}
+html {
+	scrollbar-width: thin;
+	scrollbar-color: #82271f #333C43;
 }
-
-/* Firefox */
-@supports (-moz-appearance:button) and (contain:paint) {
-	* {
-		scrollbar-width: thin;
-		scrollbar-color: #82271f #333C43
-	}
-}
-
 
 /* ===== GENERAL (redefinition HTML tag) ===== */
 html {
+	color: inherit;
 	font-size: 100%;
 	margin: 0;
 	padding: 0;
@@ -49,9 +35,6 @@ html::before { /* background-attachment: fix workaround for mobile devices */
 	display: block;
 	background-image: url('../imgs/back.jpg');
 	background-position: center;
-	-webkit-background-size: cover;
-	-moz-background-size: cover;
-	-o-background-size: cover;
 	background-size: cover;
 	height: 100vh; width: 100vw;
 	top: 0; bottom: 0; left: 0; right: 0;
@@ -60,6 +43,7 @@ html::before { /* background-attachment: fix workaround for mobile devices */
 }
 
 body {
+	background-color: transparent;
 	color-scheme: normal;
 	font-size: 100%;
 	color: black;
@@ -92,6 +76,7 @@ blockquote p { margin: 0.5em 0 0.5em 0 !IMPORTANT }
 pre, code { font-family: "Lucida Console", Monaco, monospace !IMPORTANT; font-size: 90% }
 
 pre {
+	color: inherit;
 	border-left: 5px solid #b83c32;
 	border-right: 1px solid #b83c32;
 	border-top: 1px solid #b83c32;
@@ -118,6 +103,7 @@ fieldset {
 }
 
 legend {
+	background-color: transparent;
 	color: #666666;
 	font-size: 80%;
 	font-style: oblique
@@ -147,6 +133,8 @@ input, textarea, select {
 }
 
 input:hover, input:focus, textarea:hover, textarea:focus {
+	color: #222;
+	--fp-field-bg: #fff;
 	border: 1px solid #AA1111;
 	background-color: #fff
 }
@@ -164,6 +152,7 @@ input#name, input#email, input#url { /* comment and contact textfield */
 
 /* ===== LINKS GENERAL ===== */
 a:link, a:visited {
+	background-color: transparent;
 	color: #B83C32;
 	font-weight: bold;
 	text-decoration: none
@@ -199,6 +188,7 @@ h4 { font-size: 1.2em }
 
 /* ===== HEAD ===== */
 #head {
+	color: inherit;
 	padding: 25px 25px 25px 25px;
 	margin: 5px;
 	background: rgba(184,60,50,0.7);
@@ -206,224 +196,232 @@ h4 { font-size: 1.2em }
 	border-radius: 10px
 }
 
-#head a { color: white; text-decoration: none }
+#head a { background-color: transparent; color: white; text-decoration: none }
 
 	.subtitle {
+		background-color: transparent;
 		font-size: 100%;
 		font-style: oblique;
 		color: white;
 		margin: .5em 0 0 0
 	}
 
-
 /* ===== DIV CONTAINER "MAIN" ===== */
 #outer-container {
 	position: relative;
 	height: 1%;
-	margin: 0px;
+	margin: var(--fp-outer-margin, 5px);
 	padding: 0px
 }
 
 /* ===== NORMAL DESIGN ===== */
+body {
+	margin: var(--fp-page-margin, 0);
+}
+
+#body-container {
+	text-align: left;
+	width: 100%;
+	margin: 0 auto;
+	padding: 5px var(--fp-page-padding, 0) var(--fp-page-padding, 0);
+	background-color: rgba(0, 0, 0, 0.75);
+	color: inherit;
+}
+
+#main h4 {
+	margin: 2em 0 0;
+}
+
+#main {
+	width: var(--fp-main-width, 90%);
+	font-size: var(--fp-main-size, 100%);
+	padding: var(--fp-main-padding, 15px);
+	margin: var(--fp-main-top, 10px) var(--fp-main-right, auto) var(--fp-main-bottom, 10px) var(--fp-main-left, auto);
+	background-color: rgba(255, 255, 255, 0.9);
+	color: inherit;
+	border-radius: 3px;
+}
+
+#head a img.feed {
+	float: right;
+	margin: 0;
+	height: var(--fp-feed-size, 10px);
+}
+
+@media (min-width: 720px) and (max-width: 959px) {
+	.responsive_bbcode_video {
+		text-align: center;
+	}
+}
+
 @media (min-width: 720px) {
-
-	body { margin: 10px 0 10px 0 }
-
-	/* ===== BODY CONTAINER ===== */
-	#body-container {
-		text-align: left;
-		max-width: 690px;
-		width: 100%;
-		margin: 0 auto 0 auto;
-		padding: 5px;
-		background-color: rgba(0,0,0,0.75);
-		border-radius: 12px
+	:root {
+		--fp-page-width: 690px;
+		--fp-outer-margin: 0;
+		--fp-main-width: 347px;
+		--fp-page-margin: 10px 0;
+		--fp-page-padding: 5px;
+		--fp-main-top: 0;
+		--fp-main-right: 20px;
+		--fp-main-bottom: 20px;
+		--fp-main-left: 20px;
+		--fp-main-padding: 25px;
+		--fp-feed-size: 14px;
 	}
 
-	/* ===== MAIN ===== */
-	#main h4 { margin: 2em 0 0 0 }
+	#body-container {
+		max-width: var(--fp-page-width);
+		border-radius: 12px;
+	}
 
 	#main {
-		float:left;
+		float: left;
 		position: relative;
-		width: 347px;
-		font-size: 100%;
-		padding: 25px;
-		margin: 0 20px 20px 20px;
-		background-color: rgba(255,255,255,0.9);
-		border-radius: 3px
 	}
 
-	div.floatleft { /* PhotoSwipe; normal */
-		margin: 0.5em 1em 1em 0.5em
+	.responsive_bbcode_video {
+		display: block;
+	}
+
+	.bbcode_video.right {
+		float: var(--fp-video-right, none) !important;
+	}
+
+	.bbcode_video.left {
+		float: var(--fp-video-left, none) !important;
+	}
+
+	.bbcode_video {
+		max-width: var(--fp-video-width, 320px) !important;
+		height: var(--fp-video-height, 180px) !important;
+	}
+
+	div.floatleft {
+		margin: 0.5em 1em 1em 0.5em;
 	}
 
 	div.floatright {
-		margin: 0.5em 0.5em 1em 1em
-	}
-
-	.bbcode_video.right, .bbcode_video.left { float: unset !IMPORTANT }	
-
-	.responsive_bbcode_video { /* BBcode; normal and center BBcode video if screen < 960px */
-		display: block;
-		text-align: center
-	}
-
-	.bbcode_video {
-		max-width: 320px !IMPORTANT;
-		width: 100%;
-		height: 180px !IMPORTANT
-	}
-
-	#head a img.feed {
-		float: right;
-		margin: 0px;
-		height: 14px
+		margin: 0.5em 0.5em 1em 1em;
 	}
 }
 
-@media (min-width: 768px) { /* Smartphone landscape and Tablet */
-
-	#body-container { max-width: 738px }
-
-	#main { width: 395px }
-}
-
-@media (min-width: 820px) { /* Tablet */
-
-	#body-container { max-width: 790px }
-
-	#main { width: 432px }
-}
-
-@media (min-width: 960px) { /* Tablet landscape and Netbook */
-
-	#body-container { max-width: 930px }
-
-	#main { width: 570px }
-
-	.responsive_bbcode_video { text-align: unset }
-
-	.bbcode_video.right { float: right !IMPORTANT; margin: 0.5em 0.5em 1em 1em }
-
-	.bbcode_video.left { float: left !IMPORTANT; margin: 0.5em 1em 1em 0.5em }
-
-	#head a img.feed { height: 16px }
-}
-
-@media (min-width: 1024px) { /* Laptop and small Desktop-PC */
-
-	#body-container { max-width: 994px }
-
-	#main { width: 635px }
-
-	.bbcode_video {
-		max-width: 480px !IMPORTANT;
-		width: 100%;
-		height: 270px !IMPORTANT
+@media (min-width: 768px) {
+	:root {
+		--fp-page-width: 738px;
+		--fp-main-width: 395px;
 	}
 }
 
-@media (min-width: 1440px) { /* Desktop-PC and TV */
-
-	#body-container { max-width: 1250px }
-
-	#main { width: 885px }
-
-	.bbcode_video {
-	max-width: 560px !IMPORTANT;
-	width: 100%;
-	height: 315px !IMPORTANT
+@media (min-width: 820px) {
+	:root {
+		--fp-page-width: 790px;
+		--fp-main-width: 432px;
 	}
 }
 
-@media (min-width: 1920px) { /* From desktop PC with UltraWide Screen */
+@media (min-width: 960px) {
+	:root {
+		--fp-page-width: 930px;
+		--fp-main-width: 570px;
+		--fp-video-right: right;
+		--fp-video-left: left;
+		--fp-feed-size: 16px;
+	}
 
-	#body-container { max-width: 80% }
+	.bbcode_video.right {
+		margin: 0.5em 0.5em 1em 1em;
+	}
 
-	#main { width: 76% }
+	.bbcode_video.left {
+		margin: 0.5em 1em 1em 0.5em;
+	}
+}
+
+@media (min-width: 1024px) {
+	:root {
+		--fp-page-width: 994px;
+		--fp-main-width: 635px;
+		--fp-video-width: 480px;
+		--fp-video-height: 270px;
+	}
+}
+
+@media (min-width: 1440px) {
+	:root {
+		--fp-page-width: 1250px;
+		--fp-main-width: 885px;
+		--fp-video-width: 560px;
+		--fp-video-height: 315px;
+	}
+}
+
+@media (min-width: 1920px) {
+	:root {
+		--fp-page-width: 80%;
+		--fp-main-width: 76%;
+	}
 }
 
 @media (min-width: 2048px) {
-
-	#main { width: 78% }
+	:root {
+		--fp-main-width: 78%;
+	}
 }
 
 @media (min-width: 2400px) {
-
-	#main { width: 81% }
+	:root {
+		--fp-main-width: 81%;
+	}
 }
 
 @media (min-width: 3200px) {
-
-	#main { width: 85% }
+	:root {
+		--fp-main-width: 85%;
+	}
 }
 
 @media (min-width: 3840px) {
-
-	#main { width: 88% }
+	:root {
+		--fp-main-width: 88%;
+	}
 }
 
+.bbcode_video {
+	width: 100%;
+}
 
-/* ===== RESPONSIVE MOBILE DESIGN ===== */
-@media (max-width: 719px) { /* Smartphone */
-
-	body { margin: 0 0 0 0 }
-
-	/* ===== BODY CONTAINER ===== */
-	#body-container {
-		text-align: left;
-		width: 100%;
-		margin: 0 auto 0 auto;
-		padding-top: 5px;
-		background-color: rgba(0,0,0,0.75)
+@media (max-width: 719px) {
+	div.floatright,
+	div.floatleft,
+	div.photoswipe {
+		float: none;
+		margin-inline: auto !important;
 	}
 
-	#outer-container { margin: 5px }
-
-	/* ===== MAIN ===== */
-	#main h4 { margin: 2em 0 0 0 }
-
-	#main {
-		width: 90%;
-		font-size: 100%;
-		padding: 15px;
-		margin: 10px auto;
-		background-color: rgba(255,255,255,0.9);
-		border-radius: 3px
+	div.img-gallery {
+		text-align: center;
 	}
 
-	div.floatright, div.floatleft, div.photoswipe { /* PhotoSwipe; responsive */
-		float: unset;
-		margin-left: auto !IMPORTANT;
-		margin-right: auto !IMPORTANT
+	.img-gallery div.photoswipe figure {
+		margin: 0.5em 0 0 !important;
 	}
 
-	div.img-gallery { text-align: center }
-
-	.img-gallery div.photoswipe figure { margin: 0.5em 0 0 0 !IMPORTANT }
-
-	.responsive_bbcode_video { /* BBcode; responsive */
+	.responsive_bbcode_video {
 		position: relative;
 		max-width: 99%;
-		aspect-ratio: 1.777 / 1
+		aspect-ratio: 1.777 / 1;
 	}
 
 	.bbcode_video {
-		float: unset !IMPORTANT;
+		float: none !important;
 		position: absolute;
 		top: 0;
 		left: 0;
-		width: 100%;
-		height: 100%
+		block-size: 100%;
 	}
 
-	.bbcode_video.nofloat { text-align: center }
-
-	#head a img.feed {
-		float: right;
-		margin: 0px;
-		height: 10px
+	.bbcode_video.nofloat {
+		text-align: center;
 	}
 }
 
@@ -441,6 +439,7 @@ h4#addcomment { clear: both }
 #commentform fieldset p { margin: 0 0 .5em 0 }
 
 #comments li {
+	color: inherit;
 	margin: 0 0 1.5em 0;
 	padding: 5px;
 	border-top: 1px solid #ddd;
@@ -449,9 +448,10 @@ h4#addcomment { clear: both }
 }
 
 /* === Class of main block === */
-h6.date { font-size: 0.8em; color: #444 }
+h6.date { background-color: transparent; font-size: 0.8em; color: #444 }
 
 .date { /* date under titles of the entry */
+	background-color: transparent;
 	font-size: 80%;
 	font-style: oblique;
 	color: black;
@@ -472,6 +472,7 @@ h6.date { font-size: 0.8em; color: #444 }
 /* end of .entry */
 
 #main ul.entry-footer { /* entry footer */
+	background-color: transparent;
 	clear: both;
 	font-size: 80%;
 	color: black;
@@ -530,6 +531,7 @@ input[type=checkbox] {
 .photoswipe figure figcaption { font-size: 12px !IMPORTANT }
 
 .bbcode_video { /* BBCode [video] */
+	color: inherit;
 	background-color: rgba(0,0,0,0.3);
 	box-shadow: 1px 2px 3px rgba(0, 0, 0, 0.1);
 	border-radius: 3px;
@@ -554,6 +556,7 @@ form#search ul { list-style-type: none }
 
 .bb-btn-tlb p button,
 .emoticons button {
+	color: ButtonText;
 	box-shadow: 1px 2px 3px rgba(0, 0, 0, 0.1);
 	border: 1px solid #999;
 	cursor: pointer;
@@ -567,6 +570,7 @@ form#search ul { list-style-type: none }
 
 .bb-btn-tlb p button:hover,
 .emoticons button:hover {
+	color: ButtonText;
 	box-shadow: none;
 	border: 1px solid #AA1111;
 	background-color: #fff
@@ -594,6 +598,7 @@ form#search ul { list-style-type: none }
 
 /* ===== FOOTER ===== */
 #footer {
+	background-color: transparent;
 	clear: both;
 	text-align: center;
 	font-size: 90%;

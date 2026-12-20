@@ -158,8 +158,15 @@ class admin_config_default extends AdminPanelActionValidated {
 		return ['utf-8'];
 	}
 
+	// On POST the panel translations are normally loaded only after onsave().
+	private function account_error($field, $key) {
+		$lang = lang_load('admin.config');
+		$this->smarty->assign('error', [$field => $lang ['admin'] ['config'] ['default'] ['error'] [$key]]);
+		return $this->onerror();
+	}
+
 	function onsave() {
-		global $fp_config, $lang;
+		global $fp_config;
 
 		$success = null;
 		$originalConfig = $fp_config;
@@ -175,14 +182,12 @@ class admin_config_default extends AdminPanelActionValidated {
 		$passwordChanged = $password !== '' || $confirmation !== '';
 		if ($passwordChanged && ($password !== $confirmation || strlen($password) < 6 || strpos($password, "\0") !== false || preg_match('/\s/', $password) !== 0)) {
 			$key = $password !== $confirmation ? 'confirm_password' : 'password';
-			$this->smarty->assign('error', [$key => $lang ['admin'] ['config'] ['default'] ['error'] [$key]]);
-			return $this->onerror();
+			return $this->account_error($key, $key);
 		}
 		$current_user = $_SESSION ['userid'] ?? null;
 		$admin = is_string($current_user) ? user_get($current_user) : null;
 		if (!is_array($admin) || !isset($postData ['admin']) || !is_valid_userid($postData ['admin'])) {
-			$this->smarty->assign('error', ['admin' => $lang ['admin'] ['config'] ['default'] ['error'] ['account_save']]);
-			return $this->onerror();
+			return $this->account_error('admin', 'account_save');
 		}
 
 		// Load list of valid charsets for the current language
@@ -240,8 +245,7 @@ class admin_config_default extends AdminPanelActionValidated {
 			if ($config_saved) {
 				config_save();
 			}
-			$this->smarty->assign('error', ['admin' => $lang ['admin'] ['config'] ['default'] ['error'] [$error]]);
-			return $this->onerror();
+			return $this->account_error('admin', $error);
 		}
 		$_SESSION ['userid'] = $admin ['userid'];
 		$_SESSION ['auth_fingerprint'] = hash('sha256', $admin ['password']);
@@ -274,8 +278,7 @@ class admin_config_default extends AdminPanelActionValidated {
 	function delay_logout($delay_seconds = 5) {
 		user_logout();
 		cookie_clear();
-		header('Refresh: ' . $delay_seconds . '; URL=' . BLOG_BASEURL . 'login.php?do=logout');
-		//exit;
+		header('Refresh: ' . $delay_seconds . '; URL=' . BLOG_BASEURL . 'login.php');
 	}
 
 	// if theme was switched, clear tpl cache

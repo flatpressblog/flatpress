@@ -1,0 +1,92 @@
+/* Loaded only in the entry and static page editors of FlatMaas and Stringendo. */
+#admin-post-preview #post-preview {
+	box-sizing: border-box;
+	min-width: 0;
+	max-width: 100%;
+}
+
+#post-preview .entry {
+	overflow-wrap: anywhere;
+}
+
+/* Consent text, links and buttons need their own lines, even in a short player. */
+#post-preview .responsive_bbcode_video {
+	clear: both;
+	float: none;
+	max-width: 100%;
+	height: auto;
+	aspect-ratio: auto;
+	margin: 0 auto 1em;
+}
+
+#post-preview .responsive_bbcode_video > article.video-responsive_bbcode_video {
+	position: static;
+	box-sizing: border-box;
+	max-width: 100%;
+	height: auto !important;
+	margin: 0 auto;
+	padding: .5em;
+	text-align: center;
+}
+
+#post-preview .responsive_bbcode_video strong,
+#post-preview .responsive_bbcode_video .video-link,
+#post-preview .responsive_bbcode_video button,
+#post-preview .responsive_bbcode_video article > div {
+	position: static;
+	transform: none;
+	box-sizing: border-box;
+	white-space: normal;
+	width: auto;
+	max-width: 100%;
+	margin: .5em auto;
+}
+
+#post-preview .responsive_bbcode_video button {
+	min-height: 44px;
+	height: auto !important;
+	text-align: center;
+}
+
+#post-preview .responsive_bbcode_video .bbcode_video {
+	position: static;
+	display: block;
+	float: none;
+	box-sizing: border-box;
+	max-width: 100%;
+	margin: 0 auto;
+}
+
+@media (max-width: 771px) {
+	.flatmaas-editor #body-container {
+		width: auto;
+		overflow-wrap: anywhere;
+	}
+
+	body[class^="admin-"] #body-container,
+	body[class^="admin-"] #admin-post-preview #post-preview,
+	.flatmaas-editor #admin-content,
+	#admin-post-preview #post-preview .entry {
+		padding: .5em;
+	}
+
+	.flatmaas-editor #admin-content fieldset,
+	.flatmaas-editor #admin-content input,
+	.flatmaas-editor #admin-content textarea,
+	.flatmaas-editor #admin-content select {
+		box-sizing: border-box;
+		min-width: 0;
+		max-width: 100%;
+	}
+
+	.flatmaas-editor #admin-bbcode-toolbar,
+	.flatmaas-editor #admin-bbcode-toolbar p {
+		display: block;
+	}
+
+	#post-preview .responsive_bbcode_video .bbcode_video {
+		width: 100%;
+		height: auto;
+		aspect-ratio: 16 / 9;
+	}
+}

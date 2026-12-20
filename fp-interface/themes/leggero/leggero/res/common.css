@@ -14,7 +14,6 @@ last change: 2023-11-01
 
 */
 
-
 /* ===== GENERAL (redefinition HTML tag) ===== */
 html {
 	font-size: 85%;
@@ -72,6 +71,7 @@ img { border: none }
 .img-gallery img .center { display: inline }
 
 blockquote {
+	background-color: transparent;
 	width: 90%;
 	color: #666;
 	margin: 1em 1em;
@@ -85,6 +85,7 @@ pre, code {
 }
 
 pre {
+	color: inherit;
 	border-top: 1px solid #ddd;
 	border-bottom: 1px solid #ddd;
 	background-color: #efefef;
@@ -94,7 +95,6 @@ pre {
 	padding: 1em 0.5em;
 	min-height: 40px; 
 	height: auto !important; 
-	height: 40px
 }
 
 ul, li, ol { margin: 0; padding: 0 }
@@ -109,6 +109,7 @@ fieldset {
 }
 
 legend {
+	background-color: transparent;
 	color: #666666;
 	font-size: 80%;
 	font-style: oblique
@@ -122,6 +123,8 @@ input, textarea, select {
 }
 
 input:hover, input:focus, textarea:hover, textarea:focus {
+	color: #222;
+	--fp-field-bg: #fff;
 	border: 1px solid #AA1111;
 	background-color: #fff
 }
@@ -136,19 +139,19 @@ textarea {
 	margin-bottom: 1em
 }
 
-
 /* ===== LINKS GENERAL ===== */
 a:link, a:visited {
+	background-color: transparent;
 	color: #aa4142;
 	font-weight: bold;
 	text-decoration: none
 }
 
 a:hover {
+	background-color: transparent;
 	color: #c37676;
 	text-decoration: underline
 }
-
 
 /* ===== HEADERS TAGS ===== */
 h1 {
@@ -159,6 +162,7 @@ h1 {
 }
 
 h2 {
+	background-color: transparent;
 	/* Titles of the entry */
 	font-family: "book antiqua", georgia, garamond, times, "times new roman", serif;
 	font-style: italic;
@@ -176,9 +180,9 @@ h3 {
 
 h4 { font-size: 1.2em }
 
-
 /* ===== DIV CONTAINER ALL ELEMENTS BLOCK ===== */
 #body-container {
+	color: inherit;
 	text-align: left;
 	width: 85%;
 	margin: 0 auto;
@@ -187,7 +191,6 @@ h4 { font-size: 1.2em }
 	border: solid 1px #ccc;
 	background-color: white
 }
-
 
 /* ===== HEAD ===== */
 #head {
@@ -200,23 +203,23 @@ h4 { font-size: 1.2em }
 	background-image: linear-gradient( #aa4142, #c37576)
 }
 
-#head a { color: white; text-decoration: none }
-#head a:hover { color: white; text-decoration: underline }
+#head a { background-color: transparent; color: white; text-decoration: none }
+#head a:hover { background-color: transparent; color: white; text-decoration: underline }
 
 .subtitle {
+	background-color: transparent;
 	font-size: 100%;
 	font-style: oblique;
 	color: #F1F1F1;
 	margin: .5em 0 1em 1.2em
 }
 
-
 /* ===== DIV CONTAINER "MAIN" ===== */
 #outer-container {
+	color: inherit;
 	width: 100%;
 	background-color: white
 }
-
 
 /* ===== MAIN ===== */
 #main h4 { margin: 2em 0 0 0}
@@ -246,6 +249,7 @@ h4 { font-size: 1.2em }
 #commentform fieldset p { margin: 0 0 .5em 0 }
 
 #comments li {
+	color: inherit;
 	margin: 0 0 1.5em 0;
 	padding: 5px;
 	border-top: 1px solid #ddd;
@@ -255,11 +259,13 @@ h4 { font-size: 1.2em }
 
 	/* === Class of main block === */
 h6.date {
+	background-color: transparent;
 	font-size: 80%;
 	color: #aaa
 }
 
 .date { /* date under titles of the entry */
+	background-color: transparent;
 	font-size: 80%;
 	font-style: oblique;
 	color: gray;
@@ -279,6 +285,7 @@ h6.date {
 	/* end of .entry */
 
 #main ul.entry-footer { /*	entry footer */
+	background-color: transparent;
 	clear: both;
 	font-size: 80%;
 	color: gray;
@@ -318,6 +325,7 @@ form#search ul { list-style-type: none }
 
 .bb-btn-tlb p button,
 .emoticons button {
+	color: ButtonText;
 	border: 1px solid #999;
 	cursor: pointer;
 	background-color: #eee;
@@ -329,6 +337,7 @@ form#search ul { list-style-type: none }
 
 .bb-btn-tlb p button:hover,
 .emoticons button:hover {
+	color: ButtonText;
 	border: 1px solid #AA1111;
 	background-color: #fff
 }

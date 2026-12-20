@@ -119,73 +119,147 @@ function fs_list_dirs($dir) {
 }
 
 /**
- * function fs_mkdir
- *
- * <p>Function from : {@link http://www.php.net/function.mkdir.php}</p>
- *
- * <p>Recursively creates dirs.</p>
- * <p>Returns true on success, else false</p>
- *
- * @param string $dir
- *        	Directory or directories to create
- * @param int $mode
- *        	octal mode value; same as UNIX chmod; defaults to 0777 (rwrwrw);
- * @return bool
- *
+ * Permission decisions must work for new paths too. Compare complete components,
+ * including on Windows, without resolving missing paths or probing every ancestor.
  */
-function fs_mkdir($dir, $mode = DIR_PERMISSIONS) {
+function fs_permission_path($path) {
+	$path = str_replace('\\', '/', $path);
+	if ($path === '' || ($path [0] !== '/' && !preg_match('~^[A-Za-z]:/~', $path))) {
+		$base = defined('ABS_PATH') ? ABS_PATH : dirname(__DIR__, 2);
+		$path = str_replace('\\', '/', $base) . '/' . $path;
+	}
+	$parts = [];
+	foreach (explode('/', $path) as $part) {
+		if ($part === '..') {
+			array_pop($parts);
+		} elseif ($part !== '' && $part !== '.') {
+			$parts [] = $part;
+		}
+	}
+	$key = '/' . implode('/', $parts);
+	return DIRECTORY_SEPARATOR === '\\' ? strtolower($key) : $key;
+}
+
+function fs_permission_class($path) {
+	static $prefixes;
+	if ($prefixes === null) {
+		$prefixes = [];
+		foreach (['USERS_DIR', 'CONFIG_DIR', 'FP_INCLUDES', 'LANG_DIR', 'SHARED_TPLS', 'FP_CONTENT'] as $name) {
+			if (defined($name) && constant($name) !== '') {
+				$prefixes [$name] = fs_permission_path(constant($name)) . '/';
+			}
+		}
+	}
+	$key = fs_permission_path($path) . '/';
+	foreach ($prefixes as $name => $prefix) {
+		if (strpos($key, $prefix) !== 0) {
+			continue;
+		}
+		if ($name === 'USERS_DIR' && preg_match('~^\.(?:accounts\.lock|login-[a-f0-9]{64}\.php)(?:\.busy|\.lock\.sqlite)?/~D', substr($key, strlen($prefix)))) {
+			return 'private';
+		}
+		return $name === 'FP_CONTENT' ? 'data' : 'core';
+	}
+	return $key === fs_permission_path('defaults.php') . '/' ? 'core' : 'restricted';
+}
+
+/**
+ * Keep installations with a locally maintained, older defaults.php usable.
+ */
+function fs_private_file_mode() {
+	return defined('PRIVATE_FILE_PERMISSIONS') ? PRIVATE_FILE_PERMISSIONS : 0600;
+}
+
+function fs_path_mode($path, $directory) {
+	switch (fs_permission_class($path)) {
+		case 'private':
+			return $directory ? PRIVATE_DIR_PERMISSIONS : fs_private_file_mode();
+		case 'core':
+			return $directory ? CORE_DIR_PERMISSIONS : CORE_FILE_PERMISSIONS;
+		case 'restricted':
+			return $directory ? RESTRICTED_DIR_PERMISSIONS : RESTRICTED_FILE_PERMISSIONS;
+		default:
+			return $directory ? DIR_PERMISSIONS : FILE_PERMISSIONS;
+	}
+}
+
+/**
+ * Restrict creation even on hosts without chmod. Restore the process mask
+ * immediately after opening the stream, including when a wrapper throws.
+ * @return resource|false
+ */
+function fs_open_masked($path, $flags, $mode, &$mask) {
+	$mask = null;
+	if (DIRECTORY_SEPARATOR === '\\' || !function_exists('umask')) {
+		return @fopen($path, $flags);
+	}
+	$mask = umask();
+	$temporary = $mask | (0777 & ~$mode);
+	if ($temporary === $mask) {
+		return @fopen($path, $flags);
+	}
+	umask($temporary);
+	try {
+		return @fopen($path, $flags);
+	} finally {
+		umask($mask);
+	}
+}
+
+/**
+ * Respect both the server mask and any more restrictive existing target.
+ */
+function fs_write_mode($path, $mask) {
+	$mode = fs_path_mode($path, false) & ~(int)$mask;
+	if (function_exists('fileperms')) {
+		clearstatcache(true, $path);
+		$existing = @fileperms($path);
+		if ($existing !== false) {
+			$mode &= $existing;
+		} elseif (file_exists($path)) {
+			$mode &= fs_private_file_mode();
+		}
+	} else {
+		$mode &= fs_private_file_mode();
+	}
+	return $mode & 0777;
+}
+
+/**
+ * Only newly created directories receive a mode. Explicit maintenance is separate.
+ */
+function fs_mkdir($dir, $mode = null) {
 	if (defined('FP_SETUP_ACTIVE') && FP_SETUP_ACTIVE && function_exists('setup_filesystem')) {
 		return setup_filesystem()->ensure($dir, setup_path_mode($dir, true));
 	}
-	// Normalize path
-	$dir = rtrim($dir, "/\\");
-	if ($dir === '' || $dir === '.' ) {
+	if ($dir === '' || $dir === '.' || is_dir($dir)) {
 		return true;
 	}
-	// Fast path: already exists
-	if (is_dir($dir)) {
-		if (function_exists('chmod')) {
-			@chmod($dir, $mode);
-		}
-		return true;
+	$dir = rtrim($dir, "/\\");
+	if ($dir === '' || !function_exists('mkdir')) {
+		return false;
 	}
 	$parent = dirname($dir);
-	if ($parent === $dir) {
-		// Reached filesystem root without success
+	if ($parent === $dir || (!is_dir($parent) && !fs_mkdir($parent, $mode))) {
 		return false;
 	}
-	// Ensure parent exists (recursive)
-	if (!is_dir($parent) && !fs_mkdir($parent, $mode)) {
-		return false;
+	if ($mode === null) {
+		$mode = fs_path_mode($dir, true);
 	}
-	// Concurrency-safe mkdir with retries, see https://bugs.php.net/bug.php?id=35326
-	$attempts = 10;
-	while ($attempts-- > 0) {
+	for ($attempt = 0; $attempt < 10; ++$attempt) {
 		if (@mkdir($dir, $mode)) {
-			if (function_exists('chmod')) {
-				@chmod($dir, $mode);
-			}
-			return true;
-		}
-		// If another process created it in the meantime, accept it
-		if (is_dir($dir)) {
-			if (function_exists('chmod')) {
-				@chmod($dir, $mode);
-			}
 			return true;
 		}
 		clearstatcache(true, $dir);
-		// Small backoff (20ms) to mitigate races on NFS/slow FS
+		if (is_dir($dir)) {
+			return true;
+		}
+		if (!function_exists('usleep')) {
+			break;
+		}
 		usleep(20000);
 	}
-	// Final check
-	if (is_dir($dir)) {
-		if (function_exists('chmod')) {
-			@chmod($dir, $mode);
-		}
-		return true;
-	}
-	return false;
+	return is_dir($dir);
 }
 
 /**
@@ -312,37 +386,25 @@ class fs_chmodder extends fs_filelister {
 			return $retval;
 		}
 
-		// Path classification
-		$is_admin_dir = strpos(realpath($path), realpath(ADMIN_DIR)) === 0;
-		$is_fp_content = strpos(realpath($path), realpath(FP_CONTENT)) === 0;
-		$is_config_dir = strpos(realpath($path), realpath(CONFIG_DIR)) === 0;
-		$is_users_dir = strpos(realpath($path), realpath(USERS_DIR)) === 0;
-		$is_includes_dir = strpos(realpath($path), realpath(FP_INCLUDES)) === 0;
-		$is_lang_dir = strpos(realpath($path), realpath(LANG_DIR)) === 0;
-		$is_sharedtpls_dir = strpos(realpath($path), realpath(SHARED_TPLS)) === 0;
-		$is_plugin_dir = strpos(realpath($path), realpath(PLUGINS_DIR)) === 0;
-		$is_defaults_file = realpath($path) === realpath(BASE_DIR . '/defaults.php');
-
-		if (is_dir($path)) {
-			$retval = 1;
-			if ($is_config_dir || $is_users_dir || $is_includes_dir || $is_lang_dir || $is_sharedtpls_dir) {
-				// Core permissions for system-critical directories
-				$chmod_value = CORE_DIR_PERMISSIONS;
-			} else {
-				// Default or restricted permissions
-				$chmod_value = $is_fp_content ? $this->_chmod_dir : $this->_restricted_dir;
-			}
-		} else {
-			// Otherwise, it is a file
-			if ($is_defaults_file) {
-				// Specific permissions for defaults.php
-				$chmod_value = CORE_FILE_PERMISSIONS;
-			} elseif ($is_config_dir || $is_users_dir || $is_includes_dir || $is_lang_dir || $is_sharedtpls_dir) {
-				// Core permissions for system-critical files
-				$chmod_value = CORE_FILE_PERMISSIONS;
-			} else {
-				// Default or restricted permissions
-				$chmod_value = $is_fp_content ? $this->_chmod_file : $this->_restricted_file;
+		$directoryEntry = is_dir($path);
+		$retval = $directoryEntry ? 1 : 0;
+		switch (fs_permission_class($path)) {
+			case 'private':
+				// Never traverse or change a live lock during maintenance.
+				return 0;
+			case 'core':
+				$chmod_value = $directoryEntry ? $this->_core_dir : $this->_core_file;
+				break;
+			case 'data':
+				$chmod_value = $directoryEntry ? $this->_chmod_dir : $this->_chmod_file;
+				break;
+			default:
+				$chmod_value = $directoryEntry ? $this->_restricted_dir : $this->_restricted_file;
+		}
+		if (function_exists('fileperms')) {
+			$current = @fileperms($path);
+			if ($current !== false && ($current & 0777) === $chmod_value) {
+				return $retval;
 			}
 		}
 

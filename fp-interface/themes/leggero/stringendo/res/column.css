@@ -6,29 +6,32 @@
  * Name: Stringendo
  * Theme: Leggero
  * Author: Fraenkiman
- * Version: 1.5.2
+ * Version: 1.5.5
  * Module: column.css
  *
  * Sidebar / widgets column.
  */
 
 #column {
-	flex: 0 0 var(--fp-sidebar, 320px);
-	width: var(--fp-sidebar, 320px);
+	flex: 0 0 var(--fp-column-basis, var(--fp-sidebar, 320px));
+	width: var(--fp-column-width, var(--fp-sidebar, 320px));
 	min-width: 0;
 }
 
 /* Sidebar links follow the global visited color (violet), for consistent UX. */
 #column a:link {
 	color: var(--fp-link, var(--fp-accent, #b22222));
+	background-color: transparent;
 }
 
 #column a:visited {
 	color: var(--fp-link-visited, #800080);
+	background-color: transparent;
 }
 
 #column a:hover {
 	color: var(--fp-link-hover, var(--fp-accent, #b22222));
+	background-color: transparent;
 }
 
 @media (min-width: 960px) {
@@ -41,8 +44,8 @@
 
 @media (max-width: 1079px) {
 	#column {
-		width: 100%;
-		flex: 0 0 auto;
+		--fp-column-width: 100%;
+		--fp-column-basis: auto;
 	}
 }
 
@@ -52,9 +55,8 @@
 	background: var(--fp-widget-bg, linear-gradient(180deg, rgb(247, 240, 223) 0%, rgb(253, 198, 154) 100%));
 	border: 1px solid var(--fp-border, #e2e8f0);
 	border-radius: var(--fp-radius, 14px);
-	box-shadow: var(--fp-shadow-sm, 0 2px 10px rgba(2, 6, 23, 0.06));
+	box-shadow: 0 var(--fp-shadow-y, 2px) var(--fp-shadow-blur, 10px) var(--fp-shadow-color, rgba(2, 6, 23, .06));
 	padding: var(--fp-space-5, 1.25rem);
-	margin: 0 0 var(--fp-space-5, 1.25rem) 0;
 	overflow: hidden;
 }
 
@@ -65,7 +67,7 @@
 .stringendo-widgets-under-main {
 	margin-top: var(--fp-space-5, 1.25rem);
 	display: grid;
-	grid-template-columns: 1fr;
+	grid-template-columns: repeat(var(--fp-widget-columns, 1), minmax(0, 1fr));
 	gap: var(--fp-space-5, 1.25rem);
 }
 
@@ -78,17 +80,17 @@
 
 @media (min-width: 720px) {
 	.stringendo-widgets-under-main {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
+		--fp-widget-columns: 2;
 	}
 }
 @media (min-width: 1024px) {
 	.stringendo-widgets-under-main {
-		grid-template-columns: repeat(3, minmax(0, 1fr));
+		--fp-widget-columns: 3;
 	}
 }
 @media (min-width: 1366px) {
 	.stringendo-widgets-under-main {
-		grid-template-columns: repeat(4, minmax(0, 1fr));
+		--fp-widget-columns: 4;
 	}
 }
 
@@ -106,27 +108,23 @@
 	margin-top: var(--fp-space-5, 1.25rem);
 }
 
-
 /**
  * Progressive reveal for under-main widget grid:
  * If frontend fade-in is active, keep this grid hidden until #column finished fading in.
  */
-html.fp-fadein body:not([class^="admin-"]) .stringendo-widgets-under-main.stringendo-under-hidden {
-	opacity: 0;
-	pointer-events: none;
-}
-html.fp-fadein body:not([class^="admin-"]) .stringendo-widgets-under-main.stringendo-under-show {
-	opacity: 1;
-	transition: opacity 260ms ease-out;
-	pointer-events: auto;
-}
-@media (prefers-reduced-motion: reduce) {
-	html.fp-fadein body:not([class^="admin-"]) .stringendo-widgets-under-main.stringendo-under-hidden,
-	html.fp-fadein body:not([class^="admin-"]) .stringendo-widgets-under-main.stringendo-under-show {
-		opacity: 1;
-		transition: none;
-		pointer-events: auto;
+@media (prefers-reduced-motion: no-preference) {
+	html.fp-fadein body:not([class^="admin-"]) .stringendo-widgets-under-main.stringendo-under-hidden {
+		visibility: hidden;
+		opacity: 0;
 	}
+
+	html.fp-fadein body:not([class^="admin-"]) .stringendo-widgets-under-main.stringendo-under-show {
+		transition: opacity 260ms ease-out;
+	}
+}
+
+#column > div {
+	margin: 0 0 var(--fp-space-5, 1.25rem) 0;
 }
 
 .stringendo-widgets-under-main > div {
@@ -145,6 +143,7 @@ html.fp-fadein body:not([class^="admin-"]) .stringendo-widgets-under-main.string
 .stringendo-widgets-under-main p {
 	margin: 0 0 .75rem 0;
 	color: var(--fp-text, #0f172a);
+	background-color: transparent;
 }
 
 #column small,
@@ -152,6 +151,7 @@ html.fp-fadein body:not([class^="admin-"]) .stringendo-widgets-under-main.string
 .stringendo-widgets-under-main small,
 .stringendo-widgets-under-main .date {
 	color: var(--fp-muted, #475569);
+	background-color: transparent;
 }
 
 #column ul,

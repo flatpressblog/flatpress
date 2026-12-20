@@ -15,6 +15,7 @@ $lang ['admin'] ['uploader'] ['mediamanager'] = array(
 	'coltype' => 'Typ',
 	'colmtime' => 'Nahráno dne',
 	'colusecount' => '# užití',
+	'colaction' => 'Akce',
 	'nofiles' => 'Soubor nebyl načten.',
 	'loadfile' => 'Nahrát soubor',
 

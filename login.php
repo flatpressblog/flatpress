@@ -63,6 +63,38 @@ function login_head() {
 
 add_action('wp_head', 'login_head');
 
+/**
+ * Keep legacy logout links as confirmation pages. Only a form submitted
+ * from the current authenticated session may end that session.
+ */
+function login_confirm_logout() {
+	global $lang, $smarty;
+
+	// Contact and comment forms rotate csrf_token independently of logout.
+	$token = $_SESSION ['logout_token'] ?? null;
+	if (!is_string($token) || strlen($token) !== 64) {
+		$token = bin2hex(random_bytes(32));
+		$_SESSION ['logout_token'] = $token;
+	}
+
+	if (($_SERVER ['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+		$submitted = $_POST ['logout_token'] ?? null;
+		if (($_POST ['do'] ?? null) === 'logout' && is_string($submitted) && hash_equals($token, $submitted)) {
+			user_logout();
+			header('Location: ' . BLOG_BASEURL, true, 303);
+			exit;
+		}
+
+		http_response_code(403);
+		$key = $submitted === null ? 'csrf_missing' : 'csrf_invalid';
+		$smarty->assign('error', [$lang ['login'] ['error'] [$key]]);
+	}
+
+	lang_load('admin');
+	$lang ['login'] ['head'] = $lang ['admin'] ['general'] ['logout'];
+	$smarty->assign('logout_token', $token);
+}
+
 function login_main() {
 	global $lang, $smarty;
 	$smarty->assign('user', isset($_POST ['user']) && is_string($_POST ['user']) ? $_POST ['user'] : '');
@@ -76,9 +108,20 @@ function login_main() {
 
 	// New login, we (re)set the session data
 	utils_nocache_headers();
+	header('Cache-Control: private, no-store, no-cache, must-revalidate, max-age=0');
 
 	// Transfer token to Smarty
 	$smarty->assign('csrf_token', $_SESSION ['csrf_token'] ?? '');
+
+	$method = $_SERVER ['REQUEST_METHOD'] ?? 'GET';
+	$logoutRequested = ($_GET ['do'] ?? null) === 'logout' || ($_POST ['do'] ?? null) === 'logout';
+
+	$authenticated = $sessionReady && user_loggedin();
+	if ($authenticated && !$logoutRequested) {
+		// Avoid rendering an intermediate page for an existing session.
+		utils_redirect('admin.php');
+		exit;
+	}
 
 	// Initialize modifier functions
 	$smarty->registerPlugin('modifier', 'wp_specialchars', 'wp_specialchars');
@@ -88,33 +131,18 @@ function login_main() {
 	if (!$sessionReady) {
 		$smarty->assign('error', ['session' => $lang ['login'] ['error'] ['session']]);
 		$content = SHARED_TPLS . 'login.tpl';
-	} elseif (user_loggedin()) {
-		if (isset($_GET ['do']) && ($_GET ['do'] == 'logout')) {
-			user_logout();
-
-			add_filter('wp_head', function () {
-				// Logout redirects to home page
-				myredirect('.');
-			});
-
-			$content = (SHARED_TPLS . 'login.tpl');
-		} else {
-			add_filter('wp_head', function () {
-				// Login redirects to Admin Area
-				myredirect('admin.php');
-			});
-
-			$content = (SHARED_TPLS . 'login_success.tpl');
-		}
+	} elseif ($authenticated) {
+		login_confirm_logout();
+		$content = SHARED_TPLS . 'logout.tpl';
+	} elseif ($logoutRequested && $method === 'POST') {
+		// An expired logout form is not a login attempt.
+		utils_redirect('login.php');
+		exit;
 	} else {
-		$logoutDone = (bool)sess_remove('logout_done');
-		if ($logoutDone) {
-			//add_filter('wp_head', function () {
-				//myredirect('.');
-			//});
-
+		if (sess_remove('logout_done')) {
+			$smarty->assign('logout_done', true);
 			$content = (SHARED_TPLS . 'login_success.tpl');
-		} elseif (($_SERVER ['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+		} elseif ($method !== 'POST') {
 			$content = (SHARED_TPLS . 'login.tpl');
 		} else {
 			// CSRF token verification
@@ -129,11 +157,11 @@ function login_main() {
 				$content = (SHARED_TPLS . 'login.tpl');
 			} elseif (login_validate()) {
 				// Validate after a POST and reset CSRF token after successful verification
-				unset($_SESSION ['csrf_token']);
+				unset($_SESSION ['csrf_token'], $_SESSION ['logout_token']);
 				$_SESSION ['csrf_token'] = bin2hex(random_bytes(32));
-				$smarty->assign('csrf_token', $_SESSION ['csrf_token']);
-				utils_redirect('login.php');
-				exit();
+				// The admin entry point checks the new session on the next request.
+				utils_redirect('admin.php');
+				exit;
 			} else {
 				// Assign sanitized inputs here
 				$content = (SHARED_TPLS . 'login.tpl');
@@ -148,14 +176,6 @@ function login_main() {
 
 	$smarty->assign('subject', $lang ['login'] ['head']);
 	$smarty->assign('content', $content);
-}
-
-function myredirect($target) {
-	login_redirect($target);
-}
-
-function login_redirect($url, $secs = 0) {
-	echo '<meta http-equiv="refresh" content="' . $secs . ';url=' . $url . '">';
 }
 
 function login_title($title, $sep) {
@@ -177,6 +197,14 @@ function login_display() {
 	unset($smarty);
 
 	do_action('shutdown');
+}
+
+// The core query filter expects scalar values. Login has no array parameters.
+foreach ($_GET as $value) {
+	if (!is_string($value)) {
+		http_response_code(400);
+		exit;
+	}
 }
 
 system_init();

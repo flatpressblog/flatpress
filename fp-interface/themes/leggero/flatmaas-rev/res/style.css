@@ -11,17 +11,42 @@ Author: Luciano Porro (drudo)
 Version: 0.0.1
 */
 
-/* imports common style ruleset */
-@import url('common.css');
-
-/* defines rules specific to the front page */
-
-
+/* Frontend rules loaded after common.css. */
 #comments li.comment-admin {
-	background: #eeeedd url('../imgs/fp-logo-crop.png') no-repeat bottom right;  
+	color: #333333;
+	background: #eeeedd url('../imgs/fp-logo-crop.png') no-repeat bottom right;
 	padding: 1em
 }
 
 #comments li.comment-admin strong.comment-name {
 	font-size: 140%
+}
+
+/* Keep adjacent BBCode videos in separate rows, including floated players. */
+.responsive_bbcode_video:after {
+	content: "";
+	display: block;
+	clear: both;
+}
+
+.responsive_bbcode_video > iframe,
+.responsive_bbcode_video > video,
+.responsive_bbcode_video > .video-responsive_bbcode_video {
+	box-sizing: border-box;
+	max-width: 100%;
+}
+
+/* The two columns and the outer padding need 772px. */
+@media (max-width: 771px) {
+	body.flatmaas-video > #body-container {
+		width: auto;
+		word-wrap: break-word;
+	}
+
+	.flatmaas-video #outer-container > #main,
+	.flatmaas-video #outer-container > #column {
+		float: none;
+		width: auto;
+		height: auto;
+	}
 }
