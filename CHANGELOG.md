@@ -3,7 +3,7 @@
 - Added "Location Migration Mode" ([#897](https://github.com/flatpressblog/flatpress/pull/897))
 - The PHP code is now fully compliant with PHPStan Level 5 ([#893](https://github.com/flatpressblog/flatpress/pull/893), [#894](https://github.com/flatpressblog/flatpress/pull/894))
 - Template engine Smarty:
-  - Updated to version 5.9.1 with PHP 8.6 support ([#978](https://github.com/flatpressblog/flatpress/pull/978))
+  - Updated to version 5.9.1 with PHP 8.6 support ([#982](https://github.com/flatpressblog/flatpress/pull/982))
 - New core helpers: ``date_iso8601($timestamp, $offset = null)`` and ``date_id_to_iso8601($id, $offset = null)``. ([#856](https://github.com/flatpressblog/flatpress/pull/856))
 - RSS and Atom feeds and the Categories widget use the Smarty block cache instead of having to go through the Smarty compiler every time. ([#864](https://github.com/flatpressblog/flatpress/pull/864))
 - If APCu is available, the Smarty cache fragments are stored in the APCu cache instead of on disk. ([#865](https://github.com/flatpressblog/flatpress/pull/865))
@@ -18,6 +18,8 @@
 - A security vulnerability that listed and disclosed unpublished drafts has been fixed. ([#936](https://github.com/flatpressblog/flatpress/pull/936))
 - Setup:
     - Login, Account, and XSS Checks added ([#966](https://github.com/flatpressblog/flatpress/pull/966))
+- Admin-Area:
+    - Prevent logout CSRF ([#982](https://github.com/flatpressblog/flatpress/pull/982))
 
 ### Bugfixes
 - Public URL detection now separates backend and browser-visible scheme/port on TLS-terminating proxies and avoids leaking an internal port such as `:80` into HTTPS URLs. ([#948](https://github.com/flatpressblog/flatpress/pull/948))
