@@ -17,7 +17,7 @@ $theme ['version'] = 0.705;
 $theme ['style_def'] = 'style.css';
 $theme ['style_admin'] = 'admin.css';
 
-$theme ['default_style'] = 'leggero-v2';
+$theme ['default_style'] = 'stringendo';
 
 // Other theme settings
 
@@ -44,7 +44,7 @@ if (defined('MOD_ADMIN_PANEL')) {
 			return;
 		}
 
-		$href = utils_asset_ver(theme_geturl() . 'res/admin-preview.css', SYSTEM_VER);
+		$href = utils_asset_ver(theme_geturl() . 'stringendo/res/admin-preview.css', SYSTEM_VER);
 		echo '<link media="screen" href="' . htmlspecialchars($href, ENT_QUOTES, 'UTF-8') . '" type="text/css" rel="stylesheet">' . "\n";
 	}, 10, 0);
 }
