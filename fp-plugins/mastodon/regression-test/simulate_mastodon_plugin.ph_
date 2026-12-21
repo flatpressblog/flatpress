@@ -1785,7 +1785,7 @@ function simulate_run_deleted_imported_remote_comment_tombstone_case($editRemote
 			'code' => 200,
 			'body' => json_encode(array('id' => 'acct1', 'username' => 'flatpress'))
 		),
-		'GET ' . $instanceUrl . '/api/v1/accounts/acct1/statuses?limit=40&exclude_reblogs=true&exclude_replies=true&since_id=9900' => array(
+		'GET ' . $instanceUrl . '/api/v1/accounts/acct1/statuses?limit=40&exclude_reblogs=true&exclude_replies=true' => array(
 			'ok' => true,
 			'code' => 200,
 			'body' => json_encode(array())
@@ -2080,7 +2080,7 @@ function simulate_run_exported_comment_descendant_deletion_case($force, $staleCh
 			'code' => 200,
 			'body' => json_encode(array('id' => 'acct1', 'username' => 'flatpress'))
 		),
-		'GET ' . $instanceUrl . '/api/v1/accounts/acct1/statuses?limit=40&exclude_reblogs=true&exclude_replies=true&since_id=960' => array(
+		'GET ' . $instanceUrl . '/api/v1/accounts/acct1/statuses?limit=40&exclude_reblogs=true&exclude_replies=true' => array(
 			'ok' => true,
 			'code' => 200,
 			'body' => json_encode(array())
@@ -2323,7 +2323,7 @@ function simulate_run_exported_comment_descendant_content_before_deletion_case($
 			'code' => 200,
 			'body' => json_encode(array('id' => 'acct1', 'username' => 'flatpress'))
 		),
-		'GET ' . $instanceUrl . '/api/v1/accounts/acct1/statuses?limit=40&exclude_reblogs=true&exclude_replies=true&since_id=9810' => array(
+		'GET ' . $instanceUrl . '/api/v1/accounts/acct1/statuses?limit=40&exclude_reblogs=true&exclude_replies=true' => array(
 			'ok' => true,
 			'code' => 200,
 			'body' => json_encode(array())
@@ -2585,7 +2585,7 @@ function simulate_run_exported_comment_descendant_with_child_content_before_dele
 			'code' => 200,
 			'body' => json_encode(array('id' => 'acct1', 'username' => 'flatpress'))
 		),
-		'GET ' . $instanceUrl . '/api/v1/accounts/acct1/statuses?limit=40&exclude_reblogs=true&exclude_replies=true&since_id=9820' => array(
+		'GET ' . $instanceUrl . '/api/v1/accounts/acct1/statuses?limit=40&exclude_reblogs=true&exclude_replies=true' => array(
 			'ok' => true,
 			'code' => 200,
 			'body' => json_encode(array())
@@ -6191,7 +6191,7 @@ $excludeDirectNightlyOptions ['instance_info_json'] = is_string($excludeDirectNi
 plugin_mastodon_runtime_cache_clear();
 $GLOBALS ['plugin_mastodon_test_http_requests'] = array();
 $GLOBALS ['plugin_mastodon_test_http_responses'] = array(
-	'GET https://exclude-direct-nightly.example/api/v1/accounts/acct-nightly/statuses?limit=40&exclude_reblogs=true&exclude_replies=true&exclude_direct=true&since_id=since-nightly' => array(
+	'GET https://exclude-direct-nightly.example/api/v1/accounts/acct-nightly/statuses?limit=40&exclude_reblogs=true&exclude_replies=true&exclude_direct=true&min_id=since-nightly' => array(
 		'ok' => true,
 		'code' => 200,
 		'body' => json_encode(array(
@@ -6199,7 +6199,7 @@ $GLOBALS ['plugin_mastodon_test_http_responses'] = array(
 		))
 	)
 );
-$excludeDirectNightlyStatuses = plugin_mastodon_fetch_account_statuses($excludeDirectNightlyOptions, 'acct-nightly', 'since-nightly');
+$excludeDirectNightlyStatuses = plugin_mastodon_fetch_account_statuses($excludeDirectNightlyOptions, 'acct-nightly', 'since-nightly') ['items'];
 $excludeDirectNightlyRequests = simulate_recorded_http_requests();
 $excludeDirectNightlyUrl = isset($excludeDirectNightlyRequests [0] ['url']) ? (string) $excludeDirectNightlyRequests [0] ['url'] : '';
 $allOk = test_result(
@@ -6223,7 +6223,7 @@ $excludeDirectApiOptions ['instance_info_json'] = is_string($excludeDirectApiJso
 plugin_mastodon_runtime_cache_clear();
 $GLOBALS ['plugin_mastodon_test_http_requests'] = array();
 $GLOBALS ['plugin_mastodon_test_http_responses'] = array(
-	'GET https://exclude-direct-api.example/api/v1/accounts/acct-api/statuses?limit=40&exclude_reblogs=true&exclude_replies=true&exclude_direct=true&since_id=since-api' => array(
+	'GET https://exclude-direct-api.example/api/v1/accounts/acct-api/statuses?limit=40&exclude_reblogs=true&exclude_replies=true&exclude_direct=true&min_id=since-api' => array(
 		'ok' => true,
 		'code' => 200,
 		'body' => json_encode(array(
@@ -6231,14 +6231,14 @@ $GLOBALS ['plugin_mastodon_test_http_responses'] = array(
 		))
 	)
 );
-$excludeDirectApiStatuses = plugin_mastodon_fetch_account_statuses($excludeDirectApiOptions, 'acct-api', 'since-api');
+$excludeDirectApiStatuses = plugin_mastodon_fetch_account_statuses($excludeDirectApiOptions, 'acct-api', 'since-api') ['items'];
 $excludeDirectApiRequests = simulate_recorded_http_requests();
 $excludeDirectApiUrl = isset($excludeDirectApiRequests [0] ['url']) ? (string) $excludeDirectApiRequests [0] ['url'] : '';
 $allOk = test_result(
 	'Mastodon API version 10 account-status import sends exclude_direct even on forked version strings',
 	count($excludeDirectApiStatuses) === 1
 		&& strpos($excludeDirectApiUrl, 'exclude_direct=true') !== false
-		&& strpos($excludeDirectApiUrl, 'since_id=since-api') !== false,
+		&& strpos($excludeDirectApiUrl, 'min_id=since-api') !== false,
 	json_encode(array(
 		'statuses' => $excludeDirectApiStatuses,
 		'requests' => $excludeDirectApiRequests
@@ -6253,12 +6253,12 @@ $excludeDirectFallbackOptions ['instance_info_json'] = is_string($excludeDirectF
 plugin_mastodon_runtime_cache_clear();
 $GLOBALS ['plugin_mastodon_test_http_requests'] = array();
 $GLOBALS ['plugin_mastodon_test_http_responses'] = array(
-	'GET https://exclude-direct-fallback.example/api/v1/accounts/acct-fallback/statuses?limit=40&exclude_reblogs=true&exclude_replies=true&exclude_direct=true&since_id=since-fallback' => array(
+	'GET https://exclude-direct-fallback.example/api/v1/accounts/acct-fallback/statuses?limit=40&exclude_reblogs=true&exclude_replies=true&exclude_direct=true&min_id=since-fallback' => array(
 		'ok' => false,
 		'code' => 422,
 		'body' => json_encode(array('error' => 'Unknown parameter: exclude_direct'))
 	),
-	'GET https://exclude-direct-fallback.example/api/v1/accounts/acct-fallback/statuses?limit=40&exclude_reblogs=true&exclude_replies=true&since_id=since-fallback' => array(
+	'GET https://exclude-direct-fallback.example/api/v1/accounts/acct-fallback/statuses?limit=40&exclude_reblogs=true&exclude_replies=true&min_id=since-fallback' => array(
 		'ok' => true,
 		'code' => 200,
 		'body' => json_encode(array(
@@ -6266,7 +6266,7 @@ $GLOBALS ['plugin_mastodon_test_http_responses'] = array(
 		))
 	)
 );
-$excludeDirectFallbackStatuses = plugin_mastodon_fetch_account_statuses($excludeDirectFallbackOptions, 'acct-fallback', 'since-fallback');
+$excludeDirectFallbackStatuses = plugin_mastodon_fetch_account_statuses($excludeDirectFallbackOptions, 'acct-fallback', 'since-fallback') ['items'];
 $excludeDirectFallbackRequests = simulate_recorded_http_requests();
 $excludeDirectFallbackFirstUrl = isset($excludeDirectFallbackRequests [0] ['url']) ? (string) $excludeDirectFallbackRequests [0] ['url'] : '';
 $excludeDirectFallbackSecondUrl = isset($excludeDirectFallbackRequests [1] ['url']) ? (string) $excludeDirectFallbackRequests [1] ['url'] : '';
@@ -6294,7 +6294,7 @@ $excludeDirectLegacyOptions ['instance_info_json'] = is_string($excludeDirectLeg
 plugin_mastodon_runtime_cache_clear();
 $GLOBALS ['plugin_mastodon_test_http_requests'] = array();
 $GLOBALS ['plugin_mastodon_test_http_responses'] = array(
-	'GET https://exclude-direct-legacy.example/api/v1/accounts/acct-legacy/statuses?limit=40&exclude_reblogs=true&exclude_replies=true&since_id=since-legacy' => array(
+	'GET https://exclude-direct-legacy.example/api/v1/accounts/acct-legacy/statuses?limit=40&exclude_reblogs=true&exclude_replies=true&min_id=since-legacy' => array(
 		'ok' => true,
 		'code' => 200,
 		'body' => json_encode(array(
@@ -6302,7 +6302,7 @@ $GLOBALS ['plugin_mastodon_test_http_responses'] = array(
 		))
 	)
 );
-$excludeDirectLegacyStatuses = plugin_mastodon_fetch_account_statuses($excludeDirectLegacyOptions, 'acct-legacy', 'since-legacy');
+$excludeDirectLegacyStatuses = plugin_mastodon_fetch_account_statuses($excludeDirectLegacyOptions, 'acct-legacy', 'since-legacy') ['items'];
 $excludeDirectLegacyRequests = simulate_recorded_http_requests();
 $excludeDirectLegacyUrl = isset($excludeDirectLegacyRequests [0] ['url']) ? (string) $excludeDirectLegacyRequests [0] ['url'] : '';
 $allOk = test_result(
@@ -7503,7 +7503,7 @@ $GLOBALS ['plugin_mastodon_test_http_responses'] = array(
 		'code' => 200,
 		'body' => json_encode(array('id' => 'acct1', 'username' => 'flatpress'))
 	),
-	'GET ' . $instanceUrl . '/api/v1/accounts/acct1/statuses?limit=40&exclude_reblogs=true&exclude_replies=true&since_id=999' => array(
+	'GET ' . $instanceUrl . '/api/v1/accounts/acct1/statuses?limit=40&exclude_reblogs=true&exclude_replies=true&min_id=999' => array(
 		'ok' => true,
 		'code' => 200,
 		'body' => json_encode(array())
@@ -7672,7 +7672,7 @@ $GLOBALS ['plugin_mastodon_test_http_responses'] = array(
 		'code' => 200,
 		'body' => json_encode(array('id' => 'acct1', 'username' => 'flatpress'))
 	),
-	'GET ' . $instanceUrl . '/api/v1/accounts/acct1/statuses?limit=40&exclude_reblogs=true&exclude_replies=true&since_id=999' => array(
+	'GET ' . $instanceUrl . '/api/v1/accounts/acct1/statuses?limit=40&exclude_reblogs=true&exclude_replies=true&min_id=999' => array(
 		'ok' => true,
 		'code' => 200,
 		'body' => json_encode(array())
@@ -7729,7 +7729,7 @@ $GLOBALS ['plugin_mastodon_test_http_responses'] = array(
 		'code' => 200,
 		'body' => json_encode(array('id' => 'acct1', 'username' => 'flatpress'))
 	),
-	'GET ' . $instanceUrl . '/api/v1/accounts/acct1/statuses?limit=40&exclude_reblogs=true&exclude_replies=true&since_id=999' => array(
+	'GET ' . $instanceUrl . '/api/v1/accounts/acct1/statuses?limit=40&exclude_reblogs=true&exclude_replies=true&min_id=999' => array(
 		'ok' => true,
 		'code' => 200,
 		'body' => json_encode(array())
@@ -8120,7 +8120,7 @@ $GLOBALS ['plugin_mastodon_test_http_responses'] = array(
 		'code' => 200,
 		'body' => json_encode(array('id' => 'acct1', 'username' => 'flatpress'))
 	),
-	'GET ' . $instanceUrl . '/api/v1/accounts/acct1/statuses?limit=40&exclude_reblogs=true&exclude_replies=true&since_id=rotate-last' => array(
+	'GET ' . $instanceUrl . '/api/v1/accounts/acct1/statuses?limit=40&exclude_reblogs=true&exclude_replies=true&min_id=rotate-last' => array(
 		array('ok' => true, 'code' => 200, 'body' => json_encode(array())),
 		array('ok' => true, 'code' => 200, 'body' => json_encode(array()))
 	),
@@ -8174,7 +8174,7 @@ $GLOBALS ['plugin_mastodon_test_http_responses'] = array(
 		'code' => 200,
 		'body' => json_encode(array('id' => 'acct1', 'username' => 'flatpress'))
 	),
-	'GET ' . $instanceUrl . '/api/v1/accounts/acct1/statuses?limit=40&exclude_reblogs=true&exclude_replies=true&since_id=rotate-last' => array(
+	'GET ' . $instanceUrl . '/api/v1/accounts/acct1/statuses?limit=40&exclude_reblogs=true&exclude_replies=true&min_id=rotate-last' => array(
 		'ok' => true,
 		'code' => 200,
 		'body' => json_encode(array())
@@ -8215,7 +8215,7 @@ $GLOBALS ['plugin_mastodon_test_http_responses'] = array(
 		'code' => 200,
 		'body' => json_encode(array('id' => 'acct1', 'username' => 'flatpress'))
 	),
-	'GET ' . $instanceUrl . '/api/v1/accounts/acct1/statuses?limit=40&exclude_reblogs=true&exclude_replies=true&since_id=reply-sync-disabled-last' => array(
+	'GET ' . $instanceUrl . '/api/v1/accounts/acct1/statuses?limit=40&exclude_reblogs=true&exclude_replies=true&min_id=reply-sync-disabled-last' => array(
 		'ok' => true,
 		'code' => 200,
 		'body' => json_encode(array(
@@ -8314,7 +8314,7 @@ $GLOBALS ['plugin_mastodon_test_http_responses'] = array(
 		'code' => 200,
 		'body' => json_encode(array('id' => 'acct1', 'username' => 'flatpress'))
 	),
-	'GET ' . $instanceUrl . '/api/v1/accounts/acct1/statuses?limit=40&exclude_reblogs=true&exclude_replies=true&since_id=rotate-last-auto' => array(
+	'GET ' . $instanceUrl . '/api/v1/accounts/acct1/statuses?limit=40&exclude_reblogs=true&exclude_replies=true&min_id=rotate-last-auto' => array(
 		'ok' => true,
 		'code' => 200,
 		'body' => json_encode(array())
@@ -8386,12 +8386,12 @@ $GLOBALS ['plugin_mastodon_test_http_responses'] = array(
 		'code' => 200,
 		'body' => json_encode(array('id' => 'acct1', 'username' => 'flatpress'))
 	),
-	'GET ' . $instanceUrl . '/api/v1/accounts/acct1/statuses?limit=40&exclude_reblogs=true&exclude_replies=true&since_id=notification-last-status' => array(
+	'GET ' . $instanceUrl . '/api/v1/accounts/acct1/statuses?limit=40&exclude_reblogs=true&exclude_replies=true&min_id=notification-last-status' => array(
 		'ok' => true,
 		'code' => 200,
 		'body' => json_encode(array())
 	),
-	'GET ' . $instanceUrl . '/api/v1/notifications?limit=30&types%5B%5D=mention&since_id=notification-100' => array(
+	'GET ' . $instanceUrl . '/api/v1/notifications?limit=30&types%5B%5D=mention&min_id=notification-100' => array(
 		'ok' => true,
 		'code' => 200,
 		'body' => json_encode(array(
@@ -8482,12 +8482,12 @@ $GLOBALS ['plugin_mastodon_test_http_responses'] = array(
 		'code' => 200,
 		'body' => json_encode(array('id' => 'acct1', 'username' => 'flatpress'))
 	),
-	'GET ' . $instanceUrl . '/api/v1/accounts/acct1/statuses?limit=40&exclude_reblogs=true&exclude_replies=true&since_id=notification-reply-last-status' => array(
+	'GET ' . $instanceUrl . '/api/v1/accounts/acct1/statuses?limit=40&exclude_reblogs=true&exclude_replies=true&min_id=notification-reply-last-status' => array(
 		'ok' => true,
 		'code' => 200,
 		'body' => json_encode(array())
 	),
-	'GET ' . $instanceUrl . '/api/v1/notifications?limit=30&types%5B%5D=mention&since_id=notification-200' => array(
+	'GET ' . $instanceUrl . '/api/v1/notifications?limit=30&types%5B%5D=mention&min_id=notification-200' => array(
 		'ok' => true,
 		'code' => 200,
 		'body' => json_encode(array(
@@ -8543,12 +8543,12 @@ $GLOBALS ['plugin_mastodon_test_http_responses'] = array(
 		'code' => 200,
 		'body' => json_encode(array('id' => 'acct1', 'username' => 'flatpress'))
 	),
-	'GET ' . $instanceUrl . '/api/v1/accounts/acct1/statuses?limit=40&exclude_reblogs=true&exclude_replies=true&since_id=notification-context-last-status' => array(
+	'GET ' . $instanceUrl . '/api/v1/accounts/acct1/statuses?limit=40&exclude_reblogs=true&exclude_replies=true&min_id=notification-context-last-status' => array(
 		'ok' => true,
 		'code' => 200,
 		'body' => json_encode(array())
 	),
-	'GET ' . $instanceUrl . '/api/v1/notifications?limit=30&types%5B%5D=mention&since_id=notification-300' => array(
+	'GET ' . $instanceUrl . '/api/v1/notifications?limit=30&types%5B%5D=mention&min_id=notification-300' => array(
 		'ok' => true,
 		'code' => 200,
 		'body' => json_encode(array(
@@ -8654,7 +8654,7 @@ $GLOBALS ['plugin_mastodon_test_http_responses'] = array(
 		'code' => 200,
 		'body' => json_encode(array('id' => 'acct1', 'username' => 'flatpress'))
 	),
-	'GET ' . $instanceUrl . '/api/v1/accounts/acct1/statuses?limit=40&exclude_reblogs=true&exclude_replies=true&since_id=notification-missing-scope-status' => array(
+	'GET ' . $instanceUrl . '/api/v1/accounts/acct1/statuses?limit=40&exclude_reblogs=true&exclude_replies=true&min_id=notification-missing-scope-status' => array(
 		'ok' => true,
 		'code' => 200,
 		'body' => json_encode(array())
@@ -14834,6 +14834,174 @@ $allOk = test_result('Origin credentials stay stripped when a public redirect ch
 	simulate_import_reference($returned, 'img') !== '' && count($requestLog) === 3
 	&& $requestLog [0] ['headers'] === array('Authorization: Bearer test-token')
 	&& $requestLog [1] ['headers'] === array() && $requestLog [2] ['headers'] === array()) && $allOk;
+
+// Mastodon returns the next min_id slice in descending order. Use the real
+// importers, with private rows around a public entry and a mapped reply.
+plugin_mastodon_runtime_cache_clear();
+plugin_mastodon_rate_limit_guard_start('import_paging');
+$pgOptions = plugin_mastodon_default_options();
+$pgBase = 'https://paging.example';
+$pgOptions ['instance_url'] = $pgBase;
+$pgOptions ['instance_info_url'] = $pgBase;
+$pgOptions ['instance_info_json'] = '{"version":"5.0.4","api_versions":{"mastodon":12}}';
+$pgOptions ['access_token'] = 'fixture';
+$pgOptions ['oauth_registered_scopes'] = plugin_mastodon_oauth_profile_scopes();
+$pgOptions ['old_thread_reply_check'] = '1';
+$pgOptions ['old_thread_context_limit'] = '1';
+$pgOptions ['sync_start_date'] = '';
+$pgOptions ['disable_comment_reply_sync'] = '1';
+$pgState = plugin_mastodon_default_state();
+$pgState ['last_remote_status_id'] = '100';
+$pgState ['last_remote_notification_id'] = '200';
+$pgAccount = 'GET ' . $pgBase . '/api/v1/accounts/8/statuses?limit=40&exclude_reblogs=true&exclude_replies=true';
+$pgStatuses = $pgAccount . '&exclude_direct=true';
+$pgMentions = 'GET ' . $pgBase . '/api/v1/notifications?limit=30&types%5B%5D=mention';
+$pgResponse = function ($data) {
+	return array('ok' => true, 'code' => 200, 'body' => json_encode($data));
+};
+$pgRows = function ($first, $last, $mentions = false) {
+	$rows = array();
+	for ($id = $last; $id >= $first; $id--) {
+		$rows [] = $mentions
+			? array('id' => (string) $id, 'type' => 'mention', 'status' => array('id' => (string) $id, 'in_reply_to_id' => null))
+			: array('id' => (string) $id, 'visibility' => 'private');
+	}
+	return $rows;
+};
+$pgPublic = array(
+	'id' => '101', 'visibility' => 'public', 'created_at' => '2037-01-11T12:00:00Z',
+	'content' => '<p>Oldest public item in a backlog</p>', 'url' => $pgBase . '/@fixture/101',
+	'account' => array('id' => '8', 'acct' => 'fixture', 'display_name' => 'Fixture')
+);
+$pgFirst = $pgRows(101, 140);
+$pgFirst [39] = $pgPublic;
+$pgUnavailable = array('ok' => false, 'code' => 503, 'body' => '{"error":"retry"}');
+$pgMocks = &$GLOBALS ['plugin_mastodon_test_http_responses'];
+$pgMocks = array(
+	'GET ' . $pgBase . '/api/v1/accounts/verify_credentials' => $pgResponse(array('id' => '8')),
+	$pgStatuses . '&min_id=100' => $pgResponse($pgFirst),
+	$pgStatuses . '&min_id=140' => $pgUnavailable,
+	$pgStatuses . '&min_id=141' => $pgResponse(array())
+);
+$requestLog = array();
+$pgOk = plugin_mastodon_sync_remote_to_local($pgOptions, $pgState);
+$allOk = test_result('HTTP 503 on status page two rejects the partial batch without moving the cursor',
+	!$pgOk && $pgState ['last_error'] === 'account_statuses_http_503' && $pgState ['last_remote_status_id'] === '100'
+	&& empty($pgState ['entries_remote'])) && $allOk;
+
+$pgMocks [$pgStatuses . '&min_id=140'] = $pgResponse($pgRows(141, 141));
+$pgState ['last_error'] = '';
+$requestLog = array();
+$pgOk = plugin_mastodon_sync_remote_to_local($pgOptions, $pgState);
+$allOk = test_result('Retry imports the oldest public status among 41 rows and commits the newest ID',
+	$pgOk && isset($pgState ['entries_remote'] ['101']) && $pgState ['last_remote_status_id'] === '141'
+	&& $pgState ['content_stats'] ['imported_entries'] === 1 && count($requestLog) === 2) && $allOk;
+$pgOk = plugin_mastodon_sync_remote_to_local($pgOptions, $pgState);
+$allOk = test_result('A valid empty status list succeeds without duplicating entries or changing the cursor',
+	$pgOk && $pgState ['last_remote_status_id'] === '141' && $pgState ['content_stats'] ['imported_entries'] === 1) && $allOk;
+
+$pgInvalid = true;
+foreach (array('', '{', 'null', '{}', '{"error":"failed"}', '[{}]', '[{"id":null}]', '[{"id":"141"}]', '[{"id":"142"},{"id":"142"}]') as $pgBody) {
+	$pgMocks [$pgStatuses . '&min_id=141'] = array('ok' => true, 'code' => 200, 'body' => $pgBody);
+	$pgOk = plugin_mastodon_sync_remote_to_local($pgOptions, $pgState);
+	$pgInvalid = $pgInvalid && !$pgOk && $pgState ['last_error'] === 'account_statuses_invalid_page' && $pgState ['last_remote_status_id'] === '141';
+}
+$allOk = test_result('Invalid JSON objects rows and nonadvancing status IDs fail without cursor movement', $pgInvalid) && $allOk;
+$pgMocks [$pgStatuses . '&min_id=141'] = $pgUnavailable;
+$pgOk = plugin_mastodon_sync_remote_to_local($pgOptions, $pgState);
+$allOk = test_result('An initial HTTP 503 fails the remote pass and retains the previous status cursor',
+	!$pgOk && $pgState ['last_error'] === 'account_statuses_http_503' && $pgState ['last_remote_status_id'] === '141') && $allOk;
+
+$pgOptions ['disable_comment_reply_sync'] = '0';
+$pgMocks [$pgStatuses . '&min_id=141'] = $pgResponse(array());
+$pgHints = $pgRows(201, 230, true);
+$pgHints [29] ['status'] = array_merge($pgPublic, array('id' => '501', 'in_reply_to_id' => '101',
+	'content' => '<p>Oldest notification reply</p>', 'url' => $pgBase . '/@reply/501',
+	'account' => array('id' => '9', 'acct' => 'reply', 'display_name' => 'Reply')));
+$pgMocks [$pgMentions . '&min_id=200'] = $pgResponse($pgHints);
+$pgMocks [$pgMentions . '&min_id=230'] = array('ok' => true, 'code' => 200, 'body' => '{');
+$pgOk = plugin_mastodon_sync_remote_to_local($pgOptions, $pgState);
+$allOk = test_result('Malformed second mention page preserves the notification cursor and discards partial hints',
+	!$pgOk && $pgState ['last_error'] === 'notifications_invalid_page' && $pgState ['last_remote_notification_id'] === '200'
+	&& !isset($pgState ['comments_remote'] ['501'])) && $allOk;
+$pgMocks [$pgMentions . '&min_id=230'] = $pgResponse($pgRows(231, 231, true));
+$pgState ['last_error'] = '';
+$pgOk = plugin_mastodon_sync_remote_to_local($pgOptions, $pgState);
+$allOk = test_result('Retry imports the oldest mapped reply among 31 mentions and commits the final ID',
+	$pgOk && $pgState ['last_remote_notification_id'] === '231' && isset($pgState ['comments_remote'] ['501'])) && $allOk;
+
+$pgDeferred = $pgRows(232, 234, true);
+$pgDeferred [1] ['status'] = array('id' => '502', 'in_reply_to_id' => '4040', 'visibility' => 'public');
+$pgMocks [$pgMentions . '&min_id=231'] = $pgResponse($pgDeferred);
+$pgSummary = plugin_mastodon_process_remote_reply_notifications($pgOptions, $pgState, 0);
+$allOk = test_result('A later cheap mention cannot skip an unresolved reply when context budget is exhausted',
+	$pgSummary ['used_contexts'] === 0 && $pgState ['last_remote_notification_id'] === '232') && $allOk;
+$pgMocks [$pgMentions . '&min_id=232'] = $pgResponse(array_slice($pgDeferred, 0, 2));
+$pgMocks ['GET ' . $pgBase . '/api/v1/statuses/502/context'] = $pgUnavailable;
+$pgSummary = plugin_mastodon_process_remote_reply_notifications($pgOptions, $pgState, 1);
+$allOk = test_result('A failed hint context retains the cursor before the unresolved reply',
+	$pgSummary ['error'] === 'context_http_503' && $pgState ['last_remote_notification_id'] === '232') && $allOk;
+$pgMocks ['GET ' . $pgBase . '/api/v1/statuses/502/context'] = $pgResponse(array('ancestors' => array(), 'descendants' => array()));
+$pgSummary = plugin_mastodon_process_remote_reply_notifications($pgOptions, $pgState, 1);
+$allOk = test_result('The next context budget resumes deferred mentions in order',
+	$pgSummary ['used_contexts'] === 1 && $pgSummary ['error'] === '' && $pgState ['last_remote_notification_id'] === '234') && $allOk;
+
+$pgOptions ['disable_comment_reply_sync'] = '1';
+$pgResume = plugin_mastodon_default_state();
+$pgResume ['last_remote_status_id'] = '900';
+for ($pgId = 900; $pgId < 1100; $pgId += 40) {
+	$pgMocks [$pgStatuses . '&min_id=' . $pgId] = $pgResponse($pgRows($pgId + 1, $pgId + 40));
+}
+$pgMocks [$pgStatuses . '&min_id=1100'] = $pgResponse($pgRows(1101, 1101));
+$requestLog = array();
+$pgOk = plugin_mastodon_sync_remote_to_local($pgOptions, $pgResume);
+$pgBounded = $pgOk && count($requestLog) === 5 && $pgResume ['last_remote_status_id'] === '1100';
+$pgOk = plugin_mastodon_sync_remote_to_local($pgOptions, $pgResume);
+$allOk = test_result('Five status pages stop at 200 rows and resume across a decimal ID width change',
+	$pgBounded && $pgOk && $pgResume ['last_remote_status_id'] === '1101' && count($requestLog) === 6) && $allOk;
+
+$pgMocks [$pgStatuses] = $pgResponse($pgRows(102, 141));
+$pgMocks [$pgStatuses . '&max_id=102'] = $pgResponse($pgRows(101, 101));
+$pgBatch = plugin_mastodon_fetch_account_statuses($pgOptions, '8', '');
+$allOk = test_result('Initial history uses exclusive max_id and returns both pages oldest first',
+	$pgBatch ['ok'] && array_column($pgBatch ['items'], 'id') === array_map('strval', range(101, 141))) && $allOk;
+
+$pgMatrix = array('4.0.0' => null, '4.1.0' => null, '4.2.0' => null, '4.3.0' => 2, '4.4.0' => 6, '4.5.0' => 7, '4.6.0' => 10,
+	'5.0.0' => 12, '5.0.1' => 12, '5.0.2' => 12, '5.0.3' => 12, '5.0.4' => 12);
+$pgMatrixOk = true;
+foreach ($pgMatrix as $pgVersion => $pgApi) {
+	plugin_mastodon_runtime_cache_clear();
+	$pgDoc = array('version' => $pgVersion);
+	if ($pgApi !== null) {
+		$pgDoc ['api_versions'] = array('mastodon' => $pgApi);
+	}
+	$pgOptions ['instance_info_json'] = (string) json_encode($pgDoc);
+	$pgKey = $pgApi >= 10 ? $pgStatuses : $pgAccount;
+	$pgMocks = array(
+		$pgKey . '&min_id=100' => $pgResponse($pgFirst),
+		$pgKey . '&min_id=140' => $pgResponse($pgRows(141, 141)),
+		$pgMentions . '&min_id=200' => $pgResponse($pgHints),
+		$pgMentions . '&min_id=230' => $pgResponse($pgRows(231, 231, true))
+	);
+	$pgBatch = plugin_mastodon_fetch_account_statuses($pgOptions, '8', '100');
+	$pgNotes = plugin_mastodon_fetch_reply_notifications($pgOptions, '200');
+	$pgMatrixOk = $pgMatrixOk && $pgBatch ['ok'] && $pgNotes ['ok']
+		&& array_column($pgBatch ['items'], 'id') === array_map('strval', range(101, 141))
+		&& array_column($pgNotes ['items'], 'id') === array_map('strval', range(201, 231));
+}
+$allOk = test_result('Mastodon 4.0.0 through 5.0.4 page both feeds with version-aware direct filtering', $pgMatrixOk) && $allOk;
+$pgMocks [$pgStatuses . '&min_id=140'] = array('ok' => false, 'code' => 422, 'body' => '{}');
+$pgMocks [$pgAccount . '&min_id=140'] = $pgResponse($pgRows(141, 141));
+$pgBatch = plugin_mastodon_fetch_account_statuses($pgOptions, '8', '100');
+$allOk = test_result('A rejected exclude_direct filter retries exactly the failed forward page',
+	$pgBatch ['ok'] && count($pgBatch ['items']) === 41 && $pgBatch ['items'] [40] ['id'] === '141') && $allOk;
+$pgMocks [$pgStatuses . '&min_id=140'] = array('ok' => false, 'code' => 429, 'body' => '{}');
+$pgMocks ['GET ' . $pgBase . '/api/v1/accounts/verify_credentials'] = $pgResponse(array('id' => '8'));
+$pgResume ['last_remote_status_id'] = '100';
+$pgOk = plugin_mastodon_sync_remote_to_local($pgOptions, $pgResume);
+$allOk = test_result('A rate limit on page two keeps the old cursor and specific rate error',
+	!$pgOk && $pgResume ['last_remote_status_id'] === '100' && $pgResume ['last_error'] === 'rate_limit_remote_exhausted') && $allOk;
+plugin_mastodon_rate_limit_guard_stop();
 
 $exitCode = $allOk ? 0 : 2;
 simulate_print_final_summary($exitCode);

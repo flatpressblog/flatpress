@@ -1427,96 +1427,142 @@ function plugin_mastodon_instance_character_limit($options) {
 }
 
 /**
+ * Fetch a bounded batch of statuses or mentions, oldest first.
+ * Start with recent history (max_id). Once a cursor exists, min_id selects
+ * the next contiguous page even if more than one run is needed to catch up.
+ * Never expose part of a failed batch to the importer.
+ *
+ * @param array<string, string> $options
+ * @param string $path
+ * @param array<string, mixed> $params
+ * @param string $cursor
+ * @return array{ok: bool, items: array<int, array<string, mixed>>, error: string}
+ */
+function plugin_mastodon_fetch_import_pages($options, $path, $params, $cursor) {
+	$forward = $cursor !== '';
+	$items = array();
+	$seen = array();
+	$failure = array('ok' => false, 'items' => array(), 'error' => 'invalid_page');
+	$limit = (int) $params ['limit'];
+
+	for ($page = 0; $page < PLUGIN_MASTODON_MAX_STATUS_PAGES; $page++) {
+		if ($cursor !== '') {
+			$params [$forward ? 'min_id' : 'max_id'] = $cursor;
+		}
+		$response = plugin_mastodon_mastodon_api($options, 'GET', $path, $params, true);
+		if (!$response ['ok'] && isset($params ['exclude_direct']) && plugin_mastodon_account_statuses_exclude_direct_should_retry_without($response)) {
+			plugin_mastodon_log('Retrying Mastodon account-status import without exclude_direct after response ' . (int) $response ['code']);
+			unset($params ['exclude_direct']);
+			$response = plugin_mastodon_mastodon_api($options, 'GET', $path, $params, true);
+		}
+		if (!$response ['ok'] || (int) $response ['code'] !== 200) {
+			$failure ['error'] = 'http_' . (int) $response ['code'];
+			return $failure;
+		}
+
+		// Associative decoding alone cannot distinguish an empty object from [].
+		$body = ltrim($response ['body']);
+		$rows = json_decode($body, true);
+		if (json_last_error() !== JSON_ERROR_NONE || !is_array($rows) || $body [0] !== '[' || count($rows) > $limit) {
+			return $failure;
+		}
+		if (!$rows) {
+			break;
+		}
+		foreach ($rows as $row) {
+			if (!is_array($row) || !isset($row ['id']) || !is_string($row ['id']) || trim($row ['id']) === '') {
+				return $failure;
+			}
+			if (isset($params ['types']) && (!isset($row ['type']) || !is_string($row ['type']) || $row ['type'] === '')) {
+				return $failure;
+			}
+			$id = $row ['id'];
+			if (isset($seen [$id]) || $id === $cursor) {
+				return $failure;
+			}
+			// Compare decimal snowflakes without casting to platform-sized integers.
+			if ($cursor !== '' && preg_match('/^[0-9]+$/D', $cursor) && preg_match('/^[0-9]+$/D', $id)) {
+				$order = strnatcmp($id, $cursor);
+				if ($forward ? $order <= 0 : $order >= 0) {
+					return $failure;
+				}
+			}
+			$seen [$id] = true;
+		}
+
+		// Both Mastodon endpoints normally return newest first.
+		usort($rows, function ($left, $right) {
+			return strnatcmp($left ['id'], $right ['id']);
+		});
+		if ($forward) {
+			$cursor = $rows [count($rows) - 1] ['id'];
+			$items = array_merge($items, $rows);
+		} else {
+			$cursor = $rows [0] ['id'];
+			$items = array_merge($rows, $items);
+		}
+		if (count($rows) < $limit) {
+			break;
+		}
+	}
+
+	return array('ok' => true, 'items' => $items, 'error' => '');
+}
+
+/**
  * Fetch statuses for the authenticated Mastodon account.
  * @param array<string, string> $options
  * @param string $accountId
  * @param string $sinceId
- * @return array<int, array<string, mixed>>
+ * @return array{ok: bool, items: array<int, array<string, mixed>>, error: string}
  */
 function plugin_mastodon_fetch_account_statuses($options, $accountId, $sinceId) {
-	$statuses = array();
 	$params = array(
 		'limit' => 40,
 		'exclude_reblogs' => 'true',
 		'exclude_replies' => 'true'
 	);
-	$excludeDirectSupport = plugin_mastodon_instance_supports_account_statuses_exclude_direct($options);
-	$useExcludeDirect = ($excludeDirectSupport === true);
-	if ($useExcludeDirect) {
+	if (plugin_mastodon_instance_supports_account_statuses_exclude_direct($options) === true) {
 		$params ['exclude_direct'] = 'true';
 	}
-	if ($sinceId !== '') {
-		$params ['since_id'] = $sinceId;
-	}
-
-	$page = 0;
-	$maxId = '';
-	do {
-		$page++;
-		if ($maxId !== '') {
-			$params ['max_id'] = $maxId;
-		}
-		$response = plugin_mastodon_mastodon_json($options, 'GET', '/api/v1/accounts/' . rawurlencode($accountId) . '/statuses', $params, true);
-		if (!$response ['ok'] && $useExcludeDirect && plugin_mastodon_account_statuses_exclude_direct_should_retry_without($response)) {
-			plugin_mastodon_log('Retrying Mastodon account-status import without exclude_direct after response ' . (isset($response ['code']) ? (string) (int) $response ['code'] : '0'));
-			$useExcludeDirect = false;
-			unset($params ['exclude_direct']);
-			$response = plugin_mastodon_mastodon_json($options, 'GET', '/api/v1/accounts/' . rawurlencode($accountId) . '/statuses', $params, true);
-		}
-		if (!$response ['ok']) {
-			break;
-		}
-		$pageItems = isset($response ['json']) && is_array($response ['json']) ? $response ['json'] : array();
-		if (empty($pageItems)) {
-			break;
-		}
-		foreach ($pageItems as $item) {
-			if (is_array($item) && !empty($item ['id'])) {
-				$statuses [] = $item;
-			}
-		}
-		$lastItem = end($pageItems);
-		if (!is_array($lastItem) || empty($lastItem ['id']) || $sinceId !== '') {
-			break;
-		}
-		$maxId = (string) $lastItem ['id'];
-	} while ($page < PLUGIN_MASTODON_MAX_STATUS_PAGES);
-
-	return $statuses;
+	return plugin_mastodon_fetch_import_pages($options, '/api/v1/accounts/' . rawurlencode($accountId) . '/statuses', $params, $sinceId);
 }
 
 /**
  * Fetch the conversation context for a Mastodon status.
  * @param array<string, string> $options
  * @param string $statusId
+ * @param string $error Set for a retryable failure when processing a notification.
  * @return array<string, mixed>
  */
-function plugin_mastodon_fetch_status_context($options, $statusId) {
+function plugin_mastodon_fetch_status_context($options, $statusId, &$error = '') {
+	$error = '';
 	$response = plugin_mastodon_mastodon_json($options, 'GET', '/api/v1/statuses/' . rawurlencode($statusId) . '/context', array(), true);
-	return ($response ['ok'] && isset($response ['json'])) ? $response ['json'] : array();
+	if (!$response ['ok']) {
+		if (!plugin_mastodon_status_missing_response($response)) {
+			$error = 'context_http_' . (int) $response ['code'];
+		}
+		return array();
+	}
+	if (!isset($response ['json'] ['descendants']) || !is_array($response ['json'] ['descendants'])) {
+		$error = 'context_invalid_response';
+		return array();
+	}
+	return $response ['json'];
 }
 
 /**
  * Fetch recent mention notifications that may point to replies on older synchronized threads.
  * @param array<string, string> $options
  * @param string $sinceId
- * @return array<string, mixed>
+ * @return array{ok: bool, items: array<int, array<string, mixed>>, error: string}
  */
 function plugin_mastodon_fetch_reply_notifications($options, $sinceId) {
 	$params = array(
 		'limit' => PLUGIN_MASTODON_NOTIFICATION_PAGE_LIMIT,
 		'types' => array('mention')
 	);
-	$sinceId = trim((string) $sinceId);
-	if ($sinceId !== '') {
-		$params ['since_id'] = $sinceId;
-	}
-	$response = plugin_mastodon_mastodon_json($options, 'GET', '/api/v1/notifications', $params, true);
-	if (!$response ['ok']) {
-		return array('ok' => false, 'items' => array(), 'error' => isset($response ['error']) ? (string) $response ['error'] : '');
-	}
-	$items = isset($response ['json']) && is_array($response ['json']) ? $response ['json'] : array();
-	return array('ok' => true, 'items' => $items, 'error' => '');
+	return plugin_mastodon_fetch_import_pages($options, '/api/v1/notifications', $params, trim((string) $sinceId));
 }
 
 /**

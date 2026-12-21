@@ -9,17 +9,17 @@ The file intentionally combines two views:
 - a human-oriented organigram that explains responsibilities, call paths and maintenance rules;
 - a generated function catalog with current line references that is checked against the loader and its explicitly included internal modules.
 
-The plugin, comprising the loader and internal modules (excluding the separate media-safety catalog), currently contains **467** named function/method declarations, using **464** distinct callable names.
+The plugin, comprising the loader and internal modules (excluding the separate media-safety catalog), currently contains **468** named function/method declarations, using **465** distinct callable names.
 
-- **461** top-level plugin functions
+- **462** top-level plugin functions
 - **6** admin action methods implemented with the shared method names `setup()`, `main()` or `onsubmit()`
 
 ## Function count
 
-The 461 top-level functions plus six class-method declarations total 467; the three shared method names account for the difference from 464 distinct names. Anonymous callbacks are outside this named catalog.
+The 462 top-level functions plus six class-method declarations total 468; the three shared method names account for the difference from 465 distinct names. Anonymous callbacks are outside this named catalog.
 
 Including the 17 functions in [the media safety appendix](#media-safety-helper-catalog),
-the full loaded plugin has 484 named declarations. The main catalog counts above
+the full loaded plugin has 485 named declarations. The main catalog counts above
 exclude that separately checked appendix.
 
 The count above is derived from the current PHP source and verified by `developer-docs/check-consistency.php`.
@@ -188,8 +188,8 @@ The hidden `mastodon_maintenance` panel must have its language/panelstrings alia
 - `plugin_mastodon_on_commentcenter_comment_discarded()` — line 175 in `inc/local-events.php` — Remove or finalize a pending opt-in grant when CommentCenter permanently discards its pending comment.
 - `plugin_mastodon_admin_language_strings()` — line 64 in `inc/admin.php` — Return Mastodon admin-language strings with guaranteed maintenance fallbacks.
 - `plugin_mastodon_admin_apply_save_post()` — line 18 in `inc/admin.php` — Apply submitted admin settings while preserving hidden remote-import options.
-- `plugin_mastodon_sync_due()` — line 2147 in `inc/sync.php` — Determine whether the scheduled synchronization is currently due using stored UTC sync time and UTC `last_run` days.
-- `plugin_mastodon_maybe_sync()` — line 2272 in `inc/sync.php` — Run the scheduled synchronization when the current request is due.
+- `plugin_mastodon_sync_due()` — line 2150 in `inc/sync.php` — Determine whether the scheduled synchronization is currently due using stored UTC sync time and UTC `last_run` days.
+- `plugin_mastodon_maybe_sync()` — line 2275 in `inc/sync.php` — Run the scheduled synchronization when the current request is due.
 - `plugin_mastodon_admin_boolean_label()` — line 141 in `inc/admin.php` — Return a localized yes/no/unknown label for admin diagnostics.
 - `plugin_mastodon_admin_add_info_row()` — line 156 in `inc/admin.php` — Add one admin diagnostics row when the value is available.
 - `plugin_mastodon_instance_registration_summary()` — line 177 in `inc/admin.php` — Summarize the registration state advertised by the Mastodon instance.
@@ -640,14 +640,15 @@ This group performs network-facing work: request budgeting, persistent rate-limi
 - `plugin_mastodon_exchange_code_for_token()` — line 1371 in `inc/api.php` — Exchange an OAuth authorization code for an access token.
 - `plugin_mastodon_verify_credentials()` — line 1401 in `inc/api.php` — Verify the currently configured access token.
 - `plugin_mastodon_instance_character_limit()` — line 1421 in `inc/api.php` — Return the status character limit of the configured instance.
-- `plugin_mastodon_fetch_account_statuses()` — line 1436 in `inc/api.php` — Fetch statuses for the authenticated Mastodon account.
-- `plugin_mastodon_fetch_status_context()` — line 1494 in `inc/api.php` — Fetch the conversation context for a Mastodon status.
-- `plugin_mastodon_fetch_status()` — line 1528 in `inc/api.php` — Fetch a single Mastodon status.
-- `plugin_mastodon_delete_status()` — line 1539 in `inc/api.php` — Delete a Mastodon status.
-- `plugin_mastodon_delete_status_should_retry_without_delete_media()` — line 1567 in `inc/api.php` — Check whether a failed status deletion may be caused by Mastodon versions before 4.4.0 not understanding the optional delete_media query parameter.
-- `plugin_mastodon_status_missing_response()` — line 1587 in `inc/api.php` — Check whether an API response means that the referenced Mastodon status is missing.
-- `plugin_mastodon_create_status()` — line 1600 in `inc/api.php` — Create a Mastodon status.
-- `plugin_mastodon_update_status()` — line 1627 in `inc/api.php` — Update an existing Mastodon status.
+- `plugin_mastodon_fetch_import_pages()` — line 1441 in `inc/api.php` — Validate and order bounded status or mention batches with exclusive ID boundaries.
+- `plugin_mastodon_fetch_account_statuses()` — line 1519 in `inc/api.php` — Fetch statuses for the authenticated Mastodon account.
+- `plugin_mastodon_fetch_status_context()` — line 1538 in `inc/api.php` — Fetch the conversation context for a Mastodon status.
+- `plugin_mastodon_fetch_status()` — line 1574 in `inc/api.php` — Fetch a single Mastodon status.
+- `plugin_mastodon_delete_status()` — line 1585 in `inc/api.php` — Delete a Mastodon status.
+- `plugin_mastodon_delete_status_should_retry_without_delete_media()` — line 1613 in `inc/api.php` — Check whether a failed status deletion may be caused by Mastodon versions before 4.4.0 not understanding the optional delete_media query parameter.
+- `plugin_mastodon_status_missing_response()` — line 1633 in `inc/api.php` — Check whether an API response means that the referenced Mastodon status is missing.
+- `plugin_mastodon_create_status()` — line 1646 in `inc/api.php` — Create a Mastodon status.
+- `plugin_mastodon_update_status()` — line 1673 in `inc/api.php` — Update an existing Mastodon status.
 
 ## H. Import/export builders and synchronization orchestration
 
@@ -666,9 +667,9 @@ This group composes lower-level helpers into visible synchronization behavior. I
 - `plugin_mastodon_old_thread_context_rotation_limit()` — line 1697 in `inc/sync.php` — Return the maximum number of known synchronized threads checked for replies per content sync run.
 - `plugin_mastodon_collect_known_entry_context_targets()` — line 1714 in `inc/sync.php` — Collect known synchronized entry threads that should have their Mastodon reply context refreshed.
 - `plugin_mastodon_sync_remote_to_local()` — line 1790 in `inc/sync.php` — Synchronize remote Mastodon content into FlatPress.
-- `plugin_mastodon_sync_local_to_remote()` — line 1881 in `inc/sync.php` — Synchronize local FlatPress content to Mastodon.
+- `plugin_mastodon_sync_local_to_remote()` — line 1884 in `inc/sync.php` — Synchronize local FlatPress content to Mastodon.
 - `plugin_mastodon_run_deletion_sync()` — line 202 in `inc/deletion.php` — Run deletion synchronization when fixed entry deadlines or general follow-up work are due.
-- `plugin_mastodon_run_sync()` — line 2178 in `inc/sync.php` — Run a full synchronization cycle.
+- `plugin_mastodon_run_sync()` — line 2181 in `inc/sync.php` — Run a full synchronization cycle.
 
 - `plugin_mastodon_scheduled_job()` — line 2786 in `inc/state.php` — Choose due fixed entry deletion before daily content, subject to retry backoff.
 
@@ -751,7 +752,7 @@ The appendix is alphabetical and repeats every callable function/method with the
 - `plugin_mastodon_compare_local_entries_for_export()` — line 862 in `inc/sync.php` — Compare local FlatPress entries for Mastodon export order.
 - `plugin_mastodon_configured_status_language()` — line 333 in `inc/options.php` — Read the configured FlatPress locale and return the Mastodon language code.
 - `plugin_mastodon_content_sync_comment_entry_ids()` — line 923 in `inc/sync.php` — Return entry ids whose comment shards may be needed by the current content-sync workset.
-- `plugin_mastodon_create_status()` — line 1600 in `inc/api.php` — Create a Mastodon status.
+- `plugin_mastodon_create_status()` — line 1646 in `inc/api.php` — Create a Mastodon status.
 - `plugin_mastodon_current_user_is_authenticated()` — line 71 in `inc/local-events.php` — Check whether the current FlatPress request belongs to an authenticated user without treating a later admin moderation action as comment authorship.
 - `plugin_mastodon_date_matches_content_window()` — line 134 in `inc/sync.php` — Determine whether a date is inside the manual lower bound and, for scheduled runs, the automatic window.
 - `plugin_mastodon_date_matches_sync_start()` — line 99 in `inc/sync.php` — Determine whether a content date passes the configured sync start date.
@@ -761,8 +762,8 @@ The appendix is alphabetical and repeats every callable function/method with the
 - `plugin_mastodon_default_options()` — line 11 in `inc/options.php` — Return the default plugin option values.
 - `plugin_mastodon_default_state()` — line 41 in `inc/state.php` — Return the default runtime state structure.
 - `plugin_mastodon_delete_media_attachment()` — line 1470 in `inc/media.php` — Delete an uploaded Mastodon media attachment before it is attached to a final status.
-- `plugin_mastodon_delete_status()` — line 1539 in `inc/api.php` — Delete a Mastodon status.
-- `plugin_mastodon_delete_status_should_retry_without_delete_media()` — line 1567 in `inc/api.php` — Check whether a failed status deletion may be caused by Mastodon versions before 4.4.0 not understanding the optional delete_media query parameter.
+- `plugin_mastodon_delete_status()` — line 1585 in `inc/api.php` — Delete a Mastodon status.
+- `plugin_mastodon_delete_status_should_retry_without_delete_media()` — line 1613 in `inc/api.php` — Check whether a failed status deletion may be caused by Mastodon versions before 4.4.0 not understanding the optional delete_media query parameter.
 - `plugin_mastodon_deletion_sync_due()` — line 2822 in `inc/state.php` — Determine whether a pending deletion synchronization may start now using UTC cooldown timestamps.
 - `plugin_mastodon_detect_local_comment_parent_id()` — line 441 in `inc/sync.php` — Detect the local parent comment identifier from comment data.
 - `plugin_mastodon_dirty_entry_id_lookup()` — line 893 in `inc/sync.php` — Return entry identifiers that are explicitly queued by dirty entry/comment hooks.
@@ -789,11 +790,12 @@ The appendix is alphabetical and repeats every callable function/method with the
 - `plugin_mastodon_extract_flatpress_tags()` — line 211 in `inc/text.php` — Extract FlatPress Tag plugin labels from an entry body.
 - `plugin_mastodon_extract_url_token()` — line 99 in `inc/text.php` — Extract the URL token from a BBCode or attribute fragment.
 - `plugin_mastodon_fediverse_creator_value()` — line 102 in `inc/profile.php` — Build the fediverse creator meta value.
-- `plugin_mastodon_fetch_account_statuses()` — line 1436 in `inc/api.php` — Fetch statuses for the authenticated Mastodon account.
+- `plugin_mastodon_fetch_account_statuses()` — line 1519 in `inc/api.php` — Fetch statuses for the authenticated Mastodon account.
+- `plugin_mastodon_fetch_import_pages()` — line 1441 in `inc/api.php` — Validate and order bounded status or mention batches with exclusive ID boundaries.
 - `plugin_mastodon_fetch_media_attachment()` — line 1460 in `inc/media.php` — Fetch the current processing status of a Mastodon media attachment.
-- `plugin_mastodon_fetch_reply_notifications()` — line 1505 in `inc/api.php` — Fetch recent mention notifications for prioritized old-thread reply hints.
-- `plugin_mastodon_fetch_status()` — line 1528 in `inc/api.php` — Fetch a single Mastodon status.
-- `plugin_mastodon_fetch_status_context()` — line 1494 in `inc/api.php` — Fetch the conversation context for a Mastodon status.
+- `plugin_mastodon_fetch_reply_notifications()` — line 1560 in `inc/api.php` — Fetch recent mention notifications for prioritized old-thread reply hints.
+- `plugin_mastodon_fetch_status()` — line 1574 in `inc/api.php` — Fetch a single Mastodon status.
+- `plugin_mastodon_fetch_status_context()` — line 1538 in `inc/api.php` — Fetch the conversation context for a Mastodon status.
 - `plugin_mastodon_file_permissions_mode()` — line 286 in `inc/runtime.php` — Return the FlatPress file permission mode for runtime files.
 - `plugin_mastodon_file_prestat()` — line 1133 in `inc/runtime.php` — Read a cheap file metadata snapshot for cache validation.
 - `plugin_mastodon_file_prestat_signature()` — line 1153 in `inc/runtime.php` — Convert a file metadata snapshot into a stable cache signature.
@@ -876,7 +878,7 @@ The appendix is alphabetical and repeats every callable function/method with the
 - `plugin_mastodon_mastodon_hashtag_footer()` — line 253 in `inc/text.php` — Convert FlatPress tag labels into a Mastodon hashtag footer line.
 - `plugin_mastodon_mastodon_html_to_flatpress()` — line 873 in `inc/text.php` — Convert Mastodon HTML content into FlatPress BBCode.
 - `plugin_mastodon_mastodon_json()` — line 1284 in `inc/api.php` — Call the Mastodon API and decode a JSON response.
-- `plugin_mastodon_maybe_sync()` — line 2272 in `inc/sync.php` — Run the scheduled synchronization when the current request is due.
+- `plugin_mastodon_maybe_sync()` — line 2275 in `inc/sync.php` — Run the scheduled synchronization when the current request is due.
 - `plugin_mastodon_media_copy_tree()` — line 114 in `inc/media.php` — Copy a directory tree used for media synchronization.
 - `plugin_mastodon_media_delete_tree()` — line 87 in `inc/media.php` — Delete a directory tree used for imported media.
 - `plugin_mastodon_media_description_from_bbcode_content()` — line 410 in `inc/media.php` — Normalize optional AudioVideo BBCode content into a Mastodon media description.
@@ -1007,7 +1009,7 @@ The appendix is alphabetical and repeats every callable function/method with the
 - `plugin_mastodon_resolve_comment_reply_target()` — line 463 in `inc/sync.php` — Resolve the remote reply target for a local comment export.
 - `plugin_mastodon_response_error_message()` — line 1299 in `inc/api.php` — Extract the most useful error message from an API response.
 - `plugin_mastodon_run_deletion_sync()` — line 202 in `inc/deletion.php` — Run deletion synchronization when fixed entry deadlines or general follow-up work are due.
-- `plugin_mastodon_run_sync()` — line 2178 in `inc/sync.php` — Run a full synchronization cycle.
+- `plugin_mastodon_run_sync()` — line 2181 in `inc/sync.php` — Run a full synchronization cycle.
 - `plugin_mastodon_runtime_cache_clear()` — line 57 in `inc/runtime.php` — Clear one request-local plugin cache bucket or the complete cache.
 - `plugin_mastodon_runtime_cache_get()` — line 15 in `inc/runtime.php` — Return a value from the request-local plugin cache.
 - `plugin_mastodon_runtime_cache_set()` — line 39 in `inc/runtime.php` — Store a value in the request-local plugin cache.
@@ -1121,7 +1123,7 @@ The appendix is alphabetical and repeats every callable function/method with the
 - `plugin_mastodon_state_write_lock_release()` — line 209 in `inc/state.php` — Release a state-write lock handle.
 - `plugin_mastodon_state_write_with_last_error()` — line 1975 in `inc/state.php` — Persist state and copy a failed write reason into the caller-visible last_error field.
 - `plugin_mastodon_status_media_attributes()` — line 1014 in `inc/media.php` — Build media_attributes descriptors for PUT /api/v1/statuses/:id.
-- `plugin_mastodon_status_missing_response()` — line 1587 in `inc/api.php` — Check whether an API response means that the referenced Mastodon status is missing.
+- `plugin_mastodon_status_missing_response()` — line 1633 in `inc/api.php` — Check whether an API response means that the referenced Mastodon status is missing.
 - `plugin_mastodon_status_text_length()` — line 1201 in `inc/text.php` — Calculate the Mastodon-visible length of a plain-text status.
 - `plugin_mastodon_status_text_url_spans()` — line 1153 in `inc/text.php` — Extract Mastodon-countable URL spans and leave trailing sentence punctuation outside the URL placeholder budget.
 - `plugin_mastodon_store_instance_document()` — line 293 in `inc/api.php` — Persist a compact Mastodon instance snapshot inside the plugin configuration.
@@ -1131,7 +1133,7 @@ The appendix is alphabetical and repeats every callable function/method with the
 - `plugin_mastodon_strip_leading_quote_block()` — line 1473 in `inc/text.php` — Remove one leading BBCode quote block from imported comment text.
 - `plugin_mastodon_strip_trailing_mastodon_hashtag_footer()` — line 301 in `inc/text.php` — Remove a trailing Mastodon hashtag footer from imported plain text.
 - `plugin_mastodon_subject_line_is_noise()` — line 580 in `inc/text.php` — Determine whether an extracted line should be ignored as a subject.
-- `plugin_mastodon_sync_due()` — line 2147 in `inc/sync.php` — Determine whether the scheduled synchronization is currently due using stored UTC sync time and UTC `last_run` days.
+- `plugin_mastodon_sync_due()` — line 2150 in `inc/sync.php` — Determine whether the scheduled synchronization is currently due using stored UTC sync time and UTC `last_run` days.
 - `plugin_mastodon_sync_guard_active()` — line 611 in `inc/runtime.php` — Return true when a recent scheduled sync/deletion pass should cool down.
 - `plugin_mastodon_sync_guard_apcu_key()` — line 529 in `inc/runtime.php` — Return the plugin-local APCu key suffix used for a sync cooldown guard.
 - `plugin_mastodon_sync_guard_apcu_store()` — line 550 in `inc/runtime.php` — Store one cooldown guard through the FlatPress APCu wrapper.
@@ -1141,7 +1143,7 @@ The appendix is alphabetical and repeats every callable function/method with the
 - `plugin_mastodon_sync_guard_file_write()` — line 590 in `inc/runtime.php` — Write the file-backed cooldown guard.
 - `plugin_mastodon_sync_guard_kind()` — line 519 in `inc/runtime.php` — Normalize the cooldown guard kind.
 - `plugin_mastodon_sync_guard_mark()` — line 636 in `inc/runtime.php` — Mark a short cooldown guard for a scheduled sync/deletion pass.
-- `plugin_mastodon_sync_local_to_remote()` — line 1881 in `inc/sync.php` — Synchronize local FlatPress content to Mastodon.
+- `plugin_mastodon_sync_local_to_remote()` — line 1884 in `inc/sync.php` — Synchronize local FlatPress content to Mastodon.
 - `plugin_mastodon_sync_remote_to_local()` — line 1790 in `inc/sync.php` — Synchronize remote Mastodon content into FlatPress.
 - `plugin_mastodon_sync_time_local_to_utc()` — line 204 in `inc/runtime.php` — Convert a FlatPress-local admin synchronization time back to stored UTC time.
 - `plugin_mastodon_sync_time_to_minutes()` — line 166 in `inc/runtime.php` — Convert a HH:MM time value into minutes after midnight.
@@ -1151,7 +1153,7 @@ The appendix is alphabetical and repeats every callable function/method with the
 - `plugin_mastodon_timestamp_date_key()` — line 12 in `inc/sync.php` — Convert a FlatPress-adjusted timestamp into a stable date key.
 - `plugin_mastodon_timestamp_to_flatpress_time()` — line 150 in `inc/runtime.php` — Convert a real Unix timestamp into FlatPress's offset-adjusted timestamp model.
 - `plugin_mastodon_two_digit_year_to_full_year()` — line 592 in `inc/sync.php` — Convert a FlatPress two-digit year segment into the full year used by PHP's legacy date parser.
-- `plugin_mastodon_update_status()` — line 1627 in `inc/api.php` — Update an existing Mastodon status.
+- `plugin_mastodon_update_status()` — line 1673 in `inc/api.php` — Update an existing Mastodon status.
 - `plugin_mastodon_upload_media_items()` — line 1628 in `inc/media.php` — Upload local media items to Mastodon and collect the created media IDs.
 - `plugin_mastodon_validate_local_media_item()` — line 346 in `inc/media.php` — Validate a local media item against known instance upload limits.
 - `plugin_mastodon_verify_credentials()` — line 1401 in `inc/api.php` — Verify the currently configured access token.
@@ -1164,8 +1166,8 @@ The appendix is alphabetical and repeats every callable function/method with the
 ## Media safety helper catalog
 
 All functions below are defined in `fp-plugins/mastodon/inc/media-safety.php`.
-The main catalog above covers 467 declarations across the other plugin modules
-and excludes these 17 functions. Together they cover 484 declarations. The
+The main catalog above covers 468 declarations across the other plugin modules
+and excludes these 17 functions. Together they cover 485 declarations. The
 appendix is checked separately and does not change the main catalog counts.
 
 | Function                                    | Responsibility                                                                 |

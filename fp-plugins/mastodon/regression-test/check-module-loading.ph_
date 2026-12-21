@@ -82,8 +82,9 @@ $functions = get_defined_functions();
 $pluginFunctions = array_filter($functions ['user'], function ($name) {
 	return strpos($name, 'plugin_mastodon_') === 0;
 });
-$ok = count($pluginFunctions) === 478 && $ok;
+$ok = count($pluginFunctions) === 479 && $ok;
 $expectedFunctions = array_column($expectedActions, 1);
+$expectedFunctions [] = 'plugin_mastodon_fetch_import_pages';
 $expectedFunctions [] = 'plugin_mastodon_cli_comment_shard_maintenance';
 $ok = array_diff($expectedFunctions, $pluginFunctions) === array() && $ok;
 $adminExpected = $case === 'admin';

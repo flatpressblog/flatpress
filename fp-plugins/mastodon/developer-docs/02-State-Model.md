@@ -105,8 +105,8 @@ admin-local display and FlatPress-local date keys.
 | deletion_retry_not_before       | UTC datetime string                          | Retry lower bound retained independently of entry deadlines.                                                                                     | deletion failure handling                                                                                                    | scheduler and deletion sync                                                                                               |
 | local_entry_deletions           | map entryId -> UTC deadline                  | First local deletion marking plus 300 seconds, preserved through content runs.                                                                   | local delete hook/import guard                                                                                               | deletion sync and compact scheduler derivation                                                                            |
 | last_error                      | string                                       | Last operational error or rate-limit reason.                                                                                                     | sync and deletion paths.                                                                                                     | admin diagnostics, scheduler summary.                                                                                     |
-| last_remote_status_id           | string                                       | Newest seen imported remote top-level status.                                                                                                    | remote-to-local sync.                                                                                                        | next remote import since_id/max logic.                                                                                    |
-| last_remote_notification_id     | string                                       | Newest processed mention notification hint.                                                                                                      | notification hint pass.                                                                                                      | next notifications since_id logic.                                                                                        |
+| last_remote_status_id           | string                                       | Last examined status in the successful batch.                                                                                                    | remote-to-local sync.                                                                                                        | next remote import min_id.                                                                                    |
+| last_remote_notification_id     | string                                       | Newest processed mention notification hint.                                                                                                      | notification hint pass.                                                                                                      | next notifications min_id.                                                                                        |
 | entries                         | map localEntryId -> meta                     | Local FlatPress entry mapped to a Mastodon status.                                                                                               | local export, remote import.                                                                                                 | updates, media reuse, deletions; one-way unlink/re-export.                                                                |
 | entries_remote                  | map remoteStatusId -> localEntryId           | Reverse lookup preventing duplicate imported entries.                                                                                            | state_set_entry_mapping.                                                                                                     | remote import, context import.                                                                                            |
 | comments                        | map entryId:commentId -> meta                | Local FlatPress comment mapped to a Mastodon reply.                                                                                              | comment export/import.                                                                                                       | reply export, deletion sync; one-way unlink/re-export.                                                                    |
@@ -419,6 +419,26 @@ The admin page does not add one-way state. It only suppresses import-only contro
 | Remote-to-local sync            | Keep top-level status import active when one-way mode is off; skip context descendants and notification replies.         | Mastodon replies must not become FlatPress comments.                                 |
 | Deletion sync                   | Keep entry deletion reconciliation active; skip comment/reply mapping deletion and clear pending reply rechecks/cursors. | Existing mappings remain safe, but no comment/reply side effects run while disabled. |
 | Re-enabling the option          | Existing mappings are retained and can be used again by later sync runs.                                                 | The option is reversible and does not destroy synchronization history.               |
+
+## Import cursors
+
+Existing cursor strings remain valid in 2.8.5. No state migration is required.
+[Import pagination](04-API-Compatibility.md#import-pagination) returns each batch
+oldest first. The remote pass examines filtered statuses as well as imported
+ones. It commits the last status ID after the pass succeeds. A failed page,
+primary media error or active rate-limit block preserves the previous status
+cursor. Earlier local writes and mappings can already exist on retry.
+
+Mention hints have a separate cursor. The first reply that still needs a context
+when the shared budget is empty stops the loop. The next run resumes after
+the last processed hint. A failed list request advances no hint. A transient
+context failure preserves the processed prefix and fails the remote pass.
+A missing context (404/410) consumes the hint. A successful lookup can also
+consume a hint without a matching local thread.
+
+The first run reads a bounded recent history. Deleted or older items already
+behind a saved cursor are outside incremental recovery. An upgrade cannot
+reconstruct gaps left by earlier versions.
 
 ## Media retries and instance freshness
 

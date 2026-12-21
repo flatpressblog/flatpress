@@ -23,13 +23,13 @@ Recorded deterministic implementation result (not rerun by a documentation check
 ```text
 php fp-plugins/mastodon/regression-test/simulate_mastodon_plugin.ph_ --summary
 Exit-code: 0
-[OK]: 332
+[OK]: 347
 [FAIL]: 0
 [WARN]: 0
 [SKIP]: 0
 ```
 
-Static `test_result()` calls found in the script: `333`.
+Static `test_result()` calls found in the script: `348`.
 One authentication check is optional and runs only with `--live-auth`:
 
 ```text
@@ -63,9 +63,30 @@ The catalog below is generated from all static `test_result()` calls and therefo
 
 | Category                           | Static tests |
 | ---------------------------------- | ------------ |
-| Regular simulation tests           | 332          |
+| Regular simulation tests           | 347          |
 | Optional live/auth smoke           | 1            |
-| Total static `test_result()` calls | 333          |
+| Total static `test_result()` calls | 348          |
+
+## Import pagination regressions
+
+Snapshot 3537, plugin 2.8.5, Windows and PHP 8.5.5. The 15 additional checks
+run with simulated HTTP responses. The harness writes a real local entry
+and reply in its isolated copy. The optional credential check remains separate.
+
+| Scenario                                                                         | Expected result                                                                                 |
+| -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| 41 statuses, including one public entry at the oldest edge                       | Retry after page-two HTTP 503 imports the entry once. An empty follow-up succeeds.              |
+| Invalid JSON, wrong top-level shape, invalid rows, repeated IDs, HTTP 503 or 429 | The remote pass fails and the status cursor stays put. The rate guard keeps its specific error. |
+| 31 mentions, including a mapped reply at the oldest edge                         | A malformed second page leaves the cursor unchanged. Retry imports the reply.                   |
+| Context budget exhausted or lookup unavailable                                   | Resume at the first unresolved hint before processing later hints.                              |
+| 201 incremental statuses and an initial two-page history                         | Resume at the five-page boundary across different ID lengths. Initial history uses `max_id`.    |
+| Filter rejected on page two                                                      | Retry the same `min_id` without `exclude_direct`.                                               |
+
+The two-feed matrix checks the first stable release of each 4.0–4.6 line and
+5.0.0 through 5.0.4. The fixtures omit `api_versions` before 4.3 and use
+Mastodon API versions 2, 6, 7, 10 and 12 for the subsequent release lines.
+These tests check request parameters, ordering and results against fixtures.
+They do not run a Mastodon server.
 
 ## What the harness proves well
 
@@ -284,6 +305,9 @@ this documentation redistribution. [Loading checks](#loading-checks-after-modula
 are separate from the 321 simulator assertions.
 
 ## Loading checks after modularization
+
+Plugin 2.8.5 registers 479 top-level plugin functions including the media safety helpers.
+The isolated loader checks the count and the presence of the shared import paging helper.
 
 In separate PHP processes,
 `regression-test/check-module-loading.ph_` also exercises the `frontend`, `admin`,
@@ -686,3 +710,18 @@ version is declared fully tested solely on the basis of its version name.
 | 14817 | A blocked optional poster is never requested and the verified video remains usable                                                                              |
 | 14820 | The widget avatar downloader rejects mixed DNS answers before HTTP                                                                                              |
 | 14833 | Origin credentials stay stripped when a public redirect chain returns to the instance                                                                           |
+| 14888 | HTTP 503 on status page two rejects the partial batch without moving the cursor                                                                                 |
+| 14896 | Retry imports the oldest public status among 41 rows and commits the newest ID                                                                                  |
+| 14900 | A valid empty status list succeeds without duplicating entries or changing the cursor                                                                           |
+| 14909 | Invalid JSON objects rows and nonadvancing status IDs fail without cursor movement                                                                              |
+| 14912 | An initial HTTP 503 fails the remote pass and retains the previous status cursor                                                                                |
+| 14924 | Malformed second mention page preserves the notification cursor and discards partial hints                                                                      |
+| 14930 | Retry imports the oldest mapped reply among 31 mentions and commits the final ID                                                                                |
+| 14937 | A later cheap mention cannot skip an unresolved reply when context budget is exhausted                                                                          |
+| 14942 | A failed hint context retains the cursor before the unresolved reply                                                                                            |
+| 14946 | The next context budget resumes deferred mentions in order                                                                                                      |
+| 14960 | Five status pages stop at 200 rows and resume across a decimal ID width change                                                                                  |
+| 14966 | Initial history uses exclusive max_id and returns both pages oldest first                                                                                       |
+| 14992 | Mastodon 4.0.0 through 5.0.4 page both feeds with version-aware direct filtering                                                                                |
+| 14996 | A rejected exclude_direct filter retries exactly the failed forward page                                                                                        |
+| 15002 | A rate limit on page two keeps the old cursor and specific rate error                                                                                           |
