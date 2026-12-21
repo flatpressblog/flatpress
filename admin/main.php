@@ -8,13 +8,6 @@ utils_nocache_headers();
 
 define('MOD_ADMIN_PANEL', 1);
 
-// Deactivate OPcache when the theme panel is called up
-if (function_exists('opcache_get_status') && ini_get('opcache.enable')) {
-	if (isset($_GET ['p']) && $_GET ['p'] === 'themes') {
-		ini_set('opcache.enable', '0');
-	}
-}
-
 /**
  * Handle failed nonce verification.
  *

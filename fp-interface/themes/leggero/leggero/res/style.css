@@ -33,8 +33,8 @@ body { margin: var(--fp-page-top, 80px) 0 var(--fp-page-bottom, 10px) }
 	top: -6.3em
 }
 
-/* 800er Bildschirme zum Beispiel iPad Hochformat */
-@media (max-width: 768px) { 
+/* 800-pixel screens, such as the iPad in portrait orientation */
+@media (max-width: 768px) {
 
 	#main {
 		width: var(--fp-main-width, 97%);
@@ -44,7 +44,7 @@ body { margin: var(--fp-page-top, 80px) 0 var(--fp-page-bottom, 10px) }
 
 	#main ul.entry-footer {
 		margin: 0;
-		padding: 2em 0 1em 0 ;
+		padding: 2em 0 1em 0;
 		width: 98%;
 		text-align: right
 	}
@@ -61,7 +61,7 @@ body { margin: var(--fp-page-top, 80px) 0 var(--fp-page-bottom, 10px) }
 	#widget-searchbox div.buttonbar {
 		--fp-search-align: center
 	}
-	
+
 	#widget_calendar table.calendar {
 		margin-left: auto;
 		margin-right: auto;
@@ -72,8 +72,8 @@ body { margin: var(--fp-page-top, 80px) 0 var(--fp-page-bottom, 10px) }
 		border-left: unset !IMPORTANT
 	}
 }
-	 
-/* Kleinbildschirme */
+
+/* Small screens */
 @media (max-width: 480px) { 
 
 	body {
@@ -93,6 +93,7 @@ body { margin: var(--fp-page-top, 80px) 0 var(--fp-page-bottom, 10px) }
 		margin: 0;
 		padding: 0.5em;
 		width: 96%;
+		max-width: calc(100% - 1em);
 		border: none
 	}
 
@@ -116,7 +117,7 @@ body { margin: var(--fp-page-top, 80px) 0 var(--fp-page-bottom, 10px) }
 
 	.entry {
 		margin: 0;
-		padding: 0 0.5em 1em 0.5em 
+		padding: 0 0.5em 1em 0.5em
 	}
 
 	#main pre {
@@ -124,4 +125,5 @@ body { margin: var(--fp-page-top, 80px) 0 var(--fp-page-bottom, 10px) }
 		padding: 0 0 0 1.5em
 	}
 
-}		
+}
+
