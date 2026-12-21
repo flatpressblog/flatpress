@@ -141,7 +141,9 @@ $beforeIndex = null;
 $afterIndex = null;
 try {
 	$property = new ReflectionProperty('PhotoSwipeFunctions', 'lastusedDataIndex');
-	$property->setAccessible(true);
+	if (PHP_VERSION_ID < 80100) {
+		$property->setAccessible(true);
+	}
 	$beforeIndex = $property->getValue();
 	seometataginfo_content_probe_media('[img="images/x.jpg"] [gallery="images/g"]');
 	$afterIndex = $property->getValue();

@@ -54,6 +54,13 @@ $noscript_3 = isset($gdprvideoembedLang ['noscript_3']) ? (string)$gdprvideoembe
  * Author URI: https://frank-web.dedyn.io
  */
 
+/* The consent placeholder inherits the embed's pixel width from JavaScript. */
+.responsive_bbcode_video > article.video-responsive_bbcode_video,
+.responsive_bbcode_video > iframe {
+	box-sizing: border-box;
+	max-width: 100%;
+}
+
 .responsive_bbcode_video iframe { display: inline-block }
 
 .responsive_bbcode_video iframe[data-src] {

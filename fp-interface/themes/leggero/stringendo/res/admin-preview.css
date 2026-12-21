@@ -1,4 +1,4 @@
-/* Loaded only in the entry and static page editors of FlatMaas and Stringendo. */
+/* Loaded only in the entry and static page editors of the bundled Leggero styles. */
 #admin-post-preview #post-preview {
 	box-sizing: border-box;
 	min-width: 0;
@@ -57,7 +57,23 @@
 	margin: 0 auto;
 }
 
+/* Both classic styles set fixed minimum widths and limit the preview height. */
+.leggero-editor {
+	margin-left: 0;
+	margin-right: 0;
+}
+
+.leggero-editor #body-container {
+	box-sizing: border-box;
+	min-width: 0;
+}
+
+.leggero-editor #post-preview .entry {
+	max-height: none;
+}
+
 @media (max-width: 771px) {
+	.leggero-editor #body-container,
 	.flatmaas-editor #body-container {
 		width: auto;
 		overflow-wrap: anywhere;
@@ -65,11 +81,16 @@
 
 	body[class^="admin-"] #body-container,
 	body[class^="admin-"] #admin-post-preview #post-preview,
+	.leggero-editor #admin-content,
 	.flatmaas-editor #admin-content,
 	#admin-post-preview #post-preview .entry {
 		padding: .5em;
 	}
 
+	.leggero-editor #admin-content fieldset,
+	.leggero-editor #admin-content input,
+	.leggero-editor #admin-content textarea,
+	.leggero-editor #admin-content select,
 	.flatmaas-editor #admin-content fieldset,
 	.flatmaas-editor #admin-content input,
 	.flatmaas-editor #admin-content textarea,
@@ -79,6 +100,8 @@
 		max-width: 100%;
 	}
 
+	.leggero-editor #admin-bbcode-toolbar,
+	.leggero-editor #admin-bbcode-toolbar p,
 	.flatmaas-editor #admin-bbcode-toolbar,
 	.flatmaas-editor #admin-bbcode-toolbar p {
 		display: block;

@@ -345,7 +345,8 @@ $fp_config = array(
 			'url-maxlen' => 40,
 			'maskattachs' => false
 		),
-		'prettyurls' => array(),
+		// This fixture asserts rewritten paths. CLI auto-detection may select HTTP GET.
+		'prettyurls' => array('mode' => 3),
 		'readmore' => array()
 	),
 	'auth' => array(
