@@ -53,7 +53,7 @@
 		<tr>{*<th>{$panelstrings.sel}</th>*}
 		<th>{$panelstrings.date}</th>
 		<th class="main-cell">{$panelstrings.title}</th>
-		<th>ID</th>
+		<th>{$lang.admin.general.id|escape:'html'}</th>
 		<!-- <th>{$panelstrings.author}</th> -->
 		<th>{$panelstrings.comms}</th>
 		<th>{$panelstrings.action}</th></tr>
@@ -63,19 +63,19 @@
 	{entry}
 
 		<tr>
-			<td>{$id|entry_idtotime|date_format:"`$fp_config.locale.dateformatshort`, `$fp_config.locale.timeformat`"}</td>
+			<td data-label="{$panelstrings.date|escape:'html'}">{$id|entry_idtotime|date_format:"`$fp_config.locale.dateformatshort`, `$fp_config.locale.timeformat`"}</td>
 			<td class="main-cell">
 				{if in_array('draft',$categories)}(<em class="entry-flag">{$lang.entry.flags.short.draft}</em>){/if}
 				<a class="link-general" href="{$panel_url|action_link:write}&amp;entry={$id}">{$subject|truncate:70|tag:the_title}</a>
 			</td>
-			<td>
+			<td data-label="{$lang.admin.general.id|escape:'html'}">
 				{$id}
 			</td>
 			<!-- <td>{$author}</td> -->
-			<td>
+			<td data-label="{$panelstrings.comms|escape:'html'}">
 				<a class="link-general" href="{$panel_url|action_link:commentlist}&amp;entry={$id}">{$commentcount|default:$comments}</a>
 			</td>
-			<td>
+			<td data-label="{$panelstrings.action|escape:'html'}">
 				<a class="link-general" href="{$id|link:post_link}">{$panelstrings.act_view}</a>
 				<a class="link-general" href="{$panel_url|action_link:write}&amp;entry={$id}">{$panelstrings.act_edit}</a>
 				<a class="link-delete" href="{$panel_url|action_link:delete}&amp;entry={$id}">{$panelstrings.act_del}</a>

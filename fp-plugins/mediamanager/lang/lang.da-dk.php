@@ -15,6 +15,7 @@ $lang ['admin'] ['uploader'] ['mediamanager'] = array(
 	'coltype' => 'Arkiveret i',
 	'colmtime' => 'Uploadet den',
 	'colusecount' => 'Anvendt i bidrag',
+	'colaction' => 'Handling',
 	'nofiles' => 'Ingen tilgængelige mediedata.',
 	'loadfile' => 'Upload fil(er)',
 

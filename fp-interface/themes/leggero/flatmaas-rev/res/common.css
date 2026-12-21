@@ -18,6 +18,7 @@ body {
 
 /* ==== Structure with fixed width ==== */
 #body-container { /* Simplified Box Model Hack */
+	color: inherit;
 	width: 748px;
 	text-align: justify;
 	border: solid 1px #ccc;
@@ -31,6 +32,7 @@ body > div#body-container {
 }
 
 #head {
+	color: white;
 	padding: 5px;
 	margin-bottom: 5px;
 	background: #AA1111 url('../imgs/shade.png') repeat-x
@@ -52,14 +54,16 @@ div#head p img {
 }
 
 #outer-container {
+	color: inherit;
 	padding: 0px;
 	margin: 0px;
-	border-top: 1px solid white;
+	border-top: 1px solid transparent;
 	background-color: white;
 	height: 1%
 }
 
 #column {
+	color: inherit;
 	float: right;
 	margin-bottom: 5px;
 	padding: 5px 0;
@@ -159,11 +163,11 @@ p {
 h1 { /* Title of the blog */
 	font-size: 1.6em;
 	letter-spacing: 2px;
-	color: white;
 	margin: 2em 0 0 0
 }
 
 #head a {
+	background-color: transparent;
 	color: white;
 	text-decoration: none
 }
@@ -182,16 +186,18 @@ h1 { /* Title of the blog */
 h2 { /* Titles of the entry */
 	font-size: 1.4em;
 	color: #333333;
-	margin: 0;
+	background-color: transparent;
 	margin: 1.2em 0 0.5em 0
 }
 
 .entry-title {
 	padding: 2px 0 2px 30px;
+	color: #333333;
 	background: transparent url('../imgs/entry.png') center left no-repeat
 }
 
 .entry-title a {
+	background-color: transparent;
 	color: #333333 !IMPORTANT
 }
 
@@ -236,8 +242,8 @@ blockquote {
 }
 
 blockquote p {
-	margin: 0;
-	margin-top: unset !IMPORTANT
+	margin-top: 0 !important;
+	margin-bottom: 0
 }
 
 pre,
@@ -253,12 +259,10 @@ pre {
 	width: 90%;
 	min-height: 40px;
 	height: auto !important;
-	height: 40px;
 	margin: 1em auto;
 	padding: 5px
 }
 
-ul,
 li,
 ol {
 	margin: 0;
@@ -266,8 +270,8 @@ ol {
 }
 
 ul {
-	padding-top: 0.3em;
-	padding-bottom: 0.3em
+	margin: 0;
+	padding: 0.3em 0
 }
 
 
@@ -288,19 +292,16 @@ ul {
 
 
 /* == Links == */
-a:link {
-	color: #999977;
-	font-weight: bold;
-	text-decoration: none
-}
-
-a:visited{
+a:link,
+a:visited {
+	background-color: transparent;
 	color: #999977;
 	font-weight: bold;
 	text-decoration: none
 }
 
 a:hover {
+	background-color: transparent;
 	color: #AA1111;
 	text-decoration: underline
 }
@@ -308,6 +309,7 @@ a:hover {
 h3 a,
 h3 a:link,
 h3 a:visited {
+	background-color: transparent;
 	color: #333
 }
 
@@ -315,6 +317,7 @@ h3 a:visited {
 #subheader a:visited,
 #footer a:link,
 #footer a:visited {
+	background-color: transparent;
 	color: white;
 	text-decoration: none;
 	font-weight: bold
@@ -322,6 +325,7 @@ h3 a:visited {
 
 #subheader a:hover,
 #footer a:hover {
+	background-color: transparent;
 	color: white;
 	text-decoration: underline
 }
@@ -343,6 +347,7 @@ fieldset {
 	}
 
 legend {
+	background-color: transparent;
 	color: #666666;
 	font-size: 80%;
 	font-style: oblique
@@ -352,24 +357,23 @@ legend {
 		font-size: 100%
 	}
 
+/* Keep native control text colors, including disabled states. */
 input {
+	color: revert;
 	margin-top: 0.1em;
 	border: 1px solid #999977;
 	background-color: #EEEEDD
 }
 
-input:hover {
-	border: 1px solid #AA1111;
-	background-color: #f9f9f9
-}
-
 input[type=radio], input[type=checkbox] { height: 12px }
 
 select {
+	color: revert;
 	background-color: #EEEEDD
 }
 
 textarea {
+	color: revert;
 	width: 99%;
 	font-size: 100%;
 	font-family: verdana, Helvetica, Arial, sans-serif;
@@ -378,7 +382,9 @@ textarea {
 	background-color: #EEEEDD
 }
 
+input:hover,
 textarea:hover {
+	color: revert;
 	border: 1px solid #AA1111;
 	background-color: #f9f9f9
 }
@@ -386,6 +392,7 @@ textarea:hover {
 
 /* ==== Classes ==== */
 .subtitle {
+	background-color: transparent;
 	font-size: 80%;
 	font-style: oblique;
 	color: #F1F1F1;
@@ -393,6 +400,7 @@ textarea:hover {
 }
 
 .date { /* Date under titles of the entry */
+	background-color: transparent;
 	font-size: 80%;
 	font-style: oblique;
 	color: gray;
@@ -407,6 +415,7 @@ textarea:hover {
 }
 
 .entry-footer { /* Paragraph under footer entry */
+	background-color: transparent;
 	font-size: 80%;
 	text-align: center;
 	color: gray;
@@ -415,6 +424,7 @@ textarea:hover {
 }
 
 #comments li {
+	color: inherit;
 	margin: 0 0 1.5em 0;
 	padding: 5px;
 	border-top: 1px solid #999977;
@@ -473,6 +483,7 @@ textarea:hover {
 }
 
 .errors a {
+	background-color: transparent;
 	color: #901d1d;
 	text-decoration: underline;
 	font-weight: normal
@@ -495,6 +506,7 @@ textarea:hover {
 }
 
 .field-error {
+	color: inherit;
 	border: red 1px solid;
 	background: #fdd
 }
@@ -534,6 +546,7 @@ form#search ul li:before {
 
 .bb-btn-tlb p button,
 .emoticons button {
+	color: revert;
 	border: none;
 	cursor: pointer;
 	background-color: initial;

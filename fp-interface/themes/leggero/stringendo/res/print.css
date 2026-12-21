@@ -6,7 +6,7 @@
  * Name: Stringendo
  * Theme: Leggero
  * Author: Fraenkiman
- * Version: 1.5.0
+ * Version: 1.5.5
  * Module: print.css
  *
  * Print stylesheet.
@@ -21,6 +21,7 @@ body {
 
 a {
 	color: #111;
+	background-color: transparent;
 	text-decoration: none;
 }
 
@@ -43,6 +44,7 @@ a {
 	box-shadow: none;
 	padding: 0 0 10pt 0;
 	background: transparent;
+	color: inherit;
 }
 
 .entry {
@@ -62,6 +64,7 @@ blockquote {
 	padding: 0 0 0 10pt;
 	border-left: 3pt solid #999;
 	background: transparent;
+	color: inherit;
 }
 
 pre {
@@ -69,9 +72,10 @@ pre {
 	padding: 8pt;
 	border: 1px dotted #999;
 	background: #f2f2f2;
+	color: inherit;
 	font-size: 9.5pt;
 	white-space: pre-wrap;
-	word-break: break-word;
+	overflow-wrap: anywhere;
 }
 
 hr,

@@ -57,13 +57,14 @@ $noscript_3 = isset($gdprvideoembedLang ['noscript_3']) ? (string)$gdprvideoembe
 .responsive_bbcode_video iframe { display: inline-block }
 
 .responsive_bbcode_video iframe[data-src] {
-	background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg"><text text-anchor="middle" alignment-baseline="central" y="50%" font-size="1em" fill="black"><tspan x="50%" dy="-1.5em"><?php echo $noscript_1; ?></tspan><tspan x="50%" dy="1.5em"><?php echo $noscript_2; ?></tspan><tspan x="50%" dy="1.5em"><?php echo $noscript_3; ?></tspan></text></svg>');
+	background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg"><text text-anchor="middle" alignment-baseline="central" y="50%" font-size="1em" fill="black"><tspan x="50%" dy="-1.5em"><?php echo rawurlencode(htmlspecialchars($noscript_1, ENT_QUOTES | ENT_XML1, 'UTF-8')); ?></tspan><tspan x="50%" dy="1.5em"><?php echo rawurlencode(htmlspecialchars($noscript_2, ENT_QUOTES | ENT_XML1, 'UTF-8')); ?></tspan><tspan x="50%" dy="1.5em"><?php echo rawurlencode(htmlspecialchars($noscript_3, ENT_QUOTES | ENT_XML1, 'UTF-8')); ?></tspan></text></svg>');
 }
 
 .responsive_bbcode_video,
 .responsive_bbcode_video iframe[data-src] {
 	position: relative;
 	margin: 0 auto; /* einfügen */
+	background-color: transparent;
 	color: #333
 }
 
@@ -86,7 +87,6 @@ $noscript_3 = isset($gdprvideoembedLang ['noscript_3']) ? (string)$gdprvideoembe
 	text-align: center;
 	font-size: 1em;
 	margin: 0.5em 0;
-	display: block;
 	white-space: nowrap;
 	position: absolute;
 	left: 50%;
@@ -101,29 +101,11 @@ $noscript_3 = isset($gdprvideoembedLang ['noscript_3']) ? (string)$gdprvideoembe
 	overflow-y: auto;
 	margin: 0.5em;
 	background-color: #efefef;
+	color: #333;
+	scrollbar-width: thin;
+	scrollbar-color: #ccc #eee;
 	border: 1px solid #ccc;
 	border-radius: 3px
-}
-
-/* === the right Scrollbar === */
-/* Chrome, Edge, and Safari */
-@supports selector(::-webkit-scrollbar) {
-	.responsive_bbcode_video div::-webkit-scrollbar {
-		width: 6px
-	}
-
-	.responsive_bbcode_video div::-webkit-scrollbar-thumb {
-		background-color: #ccc;
-		border-radius: 3px
-	}
-}
-
-/* Firefox */
-@supports (-moz-appearance:button) and (contain:paint) {
-	.responsive_bbcode_video div {
-		scrollbar-width: thin;
-		scrollbar-color: #ccc #EEE
-	}
 }
 
 .responsive_bbcode_video p {
@@ -133,7 +115,7 @@ $noscript_3 = isset($gdprvideoembedLang ['noscript_3']) ? (string)$gdprvideoembe
 	padding: 0 0 0 6px
 }
 
-.responsive_bbcode_video a { color: inherit }
+.responsive_bbcode_video a { color: inherit; background-color: transparent }
 
 .responsive_bbcode_video .video-link {
 	display: block;

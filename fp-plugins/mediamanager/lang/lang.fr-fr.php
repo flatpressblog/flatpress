@@ -15,6 +15,7 @@ $lang ['admin'] ['uploader'] ['mediamanager'] = array(
 	'coltype' => 'Type',
 	'colmtime' => 'Téléchargé le',
 	'colusecount' => 'Nombre d’utilisations',
+	'colaction' => 'Action',
 	'nofiles' => 'Aucun fichier n’a été téléversé.',
 	'loadfile' => 'Téléverser un fichier',
 

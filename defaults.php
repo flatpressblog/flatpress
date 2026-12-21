@@ -35,7 +35,8 @@ define('CORE_DIR_PERMISSIONS', 0750); // 0750 for productive operation
 define('RESTRICTED_FILE_PERMISSIONS', 0644); // 0644 is recommended
 define('RESTRICTED_DIR_PERMISSIONS', 0755); // 0755 is recommended
 
-// Private smarty-cache
+// Private lock files and directories, including private Smarty cache directories.
+define('PRIVATE_FILE_PERMISSIONS', 0600); // 0600 is recommended
 define('PRIVATE_DIR_PERMISSIONS', 0700); // 0700 is recommended
 
 /**

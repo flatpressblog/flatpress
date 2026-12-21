@@ -15,6 +15,7 @@ $lang ['admin'] ['uploader'] ['mediamanager'] = array(
 	'coltype' => 'Abgelegt in',
 	'colmtime' => 'Hochgeladen am',
 	'colusecount' => 'In Beiträgen genutzt',
+	'colaction' => 'Aktion',
 	'nofiles' => 'Keine Mediendaten vorhanden.',
 	'loadfile' => 'Datei/en hochladen',
 

@@ -29,6 +29,7 @@ Module: globals.css
 }
 
 .errors a {
+	background-color: transparent;
 	color: #901d1d;
 	text-decoration: underline;
 	font-weight: normal
@@ -50,6 +51,7 @@ Module: globals.css
 }
 
 .field-error {
+	color: FieldText;
 	border: red 1px solid;
 	background: #fdd
 }

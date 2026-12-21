@@ -23,8 +23,8 @@
 		<tr{if $inarr} class="enabled" {/if}>
 			<td>{$plugininfo.name|escape}</td>
 			<td class="main-cell">{$plugininfo.description nofilter}</td>
-			<td>{$plugininfo.author nofilter}</td>
-			<td>{$plugininfo.version|escape}</td>
+			<td data-label="{$panelstrings.author|escape:'html'}">{$plugininfo.author nofilter}</td>
+			<td data-label="{$panelstrings.version|escape:'html'}">{$plugininfo.version|escape}</td>
 			<td>{if $inarr}
 
 				<a class="link-disable" href="{$action_url|cmd_link:disable:$plugin}">

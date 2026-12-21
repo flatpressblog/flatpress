@@ -4,7 +4,7 @@
  * Plugin URI: https://flatpress.org
  * Description: Displays a discreet banner that informs the visitor about the use of cookies and provides a link to the <a href="./admin.php?p=static&action=write&page=privacy-policy" title="Edit me!" >privacy policy</a>. Part of the standard distribution. <a href="#" id="DeleteCookie" title="Reset CookieBanner">[Reset]</a>
  * Author: FlatPress
- * Version: 1.0.5
+ * Version: 1.0.8
  * Author URI: http://flatpress.org
  */
 
@@ -49,8 +49,9 @@ function plugin_cookiebanner_langval($value, $default = '') {
 function plugin_cookiebanner_head() {
 	$pdir = plugin_geturl('cookiebanner');
 	$random_hex = RANDOM_HEX;
-	$css = utils_asset_ver($pdir . 'res/cookiebanner.css', SYSTEM_VER);
-	$js = utils_asset_ver($pdir . 'res/cookiebanner.js', SYSTEM_VER);
+	$version = SYSTEM_VER;
+	$css = utils_asset_ver($pdir . 'res/cookiebanner.css', $version);
+	$js = utils_asset_ver($pdir . 'res/cookiebanner.js', $version);
 	echo '
 		<!-- BOF CookieBanner -->
 		<link rel="stylesheet" type="text/css" href="' . $css . '">
@@ -62,54 +63,21 @@ function plugin_cookiebanner_head() {
 add_action('wp_head', 'plugin_cookiebanner_head', 2);
 
 function plugin_cookiebanner_footer() {
-
-	$random_hex = RANDOM_HEX;
-
 	$lang = plugin_cookiebanner_getlang();
 
 	$bannertext = plugin_cookiebanner_langval($lang ['plugin'] ['cookiebanner'] ['bannertext'] ?? '');
 	$ok = plugin_cookiebanner_langval($lang ['plugin'] ['cookiebanner'] ['ok'] ?? 'OK', 'OK');
-	$ok_attr = htmlspecialchars($ok, ENT_QUOTES, 'UTF-8');
+	$ok_label = htmlspecialchars($ok, ENT_QUOTES, 'UTF-8');
 
 	echo '
 		<!-- BOF Cookie-Banner HTML -->
 		<div id="cookie_banner">
 			<div class="buttonbar">
 				' . $bannertext . '
-				<input type="submit" value="' . $ok_attr . '" class="btn btn-primary btn-sm" id="btn-primary">
+				<button type="button" class="btn btn-primary btn-sm" id="btn-primary" hidden>' . $ok_label . '</button>
 			</div>
 		</div>
 		<!-- EOF Cookie-Banner HTML -->
-
-		<!-- BOF Cookie-Banner JS -->
-		<script nonce="' . $random_hex . '">
-			/**
-			 * Initializes the CookieBanner plugin.
-			 */
-			if( document.cookie.indexOf(\'cookiebanner=1\') != -1 ){ // if cookie exists
-				jQuery(\'#cookie_banner\').hide(); // then hide banner
-			} else {
-				jQuery(\'#cookie_banner\').prependTo(\'body\'); // to the body and display
-			}
-
-			// OK button - sets cookie
-			function cookie_ok() {
-				document.cookie = \'cookiebanner=1;path=/\';
-				jQuery(\'#cookie_banner\').slideUp();
-			}
- 
-			// Reset button - deletes the cookie and displays the banner again
-			$(\'#DeleteCookie\').on(\'click\', () => {
-				document.cookie = \'cookiebanner\' + \'=; Path=/; Expires=Thu, 01 Jan 1970 00:00:01 GMT;\'; // delete CookieBanner -Cookie
-				jQuery(\'#cookie_banner\').show(); // shows banner
-			})
-
-			// Replacement for OK button onclick HTML method
-			function onClick_btn_primary() {
-				onclick = cookie_ok(); return false;
-			}
-		</script>
-		<!-- EOF Cookie-Banner JS -->
 ';
 }
 

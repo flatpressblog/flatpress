@@ -7,6 +7,8 @@
  */
 class iniParser {
 
+	private static $cache = array();
+
 	var $_iniFilename = '';
 
 	var $_iniParsedArray = array();
@@ -17,32 +19,22 @@ class iniParser {
 	function __construct($filename) {
 		$this->_iniFilename = $filename;
 
-		static $cache = array();
-
 		$rp = @realpath($this->_iniFilename);
 		if ($rp === false) {
 			$rp = $this->_iniFilename;
 		}
-		$exists = @file_exists($rp);
-
-		// Check APCu securely and host-agnostically
-		$apcu_on = function_exists('is_apcu_on') ? is_apcu_on() : false;
-
-		// Key generation: Only with stat() tokens when APCu is active
-		if ($apcu_on) {
-			$mt = $exists ? @filemtime($rp) : 0;
-			$sz = $exists ? @filesize($rp) : 0;
-			$token = $mt . ':' . $sz;
-			$local_key = $rp . '|' . $token;
-			$apcu_key = 'fp:ini:' . sha1($local_key);
-		} else {
-			$local_key = $rp;
-			$apcu_key = null;
-		}
+		// A replacement can have the same size and timestamp as its predecessor.
+		clearstatcache(true, $rp);
+		$stat = function_exists('stat') ? @stat($rp) : false;
+		$exists = $stat !== false || @file_exists($rp);
+		$token = $stat ? $stat ['dev'] . ':' . $stat ['ino'] . ':' . $stat ['mtime'] . ':' . $stat ['size'] : ($exists ? 'file' : 'missing');
+		$local_key = $rp . '|' . $token;
+		$apcu_on = $exists && !empty($stat ['ino']) && function_exists('is_apcu_on') && is_apcu_on();
+		$apcu_key = $apcu_on ? 'fp:ini:' . sha1($local_key) : null;
 
 		// per-Request-Cache
-		if (isset($cache [$local_key])) {
-			$this->_iniParsedArray = $cache [$local_key];
+		if (isset(self::$cache [$local_key])) {
+			$this->_iniParsedArray = self::$cache [$local_key];
 			return;
 		}
 
@@ -50,7 +42,7 @@ class iniParser {
 		if ($apcu_on) {
 			$v = apcu_get($apcu_key, $hit);
 			if ($hit && is_array($v)) {
-				$this->_iniParsedArray = $cache [$local_key] = $v;
+				$this->_iniParsedArray = self::$cache [$local_key] = $v;
 				return;
 			}
 		}
@@ -60,16 +52,15 @@ class iniParser {
 		if ($exists) {
 			$fh = @fopen($rp, "rb");
 			if ($fh) {
-				if (@flock($fh, LOCK_SH)) {
+				// Some shared hosts disable flock. Read through the open handle there.
+				if (!function_exists('flock') || @flock($fh, LOCK_SH)) {
 					while (($line = fgets($fh)) !== false) {
 						$file_content [] = rtrim($line, "\r\n");
 					}
-					@flock($fh, LOCK_UN);
 				} else {
 					$raw = io_load_file($rp);
 					$file_content = is_string($raw) ? explode("\n", str_replace(array("\r\n", "\r"), "\n", $raw)) : array();
 				}
-				@flock($fh, LOCK_UN);
 				fclose($fh);
 			} else {
 				$raw = io_load_file($rp);
@@ -99,16 +90,16 @@ class iniParser {
 				$lhs = isset($line_arr [0]) ? trim($line_arr [0]) : '';
 				// If the line doesn't match the var=value pattern, or if it's a comment then add it without a key.
 				if (isset($line_arr [1]) && !(substr($lhs, 0, 2) === '//' || substr($lhs, 0, 1) === ';')) {
-					$this->_iniParsedArray [$cur_sec] [$line_arr [0]] = $line_arr [1];
+					$this->_iniParsedArray [$cur_sec] [$lhs] = $line_arr [1];
 				} else {
 					$this->_iniParsedArray [] = $line_arr [0];
 				}
 			}
 		}
 		// Fill caches
-		$cache [$local_key] = $this->_iniParsedArray;
+		self::$cache [$local_key] = $this->_iniParsedArray;
 		if ($apcu_on) {
-			// TTL short; mtime/size in key
+			// Short TTL, keyed by file identity and metadata.
 			@apcu_set($apcu_key, $this->_iniParsedArray, 600);
 		}
 	}
@@ -179,56 +170,71 @@ class iniParser {
 		if ($filename === null || $filename === '') {
 			$filename = $this->_iniFilename;
 		}
-		$tmpFile = $filename . '.tmp.' . getmypid() . '.' . uniqid('', true);
 		$dir = dirname($filename);
 		if (!@is_dir($dir) || !@is_writable($dir)) {
 			return false;
 		}
-		$lock = @fopen($filename . '.lock', 'c');
-		if ($lock) {
-			@flock($lock, LOCK_EX);
+		$data = '';
+		foreach ($this->_iniParsedArray as $section => $array) {
+			if (!is_array($array)) {
+				$data .= $array . "\n";
+				continue;
+			}
+			$data .= '[' . $section . "]\n";
+			foreach ($array as $key => $value) {
+				$data .= $key . '=' . $value . "\n";
+			}
 		}
-		$SFfdescriptor = @fopen($tmpFile, "wb");
-		if (!$SFfdescriptor) {
-			if ($lock) {
-				@flock($lock, LOCK_UN);
+
+		// Each writer owns a new file. Publish only a complete snapshot.
+		// Keep the existing writer lock when supported. Never unlink the target.
+		$tmp = $dir . '/.seometa-' . bin2hex(random_bytes(12)) . '.tmp';
+		$lock = null;
+		$staged = false;
+		try {
+			if (function_exists('flock')) {
+				$lock = @fopen($filename . '.lock', 'c');
+				if (!$lock || !@flock($lock, LOCK_EX)) {
+					return false;
+				}
+			}
+			$stream = @fopen($tmp, 'xb');
+			if (!$stream) {
+				return false;
+			}
+			$staged = true;
+			try {
+				if (@fwrite($stream, $data) !== strlen($data) || !@fflush($stream)) {
+					return false;
+				}
+			} finally {
+				$closed = fclose($stream);
+			}
+			if (!$closed) {
+				return false;
+			}
+			// A concurrent Windows reader or writer may briefly prevent replacement.
+			for ($delay = 1000; !@rename($tmp, $filename); $delay *= 2) {
+				if (PHP_OS_FAMILY !== 'Windows' || $delay > 32000 || !function_exists('usleep')) {
+					return false;
+				}
+				usleep($delay);
+			}
+			$staged = false;
+			if (function_exists('chmod')) {
+				@chmod($filename, FILE_PERMISSIONS);
+			}
+			clearstatcache(true, $filename);
+			self::$cache = array();
+			return true;
+		} finally {
+			if ($staged) {
+				@unlink($tmp);
+			}
+			if (is_resource($lock)) {
 				fclose($lock);
 			}
-			return false;
 		}
-		// blocking exclusive lock
-		if (!@flock($SFfdescriptor, LOCK_EX)) {
-			fclose($SFfdescriptor);
-			@unlink($tmpFile);
-			return false;
-		}
-		foreach ($this->_iniParsedArray as $section => $array) {
-			fwrite($SFfdescriptor, "[" . $section . "]\n");
-			foreach ($array as $key => $value) {
-				fwrite($SFfdescriptor, $key . ' = ' . $value . "\n");
-			}
-			fwrite($SFfdescriptor, "\n");
-		}
-		fflush($SFfdescriptor);
-		@flock($SFfdescriptor, LOCK_UN);
-		fclose($SFfdescriptor);
-
-		$ok = @rename($tmpFile, $filename);
-		if (!$ok) {
-			@unlink($filename);
-			$ok = @rename($tmpFile, $filename);
-		}
-		if (!$ok) {
-			@unlink($tmpFile);
-			return false;
-		}
-		@chmod($filename, FILE_PERMISSIONS);
-		if ($lock) {
-			@flock($lock, LOCK_UN);
-			fclose($lock);
-		}
-		clearstatcache(true, $filename);
-		return true;
 	}
 
 }

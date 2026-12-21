@@ -7,8 +7,7 @@
 
 .mastodon-profile-widget {
 	max-width: 100%;
-	overflow-wrap: anywhere;
-	word-wrap: break-word;
+	overflow-wrap: break-word;
 	word-break: normal;
 	line-height: 1.35;
 }

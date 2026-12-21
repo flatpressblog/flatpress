@@ -6,7 +6,7 @@
  * Name: Stringendo
  * Theme: Leggero
  * Author: Fraenkiman
- * Version: 1.5.0
+ * Version: 1.5.5
  * Module: globals.css
  *
  * Global helpers and cross-template components.
@@ -16,8 +16,10 @@
  * Slightly "smoother" scrolling behavior.
  * Ensures accessibility (prefers-reduced-motion).
  */
-html {
-	scroll-behavior: smooth;
+@media (prefers-reduced-motion: no-preference) {
+	html {
+		scroll-behavior: smooth;
+	}
 }
 
 /**
@@ -26,12 +28,6 @@ html {
  */
 html.fp-smooth-scroll {
 	scroll-behavior: auto;
-}
-
-@media (prefers-reduced-motion: reduce) {
-	html {
-		scroll-behavior: auto;
-	}
 }
 
 /* Alignment helpers used across FlatPress templates and plugins */
@@ -53,7 +49,7 @@ ul.msgs,
 	list-style: none;
 	border-radius: var(--fp-radius-sm, 10px);
 	border: 1px solid var(--fp-border, #e2e8f0);
-	box-shadow: var(--fp-shadow-sm, 0 2px 10px rgba(2, 6, 23, 0.06));
+	box-shadow: 0 var(--fp-shadow-y, 2px) var(--fp-shadow-blur, 10px) var(--fp-shadow-color, rgba(2, 6, 23, .06));
 }
 
 ul.msgs li {
@@ -61,22 +57,22 @@ ul.msgs li {
 }
 
 .errors {
-	border-color: rgba(220, 38, 38, .25);
-	background: rgb(254 226 226);
-	color: #7f1d1d;
+	border-color: var(--fp-error-border-color, rgba(220, 38, 38, .25));
+	background: var(--fp-error-background, rgb(254 226 226));
+	color: var(--fp-error-color, #7f1d1d);
 }
 
 .warnings {
-	border-color: rgba(202, 138, 4, .25);
-	background: rgba(254, 243, 199);
-	color: #78350f;
+	border-color: var(--fp-warning-border-color, rgba(202, 138, 4, .25));
+	background: var(--fp-warning-background, rgba(254, 243, 199));
+	color: var(--fp-warning-color, #78350f);
 }
 
 .notifications,
 .enabled {
-	border-color: rgba(22, 163, 74, .25);
-	background: rgba(220, 252, 231);
-	color: #14532d;
+	border-color: var(--fp-success-border-color, rgba(22, 163, 74, .25));
+	background: var(--fp-success-background, rgba(220, 252, 231));
+	color: var(--fp-success-color, #14532d);
 }
 
 .errors a,
@@ -84,12 +80,14 @@ ul.msgs li {
 .notifications a,
 .enabled a {
 	color: inherit;
+	background-color: transparent;
 	font-weight: 600;
 }
 
 .field-error {
-	border-color: rgba(220, 38, 38, .55) !IMPORTANT;
-	background: rgba(254, 226, 226) !IMPORTANT;
+	border-color: var(--fp-field-error-border-color, rgba(220, 38, 38, .55)) !IMPORTANT;
+	background: var(--fp-field-error-background, rgba(254, 226, 226)) !IMPORTANT;
+	color: var(--fp-text, #0f172a);
 }
 
 /* Small utility classes often used in templates */
@@ -148,6 +146,7 @@ ul.msgs li {
 .bb-btn-tlb button.bb-button:hover,
 .emoticons button[type="button"]:not(.bb-button):hover {
 	background: var(--fp-surface, #ffffff);
+	color: var(--fp-text, #0f172a);
 	border-color: rgba(var(--fp-accent-3-rgb, 255, 140, 0), .45);
 	box-shadow: 0 0 0 4px rgba(var(--fp-accent-3-rgb, 255, 140, 0), .12);
 }
@@ -177,50 +176,42 @@ ul.msgs li {
 }
 
 @media (prefers-color-scheme: dark) {
-	.bb-btn-tlb p .bb-button,
-	.bb-btn-tlb button.bb-button {
+	body .bb-btn-tlb p .bb-button,
+	body .bb-btn-tlb button.bb-button {
 		background: var(--fp-accent-gradient, linear-gradient(135deg, #b36b18 0%, #f0b35f 100%));
 		border-color: rgba(var(--fp-accent-2-rgb, 183, 116, 40), 0.55);
 		color: var(--fp-button-text, #000000);
+		background-color: transparent;
 		box-shadow: 0 8px 18px rgba(0, 0, 0, 0.22);
 	}
 
-	.bb-btn-tlb p .bb-button:hover,
-	.bb-btn-tlb button.bb-button:hover {
+	body .bb-btn-tlb p .bb-button:hover,
+	body .bb-btn-tlb button.bb-button:hover {
 		background: var(--fp-accent-gradient-hover, linear-gradient(135deg, #c67a27 0%, #ffd39d 100%));
 		border-color: rgba(var(--fp-accent-2-rgb, 183, 116, 40), 0.65);
 		color: var(--fp-button-text, #000000);
+		background-color: transparent;
 		box-shadow: 0 0 0 4px rgba(var(--fp-accent-3-rgb, 240, 179, 95), 0.16), 0 10px 22px rgba(0, 0, 0, 0.28);
 	}
 
-	.bb-btn-tlb p .bb-button:focus-visible,
-	.bb-btn-tlb button.bb-button:focus-visible {
+	body .bb-btn-tlb p .bb-button:focus-visible,
+	body .bb-btn-tlb button.bb-button:focus-visible {
 		outline: none;
 		border-color: rgba(var(--fp-focus-rgb, 139, 194, 255), 0.68);
 		box-shadow: 0 0 0 4px rgba(var(--fp-focus-rgb, 139, 194, 255), 0.18), 0 10px 22px rgba(0, 0, 0, 0.28);
 	}
 
-	.errors {
-		border-color: rgba(248, 113, 113, 0.42);
-		background: rgba(127, 29, 29, 0.28);
-		color: #fecaca;
-	}
-
-	.warnings {
-		border-color: rgba(245, 158, 11, 0.4);
-		background: rgba(120, 53, 15, 0.28);
-		color: #fde68a;
-	}
-
-	.notifications,
-	.enabled {
-		border-color: rgba(74, 222, 128, 0.36);
-		background: rgba(20, 83, 45, 0.28);
-		color: #bbf7d0;
-	}
-
-	.field-error {
-		border-color: rgba(248, 113, 113, 0.65) !IMPORTANT;
-		background: rgba(127, 29, 29, 0.36) !IMPORTANT;
+	:root {
+		--fp-error-border-color: rgba(248, 113, 113, 0.42);
+		--fp-error-background: rgba(127, 29, 29, 0.28);
+		--fp-error-color: #fecaca;
+		--fp-warning-border-color: rgba(245, 158, 11, 0.4);
+		--fp-warning-background: rgba(120, 53, 15, 0.28);
+		--fp-warning-color: #fde68a;
+		--fp-success-border-color: rgba(74, 222, 128, 0.36);
+		--fp-success-background: rgba(20, 83, 45, 0.28);
+		--fp-success-color: #bbf7d0;
+		--fp-field-error-border-color: rgba(248, 113, 113, 0.65);
+		--fp-field-error-background: rgba(127, 29, 29, 0.36);
 	}
 }

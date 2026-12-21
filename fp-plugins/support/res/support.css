@@ -7,6 +7,7 @@
 }
 
 .support-data h2 {
+	background-color: #fff;
 	font-family: open-sans, sans-serif !IMPORTANT;
 	color: #000000 !IMPORTANT;
 	margin-bottom: 0 !IMPORTANT;
@@ -16,6 +17,7 @@
 }
 
 .support-data h3 {
+	background-color: #fff;
 	font-family: open-sans, sans-serif !IMPORTANT;
 	font-style: normal !IMPORTANT;
 	font-size: 1.4em !IMPORTANT;
@@ -25,7 +27,6 @@
 
 .support-data p {
 	line-height: unset !IMPORTANT;
-	margin-top: unset !IMPORTANT;
 	font-family: open-sans, sans-serif !IMPORTANT;
 	font-style: normal !IMPORTANT;
 	font-size: 1em !IMPORTANT;
@@ -48,21 +49,24 @@
 
 /* Colored output */
 .support-data .error {
+	background-color: #fff;
 	color: #990000
 }
 
 .support-data .attention {
+	background-color: #fff;
 	color: #D35400
 }
 
 .support-data .success {
+	background-color: #fff;
 	color: #0E7924
 }
 
 /* hidden code block - only becomes visible when pasted - onion juice ink - magic */
 .support-data .codeblock {
+	color: inherit;
 	background-color: #ffffff !IMPORTANT;
 	margin: 0 !IMPORTANT;
 	font-size: 0px !IMPORTANT
 }
-

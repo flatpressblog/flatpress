@@ -9,11 +9,9 @@
  * @return bool
  */
 function io_write_file($filename, $data, $options = []) {
-	$oldUmask = @umask(0077);
 	$dir = dirname($filename);
 	$setup = defined('FP_SETUP_ACTIVE') && FP_SETUP_ACTIVE && function_exists('setup_filesystem');
 	if ($setup && !setup_filesystem()->safe($filename)) {
-		@umask($oldUmask);
 		return false;
 	}
 
@@ -22,21 +20,19 @@ function io_write_file($filename, $data, $options = []) {
 	$invalidateOpcache = !empty($options ['invalidate_opcache']);
 
 	if (!fs_mkdir($dir)) {
-		@umask($oldUmask);
 		return false;
 	}
 
 	// PHP payloads retain a PHP extension while staged; never serve their source as .tmp.
 	$tmp = $dir . '/.' . basename($filename) . '.' . bin2hex(random_bytes(6)) . '.tmp' . (substr($filename, -4) === '.php' ? '.php' : '');
-	$f = @fopen($tmp, 'xb');
+	$mask = null;
+	$f = fs_open_masked($tmp, 'xb', fs_private_file_mode(), $mask);
 	if (!$f) {
-		@umask($oldUmask);
 		return false;
 	}
 	if ($setup && !setup_filesystem()->apply($tmp, setup_path_mode($filename, false), true)) {
 		fclose($f);
 		@unlink($tmp);
-		@umask($oldUmask);
 		return false;
 	}
 	stream_set_write_buffer($f, 0);
@@ -47,7 +43,6 @@ function io_write_file($filename, $data, $options = []) {
 		if ($n === false || $n === 0) {
 			fclose($f);
 			@unlink($tmp);
-			@umask($oldUmask);
 			return false;
 		}
 		$pos += $n;
@@ -59,28 +54,36 @@ function io_write_file($filename, $data, $options = []) {
 	fclose($f);
 	if (!$ok) {
 		@unlink($tmp);
-		@umask($oldUmask);
 		return false;
 	}
 
+	// Set permissions before publishing. Never chmod a successor after a rename.
+	if (!$setup && DIRECTORY_SEPARATOR !== '\\' && function_exists('chmod')) {
+		$mode = fs_write_mode($filename, $mask);
+		$current = function_exists('fileperms') ? @fileperms($tmp) : false;
+		if ($mask === null && $current !== false) {
+			$mode &= $current;
+		}
+		if ($current === false || ($current & 0777) !== $mode) {
+			if (!@chmod($tmp, $mode) && ($current === false || ($current & 0777 & ~$mode) !== 0)) {
+				@unlink($tmp);
+				return false;
+			}
+		}
+	}
 	$mv = @rename($tmp, $filename);
-	if (!$mv && !$setup && empty($options ['preserve_existing']) && is_file($tmp)) {
+	if (!$mv && DIRECTORY_SEPARATOR === '\\' && !$setup && empty($options ['preserve_existing']) && is_file($tmp)) {
 		@unlink($filename);
 		$mv = @rename($tmp, $filename) ?: (@copy($tmp, $filename) && @unlink($tmp));
 	}
 	if (!$mv) {
 		@unlink($tmp);
-		@umask($oldUmask);
 		return false;
 	}
 
-	if (!$setup && function_exists('chmod')) {
-		@chmod($filename, FILE_PERMISSIONS);
-	}
 	if ($invalidateOpcache && function_exists('opcache_invalidate')) {
 		@opcache_invalidate($filename, true);
 	}
-	@umask($oldUmask);
 	return true;
 }
 

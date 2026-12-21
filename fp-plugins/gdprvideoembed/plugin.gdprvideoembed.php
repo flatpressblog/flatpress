@@ -4,7 +4,7 @@
  * Plugin URI: https://www.flatpress.org
  * Description: Simple two-click solution for GDPR-compliant embedding of YouTube, Facebook and Vimeo videos. Part of the standard distribution.
  * Author: FlatPress
- * Version: 1.1.2
+ * Version: 1.1.3
  * Author URI: https://www.flatpress.org
  */
 function plugin_gdprvideoembed_setup() {
@@ -43,33 +43,31 @@ function plugin_gdprvideoembed_head() {
 	$css = utils_asset_ver($plugindir . 'res/gdpr-video-embed.css.php', SYSTEM_VER);
 	$js = utils_asset_ver($plugindir . 'res/gdpr-video-embed.js', SYSTEM_VER);
 
+	// Hints contain translated HTML. Keep the other labels as text.
+	$escape = static function ($value) {
+		return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+	};
+	$providers = [
+		'youtube' => [$head_youtube, $hint_youtube, $link_title_youtube, 'https://youtu.be/%id%'],
+		'vimeo' => [$head_vimeo, $hint_vimeo, $link_title_vimeo, 'https://vimeo.com/%id%'],
+		'facebook' => [$head_facebook, $hint_facebook, $link_title_facebook, '%video_url%']
+	];
+	$text = [];
+	foreach ($providers as $provider => [$heading, $hint, $title, $url]) {
+		$text [$provider] = '<strong>' . $escape($heading) . '</strong><div>' . $hint . '</div>' .
+			'<a class="video-link" href="' . $url . '" rel="noopener" target="_blank" title="' . $escape($title) . '">' .
+			$escape($link) . ': ' . $url . '</a><button title="' . $escape($button_title) . '">' . $escape($button) . '</button>';
+	}
+
+	// Serialize the complete configuration once, including quotes in translations.
+	$config = json_encode(['text' => $text], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE);
+
 	echo '
 		<!-- BOF GDPR Video embed -->
 		<link rel="stylesheet" type="text/css" href="' . $css . '">
 		<script nonce="' . $random_hex . '" src="' . $js . '"></script>
 		<script nonce="' . $random_hex . '">
-			/**
-			 * GDPR-Video-Embed | dynamic part
-			 */
-			window.gdprConfig = {
-				text: {
-					youtube: \'<strong>' . $head_youtube . '</strong>' . //
-						'<div>' . $hint_youtube . '</div>' . //
-						'<a class="video-link" href="https://youtu.be/%id%" rel="noopener" target="_blank" ' . //
-						'title="' . $link_title_youtube . '">' . $link . ': https://youtu.be/%id%</a>' . //
-						'<button title="' . $button_title . '">' . $button . '</button>\',
-					vimeo: \'<strong>' . $head_vimeo . '</strong>' . //
-						'<div>' . $hint_vimeo . '</div>' . //
-						'<a class="video-link" href="https://vimeo.com/%id%" rel="noopener" target="_blank" ' . //
-						'title="' . $link_title_vimeo . '">' . $link . ': https://vimeo.com/%id%</a>' . //
-						'<button title="' . $button_title . '">' . $button . '</button>\',
-					facebook: \'<strong>' . $head_facebook . '</strong>' . //
-						'<div>' . $hint_facebook . '</div>' . //
-						'<a class="video-link" href="%video_url%" rel="noopener" target="_blank" ' . //
-						'title="' . $link_title_facebook . '">' . $link . ': %video_url%</a>' . //
-						'<button title="' . $button_title . '">' . $button . '</button>\'
-				}
-			};
+			window.gdprConfig = ' . $config . ';
 		</script>
 		<!-- EOF GDPR Video embed -->
 	';

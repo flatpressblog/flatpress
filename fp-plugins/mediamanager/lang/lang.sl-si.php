@@ -15,6 +15,7 @@ $lang ['admin'] ['uploader'] ['mediamanager'] = array(
 	'coltype' => 'Vrsta',
 	'colmtime' => 'Naloženo',
 	'colusecount' => '# uporab',
+	'colaction' => 'Dejanje',
 	'nofiles' => 'Ni naloženih datotek.',
 	'loadfile' => 'Naloži datoteko',
 

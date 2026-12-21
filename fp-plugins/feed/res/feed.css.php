@@ -36,7 +36,7 @@ $url = BLOG_BASEURL . PLUGINS_DIR . 'feed/res/';
 }
 
 [class^="icon-"]:before, [class*=" icon-"]:before {
-	font-family: "zocial";
+	font-family: "zocial", sans-serif;
 	font-style: normal;
 	font-weight: normal;
 	speak: never;
@@ -62,9 +62,6 @@ $url = BLOG_BASEURL . PLUGINS_DIR . 'feed/res/';
 	/* you can be more comfortable with increased icons size */
 	/* font-size: 120%; */
 
-	/* Font smoothing. That was taken from TWBS */
-	-webkit-font-smoothing: antialiased;
-	-moz-osx-font-smoothing: grayscale;
 
 	/* Uncomment for 3D effect */
 	/* text-shadow: 1px 1px 1px rgba(127, 127, 127, 0.3); */

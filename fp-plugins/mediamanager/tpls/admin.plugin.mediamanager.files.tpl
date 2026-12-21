@@ -33,19 +33,19 @@
 				<td>
 					&nbsp;
 				</td>
-				<td class="main-cell {if !empty($v.used_in_posts)}type-gallery{else}type-not-use{/if}">
+				<td data-label="{$plang.colname|escape:'html'}" class="main-cell {if !empty($v.used_in_posts)}type-gallery{else}type-not-use{/if}">
 					<a class="link-general" href="admin.php?p=uploader&action=mediamanager&gallery={$v.name|escape:'url'}">{$v.name}</a>
 				</td>
-				<td>
+				<td data-label="{$plang.colusecount|escape:'html'}">
 				{if $v.usecount>0}
 					<a class="link-general" href="search.php?q=images%2F{$v.name|escape:'url'}&stype=full&author=&cat=-1&phrasetype=all&Date_Day=&Date_Month=&Date_Year=&submit=Search">{$v.usecount}</a>
 				{else}
 					0
 				{/if}
 				</td>
-				<td>{$v.size}</td>
-				<td>{$v.mtime}</td>
-				<td>
+				<td data-label="{$plang.colsize|escape:'html'}">{$v.size}</td>
+				<td data-label="{$plang.colmtime|escape:'html'}">{$v.mtime}</td>
+				<td data-label="{$plang.colaction|default:''|escape:'html'}">
 					<a class="link-delete" href="{wp_nonce_url("{$mmbaseurl}&deletefile={$v.type}-{$v.name|escape:'url'}", 'mediamanager_deletefile')}">{$plang.delete}</a>
 				</td>
 			</tr>
@@ -63,8 +63,8 @@
 						&nbsp;
 					{/if}
 				</td>
-				<td class="main-cell type-{$v.type}"><a class="link-general{if $v.type=='images'} bbcode-popup{/if}" {if $v.type=='images'}rel="lightbox[mm]"{/if} data-mm-preview="{$v.url}" href="{$v.url}">{$v.name}</a></td>
-				<td>
+				<td data-label="{$plang.colname|escape:'html'}" class="main-cell type-{$v.type}"><a class="link-general{if $v.type=='images'} bbcode-popup{/if}" {if $v.type=='images'}rel="lightbox[mm]"{/if} data-mm-preview="{$v.url}" href="{$v.url}">{$v.name}</a></td>
+				<td data-label="{$plang.colusecount|escape:'html'}">
 				{if $v.usecount>0}
 					{assign var="vrel" value=$v.relpath|default:$v.name}
 					{assign var="vfolder" value=$v.relpath|default:''|regex_replace:"/\\/.+$/":""}
@@ -78,9 +78,9 @@
 					0
 				{/if}
 				</td>
-				<td>{$v.size}</td>
-				<td>{$v.mtime}</td>
-				<td>
+				<td data-label="{$plang.colsize|escape:'html'}">{$v.size}</td>
+				<td data-label="{$plang.colmtime|escape:'html'}">{$v.mtime}</td>
+				<td data-label="{$plang.colaction|default:''|escape:'html'}">
 					<a class="link-delete" href="{wp_nonce_url("{$mmbaseurl}&deletefile={$v.type}-{$v.name|escape:'url'}", 'mediamanager_deletefile')}">{$plang.delete}</a>
 				</td>
 			</tr>

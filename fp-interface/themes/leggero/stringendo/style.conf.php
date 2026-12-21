@@ -3,7 +3,7 @@
  * Style Name: Stringendo
  * Style URI: https://www.flatpress.org/
  * Description: Modern and responsive—featuring an energetic "Stringendo" accent palette, a smart widget bar, and light/dark mode.
- * Version:  1.5.0
+ * Version: 1.5.6
  * Author: Fraenkiman
  * Author URI: https://www.flatpress.org/
  */
@@ -11,7 +11,22 @@ $style ['name'] = 'Stringendo';
 $style ['author'] = 'Fraenkiman';
 $style ['www'] = 'https://www.flatpress.org/';
 
-$style ['version'] = '1.5.0';
+$style ['version'] = '1.5.6';
+
+// Load shared styles in order before theme_head_stylesheet (priority 10).
+if (function_exists('add_action')) {
+	add_action('wp_head', static function () use ($style) {
+		$base = theme_style_geturl('stringendo') . 'res/';
+		$files = array('common.css', 'globals.css');
+		if (!defined('MOD_ADMIN_PANEL')) {
+			$files [] = 'column.css';
+		}
+		foreach ($files as $file) {
+			$href = utils_asset_ver($base . $file, $style ['version']);
+			echo '<link media="screen" href="' . htmlspecialchars($href, ENT_QUOTES, 'UTF-8') . '" type="text/css" rel="stylesheet">' . "\n";
+		}
+	}, 9, 0);
+}
 
 /**
  * Admin enhancement: add responsive viewport meta in the admin <head> only for Stringendo.
@@ -160,8 +175,8 @@ if (!defined('MOD_ADMIN_PANEL') && function_exists('add_action')) {
 	add_action('wp_head', 'stringendo_wp_footer_overflow_widgets', 3);
 }
 
-$style ['style_def'] = 'style.css';
-$style ['style_admin'] = 'admin.css';
-$style ['style_print'] = 'print.css';
+$style ['style_def'] = 'style.css?style=' . $style ['version'];
+$style ['style_admin'] = 'admin.css?admin=' . $style ['version'];
+$style ['style_print'] = 'print.css?print=' . $style ['version'];
 $style ['style'] = 'default';
 ?>
