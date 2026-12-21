@@ -49,7 +49,7 @@ function plugin_cookiebanner_langval($value, $default = '') {
 function plugin_cookiebanner_head() {
 	$pdir = plugin_geturl('cookiebanner');
 	$random_hex = RANDOM_HEX;
-	$version = SYSTEM_VER . '-1.0.8';
+	$version = SYSTEM_VER;
 	$css = utils_asset_ver($pdir . 'res/cookiebanner.css', $version);
 	$js = utils_asset_ver($pdir . 'res/cookiebanner.js', $version);
 	echo '
