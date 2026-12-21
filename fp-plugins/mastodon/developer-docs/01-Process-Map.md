@@ -140,7 +140,7 @@ stale instance information. See [budgets and refresh policy](04-API-Compatibilit
 ```mermaid
 flowchart TD
 	Verify[verify_credentials]
-	Pages[GET account statuses pages]
+	Pages[Read bounded account pages using min_id after bootstrap]
 	Direct[Optional exclude_direct=true when 4.6/API-v10 support is cached]
 	DirectFallback[Retry once without exclude_direct on compatible rejection]
 	Filter{Importable? public or unlisted within window}
@@ -155,11 +155,13 @@ flowchart TD
 	Conflict{Remote ID already owned by another local comment?}
 	Desc[Import descendants as comments]
 	Recheck[Queue pending recheck if parent unavailable]
-	State[Update mappings stats last_remote_status_id]
+	State[Update mappings and stats. Commit status cursor after successful remote pass]
 
 	Verify --> Pages --> Direct
-	Direct --> Filter
-	Direct -- 400/405/422 rejection --> DirectFallback --> Filter
+	Direct --> Valid{Complete valid batch?}
+	Direct -- 400/405/422 rejection --> DirectFallback --> Valid
+	Valid -- no --> Failed[Fail remote pass and retain status cursor]
+	Valid -- yes --> Filter
 	Filter -- no --> State
 	Filter -- yes --> Known
 	Known -- top-level --> MissingEntry

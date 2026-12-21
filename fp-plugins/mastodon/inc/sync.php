@@ -1506,10 +1506,10 @@ function plugin_mastodon_import_remote_notification_context(&$options, &$state, 
  * @param array<string, string> $options
  * @param array<string, mixed> $state
  * @param int $contextBudget
- * @return array<string, mixed> Contains used_contexts and refreshed_context_ids.
+ * @return array<string, mixed> Contains error, used_contexts and refreshed_context_ids.
  */
 function plugin_mastodon_process_remote_reply_notifications(&$options, &$state, $contextBudget) {
-	$resultSummary = array('used_contexts' => 0, 'refreshed_context_ids' => array());
+	$resultSummary = array('error' => '', 'used_contexts' => 0, 'refreshed_context_ids' => array());
 	if (!plugin_mastodon_should_sync_comments_and_replies($options)) {
 		return $resultSummary;
 	}
@@ -1523,23 +1523,16 @@ function plugin_mastodon_process_remote_reply_notifications(&$options, &$state, 
 	$sinceId = isset($state ['last_remote_notification_id']) ? (string) $state ['last_remote_notification_id'] : '';
 	$result = plugin_mastodon_fetch_reply_notifications($options, $sinceId);
 	if (empty($result ['ok'])) {
-		plugin_mastodon_log('Skipping reply-notification hints because notifications could not be fetched');
+		$resultSummary ['error'] = 'notifications_' . $result ['error'];
 		return $resultSummary;
 	}
-	$items = isset($result ['items']) && is_array($result ['items']) ? $result ['items'] : array();
-	$maxProcessedNotificationId = $sinceId;
+	$lastProcessedId = $sinceId;
 	$usedContexts = 0;
 	$refreshedContextIds = array();
-	foreach ($items as $notification) {
-		if (!is_array($notification)) {
-			continue;
-		}
-		$notificationId = isset($notification ['id']) ? (string) $notification ['id'] : '';
-		$type = isset($notification ['type']) ? (string) $notification ['type'] : '';
+	foreach ($result ['items'] as $notification) {
+		$notificationId = $notification ['id'];
+		$type = $notification ['type'];
 		$status = isset($notification ['status']) && is_array($notification ['status']) ? $notification ['status'] : array();
-		if ($notificationId === '') {
-			continue;
-		}
 		$processed = false;
 		if ($type !== 'mention' || empty($status ['id']) || empty($status ['in_reply_to_id'])) {
 			$processed = true;
@@ -1555,20 +1548,27 @@ function plugin_mastodon_process_remote_reply_notifications(&$options, &$state, 
 				}
 				$processed = true;
 			} elseif ($usedContexts < $contextBudget) {
-				$context = plugin_mastodon_fetch_status_context($options, (string) $status ['id']);
+				$contextError = '';
+				$context = plugin_mastodon_fetch_status_context($options, (string) $status ['id'], $contextError);
 				$usedContexts++;
+				if ($contextError !== '') {
+					$resultSummary ['error'] = $contextError;
+					break;
+				}
 				if (plugin_mastodon_import_remote_notification_context($options, $state, $status, $context, $refreshedRemoteEntryId) && $refreshedRemoteEntryId !== '') {
 					$refreshedContextIds [$refreshedRemoteEntryId] = true;
 				}
 				$processed = true;
 			}
 		}
-		if ($processed && ($maxProcessedNotificationId === '' || strcmp($notificationId, $maxProcessedNotificationId) > 0)) {
-			$maxProcessedNotificationId = $notificationId;
+		if (!$processed) {
+			// Do not let a later, cheaper hint jump over a deferred context.
+			break;
 		}
+		$lastProcessedId = $notificationId;
 	}
-	if ($maxProcessedNotificationId !== $sinceId) {
-		$state ['last_remote_notification_id'] = $maxProcessedNotificationId;
+	if ($lastProcessedId !== $sinceId) {
+		$state ['last_remote_notification_id'] = $lastProcessedId;
 	}
 	$resultSummary ['used_contexts'] = $usedContexts;
 	$resultSummary ['refreshed_context_ids'] = array_keys($refreshedContextIds);
@@ -1803,20 +1803,19 @@ function plugin_mastodon_sync_remote_to_local(&$options, &$state, $force = true)
 
 	$accountId = (string) $verify ['json'] ['id'];
 	$sinceId = isset($state ['last_remote_status_id']) ? (string) $state ['last_remote_status_id'] : '';
-	$statuses = plugin_mastodon_fetch_account_statuses($options, $accountId, $sinceId);
+	$batch = plugin_mastodon_fetch_account_statuses($options, $accountId, $sinceId);
+	if (!$batch ['ok']) {
+		$state ['last_error'] = plugin_mastodon_rate_limit_state_error() ?: 'account_statuses_' . $batch ['error'];
+		return false;
+	}
 	$syncCommentsAndReplies = plugin_mastodon_should_sync_comments_and_replies($options);
 	$refreshedContextIds = array();
 
-	$maxRemoteId = $sinceId;
-	foreach ($statuses as $status) {
+	$lastRemoteId = $sinceId;
+	foreach ($batch ['items'] as $status) {
 		plugin_mastodon_extend_time_limit(120);
-		if (!is_array($status) || empty($status ['id'])) {
-			continue;
-		}
 		$statusId = (string) $status ['id'];
-		if ($maxRemoteId === '' || strcmp($statusId, $maxRemoteId) > 0) {
-			$maxRemoteId = $statusId;
-		}
+		$lastRemoteId = $statusId;
 		if (!plugin_mastodon_remote_status_is_importable($status)) {
 			plugin_mastodon_log('Skipping non-public remote status ' . $statusId . ' with visibility ' . plugin_mastodon_remote_status_visibility($status));
 			continue;
@@ -1843,6 +1842,10 @@ function plugin_mastodon_sync_remote_to_local(&$options, &$state, $force = true)
 	if ($syncCommentsAndReplies) {
 		$contextLimit = plugin_mastodon_old_thread_context_rotation_limit($options);
 		$notificationSummary = plugin_mastodon_process_remote_reply_notifications($options, $state, $contextLimit);
+		if ($notificationSummary ['error'] !== '') {
+			$state ['last_error'] = plugin_mastodon_rate_limit_state_error() ?: $notificationSummary ['error'];
+			return false;
+		}
 		$notificationContextRequests = isset($notificationSummary ['used_contexts']) ? (int) $notificationSummary ['used_contexts'] : 0;
 		if (!empty($notificationSummary ['refreshed_context_ids']) && is_array($notificationSummary ['refreshed_context_ids'])) {
 			foreach ($notificationSummary ['refreshed_context_ids'] as $refreshedContextId) {
@@ -1860,13 +1863,13 @@ function plugin_mastodon_sync_remote_to_local(&$options, &$state, $force = true)
 		}
 	}
 
-	if ($maxRemoteId !== '') {
-		$state ['last_remote_status_id'] = $maxRemoteId;
-	}
 	$rateLimitError = plugin_mastodon_rate_limit_state_error();
 	if ($rateLimitError !== '') {
 		$state ['last_error'] = $rateLimitError;
 		return false;
+	}
+	if ($lastRemoteId !== '') {
+		$state ['last_remote_status_id'] = $lastRemoteId;
 	}
 	return true;
 }

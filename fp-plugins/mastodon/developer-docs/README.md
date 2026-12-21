@@ -46,23 +46,28 @@ protect the import/deletion boundary.
 
 The plugin code should remain compatible with:
 
-- PHP 7.2 through PHP 8.5.
-- Smarty 4.x/5.x admin template usage, including Smarty 5.8.5.
+- PHP 7.2 through PHP 8.6 (static compatibility target).
+- Smarty 4.x/5.x admin template syntax. Snapshot 3537 bundles Smarty 5.9.1.
 - PHPStan Level 5 style expectations: normalize mixed arrays, avoid ambiguous return shapes where practical, and keep side effects explicit.
 - Shared hosting constraints: non-blocking locks, finite request budgets, finite media/delete windows, no unbounded background loops.
 
+Plugin 2.8.5 uses bounded forward paging for account statuses and mention hints.
+See [API compatibility](04-API-Compatibility.md#import-pagination),
+[cursor recovery](02-State-Model.md#import-cursors) and
+[offline coverage](05-Regression-Test-Matrix.md#import-pagination-regressions).
+
 ## Static analysis
 
-Run the combined Mastodon plugin and simulator analysis from the FlatPress root:
+Run the extended project analysis from the FlatPress root. Include both Mastodon test scripts explicitly.
 
 ```bash
-php -d memory_limit=4800M .dist/phpstan.phar analyse -c .dist/phpstan.neon.dist --level=5 --memory-limit=4800M fp-plugins/mastodon/plugin.mastodon.php fp-plugins/mastodon/inc fp-plugins/mastodon/developer-docs/check-consistency.php fp-plugins/mastodon/regression-test/simulate_mastodon_plugin.ph_
+php -d memory_limit=4800M .dist/phpstan.phar analyse -c .dist/phpstan.neon.dist --level=5 --memory-limit=4800M --debug --no-progress --no-ansi --error-format=raw . fp-plugins/mastodon/regression-test/simulate_mastodon_plugin.ph_ fp-plugins/mastodon/regression-test/media-transport-test.ph_
 ```
 
 The combined analysis exceeded 3200 MB in the verified PHP 8.5.5 Windows run;
-4800 MB was sufficient. `--debug --no-progress` may be added for serial analysis.
+4800 MB was sufficient. Run the simulator and static analysis sequentially.
 
-The distributed configuration checks the declared PHP 7.2 through 8.6 range and scans Smarty 5.9.0 types without analyzing Smarty core itself.
+The distributed configuration checks the declared PHP 7.2 through 8.6 range and scans Smarty 5.9.1 types without analyzing Smarty core itself.
 
 ### PHPStan on an installed instance
 
@@ -128,5 +133,5 @@ verification commands and limits are in
 The same destination policy covers attachments, fallback URLs, video posters and profile
 avatars. Accepted status attachments receive generated filenames based on their verified
 content. See [the import flow and upgrade review](06-Process-Flow.md#review-existing-imports-after-an-upgrade)
-for publication and existing installations, and [the joint regression run](05-Regression-Test-Matrix.md#snapshot-3526-security-regression-run)
-for the two Mastodon fixes and the FlatPress comment-feed cache fix.
+for publication and existing installations. The [transport checks](05-Regression-Test-Matrix.md#media-verification-and-evidence-limitations)
+cover local HTTP and HTTPS fixtures.

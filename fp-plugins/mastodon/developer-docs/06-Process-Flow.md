@@ -548,7 +548,7 @@ flowchart TD
 	StatusNew["GET /api/v1/accounts/:id/statuses with exclude_direct=true"]
 	Reject{"Optional exclude_direct filter rejected?"}
 	StatusLegacy["GET /api/v1/accounts/:id/statuses without exclude_direct"]
-	StatusList["Account status page(s)"]
+	StatusList{"Valid bounded batch of account statuses?"}
 	Next{"Next top-level status?"}
 	Filter{"Visibility, reblog/reply, sync window and source mapping allow import?"}
 	SkipStatus["Aggregate skip reason"]
@@ -560,8 +560,8 @@ flowchart TD
 	Guard["Enter plugin-owned local-write guard"]
 	Save["entry_save imported entry"]
 	Ignore["entry_saved hook ignored by guard"]
-	Map["Store entries, entries_remote, last_remote_status_id and source metadata"]
-	Done["Remote-to-local status import complete"]
+	Map["Store entries, entries_remote and source metadata"]
+	Done["Commit last_remote_status_id after the remote pass succeeds"]
 
 	Start --> Gate
 	Gate -- "No: disable_remote_import" --> Skip
@@ -575,7 +575,8 @@ flowchart TD
 	Reject -- "No" --> StatusList
 	Capable -- "No" --> StatusLegacy
 	StatusLegacy --> StatusList
-	StatusList --> Next
+	StatusList -- "Yes, oldest first" --> Next
+	StatusList -- "No" --> Error
 	Next -- "No more statuses" --> Done
 	Next -- "Status available" --> Filter
 	Filter -- "No" --> SkipStatus --> Next
@@ -646,6 +647,9 @@ The notification pass is optional and runs only when old-thread reply checks are
 current stored OAuth scope set contains `read:notifications`. Direct mapped-parent notifications
 are imported without a context request. Unresolved notification replies can spend the same
 admin-configured old-thread context budget that normal rotation would otherwise use.
+Both lists follow the [same paging contract](04-API-Compatibility.md#import-pagination).
+When polling is enabled, a failed notification page stops the remote phase.
+The enclosing sync skips export and leaves the successful-run timestamp unchanged.
 
 ```mermaid
 flowchart TD
@@ -666,14 +670,21 @@ flowchart TD
 	ImportEnabled -- "No" --> SkipHints["Skip reply hints and context rotation"]
 	ImportEnabled -- "Yes" --> Scope
 	Scope -- "No" --> Rotate
-	Scope -- "Yes" --> Fetch --> Reply
+	Scope -- "Yes" --> Fetch --> Valid{"Valid mention batch?"}
+	Valid -- "No" --> Fail["Fail remote pass"]
+	Valid -- "Yes" --> Reply
 	Reply -- "No" --> Cursor
 	Reply -- "Yes" --> ParentKnown
 	ParentKnown -- "Yes" --> Direct --> Cursor
 	ParentKnown -- "No" --> Budget
-	Budget -- "Yes" --> Context --> ImportChain --> Cursor
-	Budget -- "No" --> Rotate
-	Cursor --> Rotate
+	Budget -- "Yes" --> Context --> Ready{"Context available?"}
+	Ready -- "Yes" --> ImportChain --> Cursor
+	Ready -- "404 or 410" --> Cursor
+	Ready -- "Other error" --> Fail
+	Budget -- "No" --> Defer["Retain this and subsequent hints for next run"]
+	Cursor --> More{"More hints?"}
+	More -- "Yes" --> Reply
+	More -- "No" --> Rotate
 ```
 
 ## 2. Text, URLs, tags, media, and companion plugins
@@ -1784,12 +1795,12 @@ isolation, invocation, output modes, memory policy and test evidence.
 
 ```mermaid
 flowchart TD
-    Script[Distributed simulator] --> Sandbox[Isolated filesystem and fixtures]
-    Sandbox --> Plugin[Load real plugin modules]
-    Plugin --> HTTP[Mocked Mastodon HTTP boundary]
-    HTTP --> Run[Run content and deletion paths]
-    Run --> Assert[Assert state files and captured requests]
-    Assert --> Summary[Status counters and cleanup]
+	Script[Distributed simulator] --> Sandbox[Isolated filesystem and fixtures]
+	Sandbox --> Plugin[Load real plugin modules]
+	Plugin --> HTTP[Mocked Mastodon HTTP boundary]
+	HTTP --> Run[Run content and deletion paths]
+	Run --> Assert[Assert state files and captured requests]
+	Assert --> Summary[Status counters and cleanup]
 ```
 
 ## 8. Operational guarantees and intentional behavior

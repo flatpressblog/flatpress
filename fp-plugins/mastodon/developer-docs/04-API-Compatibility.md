@@ -4,13 +4,38 @@
 
 The current plugin implementation is best described as:
 
-| Range       | Status                                                                                                                                                          |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `< 4.0.0`   | Not supported by the current documented plugin target because `/api/v2/instance` is the capability source and there is no `/api/v1/instance` API fallback.      |
-| `>= 4.0.0`  | Technical target. Core endpoints used by the plugin are available; newer capability fields may be missing and internal defaults apply.                          |
-| `>= 4.4.0`  | Recommended for full documented delete/media-cleanup behavior because `delete_media` on status delete and `DELETE /api/v1/media/:id` are documented from 4.4.0. |
-| `>= 4.6.0`  | Enables the privacy hardening `exclude_direct=true` for account-status imports when cached instance information or API version 10 confirms support.             |
-| 5.0 nightly | The More path is simulated through 5.0.0-nightly.2026-10-22; no new API contract is required. This is not a live-server certification.                          |
+| Range       | Status                                                                                                                                                                   |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `< 4.0.0`   | Not supported by the current documented plugin target because `/api/v2/instance` is the capability source and there is no `/api/v1/instance` API fallback.               |
+| `>= 4.0.0`  | Technical target. Core endpoints used by the plugin are available; newer capability fields may be missing and internal defaults apply.                                   |
+| `>= 4.4.0`  | Recommended for full documented delete/media-cleanup behavior because `delete_media` on status delete and `DELETE /api/v1/media/:id` are documented from 4.4.0.          |
+| `>= 4.6.0`  | Enables the privacy hardening `exclude_direct=true` for account-status imports when cached instance information or API version 10 confirms support.                      |
+| 5.0.0–5.0.4 | API version 12. Offline pagination tests cover each stable patch in this range. See the [regression matrix](05-Regression-Test-Matrix.md#import-pagination-regressions). |
+
+## Import pagination
+
+Both [account statuses](https://docs.joinmastodon.org/methods/accounts/) and
+[notifications](https://docs.joinmastodon.org/methods/notifications/) support
+exclusive forward paging. With a saved cursor, request the next rows using
+`min_id`. A request with `since_id` selects the newest rows above that
+boundary and can skip the middle of a backlog. See the server implementations
+in [4.0.0](https://github.com/mastodon/mastodon/blob/v4.0.0/app/models/concerns/paginable.rb)
+and [5.0.4](https://github.com/mastodon/mastodon/blob/v5.0.4/app/models/concerns/paginable.rb).
+
+Without a cursor the first request reads recent history. Full pages continue
+backward using `max_id` and the smallest ID on the preceding page. Each feed
+stops on a short page or after five pages by default (200 statuses or 150
+mentions). A larger incremental backlog continues on the next run. Keep
+the same boundary when retrying without `exclude_direct`. All requests
+pass through the existing rate guard.
+
+Both fetchers return `ok`, `items` and `error`. Each page requires HTTP 200
+and a JSON list with usable string IDs. Empty lists succeed. Transport failures,
+invalid JSON, objects, repeated IDs and nonadvancing numeric boundaries
+discard the entire batch. Errors use the feed prefix `account_statuses_` or
+`notifications_` plus `http_<code>` (0 for transport failures) or
+`invalid_page`. A specific rate-limit error takes precedence.
+See [cursor recovery](02-State-Model.md#import-cursors).
 
 ## More tag in entry exports
 
@@ -64,7 +89,7 @@ The optional `{comment_mastodon}` checkbox, authenticated-author exception and `
 | Instance info           | GET    | /api/v2/instance                        | 4.0.0; `api_versions` 4.3.0                       | Public                  | No `/api/v1/instance` API fallback; compact snapshots include status/media/translation/timeline/account limits, failures are negatively cached per PHP request, and safe defaults apply.                                                                   | plugin_mastodon_instance_document                                    |
 | Account statuses        | GET    | /api/v1/accounts/:id/statuses           | 0.0.0; `exclude_direct` 4.6.0 / API v10           | Public or read:statuses | Budgeted paging; known 4.6/API v10 servers receive `exclude_direct=true`; compatible-server 400/405/422 failures retry once without it; older or unknown support keeps the legacy query and local visibility filters still reject direct/private statuses. | plugin_mastodon_fetch_account_statuses                               |
 | Notifications           | GET    | /api/v1/notifications                   | 0.0.0; limit 80 from 4.1; `fallback` 4.6.0        | read:notifications      | Optional hint layer; skipped when the current app/token lacks the scope; 4.6 fallback payloads are ignored when a normal mention status is present.                                                                                                        | plugin_mastodon_fetch_reply_notifications                            |
-| Status context          | GET    | /api/v1/statuses/:id/context            | 0.0.0                                             | Public or read:statuses | Failures produce no descendants for that target; later rechecks may be queued.                                                                                                                                                                             | plugin_mastodon_fetch_status_context                                 |
+| Status context          | GET    | /api/v1/statuses/:id/context            | 0.0.0                                             | Public or read:statuses | A failed notification context is retried unless missing (404/410). Other context lookups remain best effort.                                                                                                                                               | plugin_mastodon_fetch_status_context                                 |
 | Single status           | GET    | /api/v1/statuses/:id                    | 0.0.0                                             | Public or read:statuses | 404/410 are treated as missing/deleted.                                                                                                                                                                                                                    | plugin_mastodon_fetch_status                                         |
 | Create status           | POST   | /api/v1/statuses                        | 0.0.0                                             | write:statuses          | No create fallback.                                                                                                                                                                                                                                        | plugin_mastodon_create_status                                        |
 | Edit status             | PUT    | /api/v1/statuses/:id                    | 3.5.0; `media_attributes` documented              | write:statuses          | No delete-and-redraft fallback. `api_versions[mastodon]` is preferred; otherwise human version >= 4.1.0 enables media-description updates.                                                                                                                 | plugin_mastodon_update_status                                        |
@@ -147,7 +172,7 @@ requests do not gain an additional forced instance lookup.
 | Name                                              | Value         | Purpose                                                                                                                         |
 | ------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | PLUGIN_MASTODON_DEFAULT_SYNC_TIME                 | 03:00         | Default scheduled sync time.                                                                                                    |
-| PLUGIN_MASTODON_MAX_STATUS_PAGES                  | 5             | Maximum account-status pages imported in one remote pass.                                                                       |
+| PLUGIN_MASTODON_MAX_STATUS_PAGES                  | 5             | Maximum pages per feed per remote pass (statuses and mentions separately).                                                      |
 | Mastodon account-status page limit                | 40            | The plugin requests the API maximum for /api/v1/accounts/:id/statuses.                                                          |
 | PLUGIN_MASTODON_IMPORTED_MEDIA_WIDTH              | 320           | Width used in imported FlatPress image markup.                                                                                  |
 | PLUGIN_MASTODON_PROFILE_AVATAR_MAX_BYTES          | 5 MiB         | Maximum accepted downloaded profile avatar size for the local widget cache.                                                     |
@@ -255,7 +280,7 @@ The existing DELETE capability logic remains authoritative: a present valid `api
 fallback use the 4.4.0 threshold. Unknown capability still permits the
 existing retry without the parameter after a legacy rejection. The tests additionally cover
 a temporary server error followed by retry and an already missing remote status.
-The status cursor and account-status capability gates remain unchanged.
+A filtered replay still counts as examined for the status cursor.
 
 Verified against the official [status deletion contract](https://docs.joinmastodon.org/methods/statuses/#delete):
 DELETE exists throughout the target range; the optional media parameter was added in 4.4.0.
