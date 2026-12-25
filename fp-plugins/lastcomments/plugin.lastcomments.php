@@ -13,47 +13,54 @@ define('LASTCOMMENTS_MAX', 8);
 define('LASTCOMMENTS_TRUNCATE_LENGTH', 64);
 
 /**
- * Function: plugin_lastcomments_widget
- *
- * Purpose:
- * This function generates the "Last Comments" widget for the FlatPress plugin.
- * It retrieves a list of recent comments from a cache file and builds an HTML list for display.
- * The function also handles updates to the cache file that tracks the count of comments, minimizing
- * unnecessary writes by only updating when the count changes.
- *
- * Workflow:
- * 1. Loads the cached comment count from `lastcomments_count.tmp`.
- * 2. Reads and unserializes the list of cached comments from `LASTCOMMENTS_CACHE_FILE`.
- * 3. Initializes the HTML content for the "Last Comments" widget.
- * 4. Iterates through the list of comments:
- *    - Queries the database for the corresponding entry.
- *    - Adds valid comments to the widget's HTML content.
- *    - Decrements the count for invalid or missing entries.
- * 5. If no comments are available, displays a "No Comments" message.
- * 6. Updates the `lastcomments_count.tmp` cache file only if the comment count has changed.
- *
- * Parameters:
- * None.
- *
- * Returns:
- * An array containing:
- * - `subject`: The widget's title.
- * - `content`: The HTML list of recent comments or a message indicating no comments.
+ * Keep the order of the last published comments, not a second copy of their
+ * text. Older installations may still have full rows in lastcomments.tmp.
  */
-function plugin_lastcomments_widget() {
-
-	$cache_file = CACHE_DIR . 'lastcomments_count.tmp';
-	// Load the saved value of the comments from the cache file
-	$cached_count = (int) io_load_file($cache_file);
-
-	if (false === ($f = io_load_file(LASTCOMMENTS_CACHE_FILE)) || empty(unserialize($f))) {
-		// No comments in cache
-		$list = array();
-	} else {
-		// If file exists and its correctly read, we get the stored list
-		// (it is stored in encoded form)
-		$list = unserialize($f);
+function plugin_lastcomments_index() {
+	$raw = io_load_file_uncached(LASTCOMMENTS_CACHE_FILE);
+	$rows = is_string($raw) ? @unserialize($raw, ['allowed_classes' => false]) : false;
+	$index = [];
+	if (is_array($rows)) {
+		foreach ($rows as $row) {
+			if (is_array($row) && isset($row ['entry'], $row ['id']) && is_string($row ['entry']) && is_string($row ['id'])) {
+				$index [$row ['entry'] . ':' . $row ['id']] = ['entry' => $row ['entry'], 'id' => $row ['id']];
+			}
+		}
 	}
+	return array_slice($index, -LASTCOMMENTS_MAX, null, true);
+}
+
+/**
+ * Resolve at most LASTCOMMENTS_MAX references once per request. Reload
+ * after changes in this request, including edits that keep the same ID.
+ */
+function plugin_lastcomments_list($reset = false) {
+	static $list = null;
+	if ($reset) {
+		$list = null;
+		return [];
+	}
+	if ($list === null) {
+		$list = [];
+		foreach (plugin_lastcomments_index() as $ref) {
+			$comment = comment_parse($ref ['entry'], $ref ['id'], true);
+			if (!is_array($comment) || !isset($comment ['name'], $comment ['content'], $comment ['date'])) {
+				continue;
+			}
+			$list [] = $ref + [
+				'name' => $comment ['name'],
+				'content' => $comment ['content'],
+				'date' => $comment ['date'],
+				'email' => $comment ['email'] ?? '',
+				'url' => $comment ['url'] ?? ''
+			];
+		}
+	}
+	return $list;
+}
+
+function plugin_lastcomments_widget() {
+	$list = plugin_lastcomments_list();
 
 	$content = '<ul class="last-comments">';
 	$subject = '';
@@ -68,9 +75,7 @@ function plugin_lastcomments_widget() {
 	// Initialize number of last comments
 	$count = count($list);
 
-	$update = false;
-
-	if ($count = count($list)) {
+	if ($count) {
 
 		while ($arr = array_pop($list)) {
 			$q = new FPDB_Query(array(
@@ -82,7 +87,6 @@ function plugin_lastcomments_widget() {
 
 			if (!$entry) {
 				$count--;
-				$update = true;
 				continue;
 			}
 
@@ -99,9 +103,6 @@ function plugin_lastcomments_widget() {
 	}
 
 	if (!$count) {
-		if ($update) {
-			fs_delete(LASTCOMMENTS_CACHE_FILE);
-		}
 		$content .= '<li>' . $lang ['plugin'] ['lastcomments'] ['no_comments'] . '</li>';
 		$subject = $lang ['plugin'] ['lastcomments'] ['no_new_comments'];
 	}
@@ -110,11 +111,6 @@ function plugin_lastcomments_widget() {
 
 	$entry ['subject'] = $subject;
 	$entry ['content'] = $content;
-
-	// Write number of comments only if the value has changed
-	if ($count !== $cached_count) {
-		io_write_file($cache_file, $count);
-	}
 
 	return $entry;
 }
@@ -148,107 +144,55 @@ function remove_bb_code($text) {
 	return preg_replace($pattern, '', $text);
 }
 
-/**
- * function plugin_lastcomments_cache
- *
- * comment cache is a reverse queue; we put
- * element on the top, and we delete elements
- * from bottom; this is because the output
- * string is created reading queuing from top to bottom.
- * All this headache stuff just to say that
- * in the end the widget will show up elements ordered
- * from newer to older :P
- *
- * @param $entryid string
- *   entry id i.e. entryNNNNNN-NNNNNN
- * @param $comment array
- *   where $comment[0] is $commentid i.e. commentNNNNNN-NNNNNN
- *   and $comment[1] is the actual content array
- */
+// Keep comment_post as the publication event, including moderation and
+// cache rebuilds. Editing an older comment must never promote it.
 function plugin_lastcomments_cache($entryid, $comment) {
-
-	// Max num of chars per comment
-	$CHOP_AT = 64;
-
-	list ($id, $content) = $comment;
-
-	comment_clean($content);
-
-	if (false === ($f = io_load_file(LASTCOMMENTS_CACHE_FILE))) {
-		// No comments in cache
-		$list = array();
-	} else {
-		// If file exists and its correctly read, we get the stored list
-		// (it is stored in encoded form)
-		$list = unserialize($f);
-
-		if (count($list) + 1 > LASTCOMMENTS_MAX) {
-			// Comments are more than allowed maximum:
-			// we delete the last in queue.
-			array_shift($list);
-		}
+	$id = $comment [0] ?? null;
+	if (!is_string($id) || $id === '') {
+		return false;
 	}
-
-	array_push($list, array(
-		'name' => $content ['name'],
-		'email' => $content ['email'] ?? '',
-		'url' => $content ['url'] ?? '',
-		'content' => $content ['content'] ?? '',
-		'id' => $id,
-		'entry' => $entryid,
-		'date' => $content ['date'] ?? time()
-	));
-
-	return io_write_file(LASTCOMMENTS_CACHE_FILE, serialize($list));
+	$index = plugin_lastcomments_index();
+	$index [$entryid . ':' . $id] = ['entry' => $entryid, 'id' => $id];
+	plugin_lastcomments_list(true);
+	return io_write_file(LASTCOMMENTS_CACHE_FILE, serialize(array_slice(array_values($index), -LASTCOMMENTS_MAX)));
 }
 
-/**
- * Function: plugin_lastcomments_rss
- *
- * Prepares the list of the latest comments to be used in RSS or Atom feeds.
- *
- * This function retrieves comments from a cache file. If the cache is unavailable
- * or corrupted, it falls back to the `comment_parse` function to retrieve the
- * required data. The retrieved data is then processed and assigned to the
- * Smarty variable `lastcomments_list`, which is used in feed templates.
- *
- * Returns:
- *   bool: Indicates whether comments were successfully retrieved and assigned.
- */
+function plugin_lastcomments_reset() {
+	plugin_lastcomments_list(true);
+}
+
+function plugin_lastcomments_deleted($entryid, $id) {
+	plugin_lastcomments_list(true);
+	$index = plugin_lastcomments_index();
+	$key = $entryid . ':' . $id;
+	if (isset($index [$key])) {
+		unset($index [$key]);
+		io_write_file(LASTCOMMENTS_CACHE_FILE, serialize(array_values($index)));
+	}
+}
+
+/** Prepare current comments for both feeds. */
 function plugin_lastcomments_rss() {
 	global $smarty, $fp_config;
 
-	if (false === ($f = io_load_file(LASTCOMMENTS_CACHE_FILE))) {
-		$list = array();
-	} else {
-		$list = unserialize($f);
-		if (!$list || !is_array($list)) {
-			$list = array();
-		}
-	}
-
 	$newlist = array();
-	foreach ($list as $c) {
-		if (!isset($c ['name']) || !isset($c ['content']) || !isset($c ['date'])) {
-			// Fallback if data is missing in the cache
-			$c = comment_parse($c ['entry'], $c ['id']); 
+	foreach (plugin_lastcomments_list() as $c) {
+		$q = new FPDB_Query(array(
+			'id' => $c ['entry']
+		), null);
+		@list (, $entry) = $q->getEntry();
+		if (!$entry) {
+			continue;
 		}
+		$c ['subject'] = $entry ['subject'] ?? 'Untitled Post';
 
-		if ($c) {
-			$q = new FPDB_Query(array(
-				'id' => $c ['entry']
-			), null);
-			@list (, $entry) = $q->getEntry();
-			$c ['subject'] = $entry ['subject'] ?? 'Untitled Post';
+		$c ['link'] = get_comments_link($c ['entry']);
+		$c ['date'] = date('r', $c ['date']);
 
-			$c ['link'] = get_comments_link($c ['entry']);
-			$c ['date'] = date('r', $c ['date']);
+		$c ['formatted_date'] = strftime_replacement($fp_config ['locale'] ['dateformat'], $c ['date']);
+		$c ['formatted_time'] = strftime_replacement($fp_config ['locale'] ['timeformat'], $c ['date']);
 
-			$c ['formatted_date'] = strftime_replacement($fp_config ['locale'] ['dateformat'], $c ['date']);
-			$c ['formatted_time'] = strftime_replacement($fp_config ['locale'] ['timeformat'], $c ['date']);
-
-			$newlist [] = $c;
-		}
+		$newlist [] = $c;
 	}
 
 	$smarty->assign('lastcomments_list', $newlist);
@@ -273,44 +217,9 @@ function plugin_lastcomments_def_atom_link() {
 	return BLOG_BASEURL . '?feed=lastcomments-atom';
 }
 
-/**
- * Function: plugin_lastcomments_rsshead
- *
- * Purpose:
- * This function generates the `<link>` tags for the RSS 2.0 and Atom 1.0 feeds
- * of the "Last Comments" plugin. These tags are added to the `<head>` section
- * of the HTML output to provide links to the feeds for news aggregators or feed readers.
- * The function also dynamically includes the total number of recent comments in the feed title,
- * based on a cached count stored in `lastcomments_count.tmp`.
- *
- * Workflow:
- * 1. Loads the cached number of recent comments from the temporary file `lastcomments_count.tmp`.
- * 2. Retrieves the translated strings for the "Last Comments" plugin using `lang_load`.
- * 3. Calls `plugin_lastcomments_rss()` to ensure the RSS/Atom feed data is available.
- *    - If the feed data is not available, no `<link>` tags are output.
- * 4. Outputs `<link>` tags for both RSS 2.0 and Atom 1.0 feeds, dynamically including:
- *    - The number of recent comments (`$lastcomments_count`).
- *    - Translated feed titles.
- *    - Feed URLs.
- *
- * Parameters:
- * None.
- *
- * Notes:
- * - Relies on the existence of `lastcomments_count.tmp` for the cached comment count.
- * - The function uses `plugin_lastcomments_rss()` to check if feed data is available
- *   before adding the `<link>` tags.
- * - Requires translation strings for RSS and Atom feed titles to be defined
- *   under the "plugin:lastcomments" namespace.
- *
- */
+// Use the feed list itself for the count, even before the widget renders.
 function plugin_lastcomments_rsshead() {
-
-	// Temporary file for the number of recent comments
-	$cache_file = CACHE_DIR . 'lastcomments_count.tmp';
-	// Read the number from the cache
-	$lastcomments_count = (int) io_load_file($cache_file);
-
+	global $smarty;
 	$lang = lang_load('plugin:lastcomments');
 
 	// Ugly solution for #517: Type checking and validation for language strings
@@ -326,6 +235,7 @@ function plugin_lastcomments_rsshead() {
 	}
 
 	if (plugin_lastcomments_rss()) {
+		$lastcomments_count = count($smarty->getTemplateVars('lastcomments_list'));
 		echo '
 			<link rel="alternate" type="application/rss+xml" title="' . htmlspecialchars($last_key) . ' ' . $lastcomments_count . ' ' . htmlspecialchars($comments_key) . ' | RSS 2.0" href="' . plugin_lastcomments_rss_link() . '">' . //
 			'
@@ -361,8 +271,7 @@ function plugin_lastcomments_rssinit() {
 
 		$lang = lang_load('plugin:lastcomments');
 
-		$cache_file = CACHE_DIR . 'lastcomments_count.tmp';
-		$lastcomments_count = (int) io_load_file($cache_file);
+		$lastcomments_count = count($smarty->getTemplateVars('lastcomments_list'));
 		$dynamic_title = $lang ['plugin'] ['lastcomments'] ['last'] . ' ' . $lastcomments_count . ' ' . $lang ['plugin'] ['lastcomments'] ['comments'];
 
 		// Register all Smarty modifier functions used by the feed-templates
@@ -609,6 +518,8 @@ function truncate_with_bbcode($content, $maxLength) {
 }
 
 add_action('comment_post', 'plugin_lastcomments_cache', 0, 2);
+add_action('comment_saved', 'plugin_lastcomments_reset', 0, 0);
+add_action('comment_deleted', 'plugin_lastcomments_deleted', 0, 2);
 add_action('init', 'plugin_lastcomments_rssinit', 20);
 add_action('wp_head', 'plugin_lastcomments_rsshead');
 register_widget('lastcomments', 'LastComments', 'plugin_lastcomments_widget');

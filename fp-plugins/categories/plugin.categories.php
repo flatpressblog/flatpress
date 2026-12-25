@@ -19,6 +19,10 @@ function plugin_categories_widget() {
 
 	// default: disabled
 
+	// Use the same snapshot for the cache key and the rendered list, even
+	// when two edits within one second have the same file size.
+	$definitions = io_load_file_uncached(CONTENT_DIR . 'categories.txt');
+	$smarty->assign('categories_definitions', is_string($definitions) ? $definitions : '');
 	$smarty->assign('categories_showcount', false);
 
 	// load plugin strings

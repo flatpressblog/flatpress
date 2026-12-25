@@ -28,8 +28,9 @@ function smarty_function_list_categories($params, $template) {
 
 	// echo "<pre>" . print_r(entry_categories_get()) . "</pre>";
 
-	if (file_exists(CONTENT_DIR . 'categories.txt')) {
-		$cats = trim(io_load_file(CONTENT_DIR . 'categories.txt'));
+	$definitions = $params ['definitions'] ?? io_load_file_uncached(CONTENT_DIR . 'categories.txt');
+	if (is_string($definitions) && trim($definitions) !== '') {
+		$cats = trim($definitions);
 		$stack = array(
 			0
 		);

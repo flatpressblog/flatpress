@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="{$fp_config.locale.charset}"?>
-{cache id='plugin_lastcomments_feed_rss' ttl=60 group='feeds-lastcomments' vary_request=true vary_login=false}
+{cache id='plugin_lastcomments_feed_rss' ttl=60 group='feeds-lastcomments' vary=$lastcomments_list vary_request=true vary_login=false}
 <!--
 
   _____     _____    _____   ___             ______                     _ 
