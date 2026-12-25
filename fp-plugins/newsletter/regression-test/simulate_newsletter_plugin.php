@@ -3,7 +3,7 @@
  * Simulation for the FlatPress newsletter plugin.
  *
  * Run from the blog root:
- *   php simulate_newsletter_plugin.php
+ *   php fp-plugins/newsletter/regression-test/simulate_newsletter_plugin.php
  *
  * The script bootstraps a minimal FlatPress-like environment, includes the
  * actual plugin file, and tests the real helper functions used by subscription,
@@ -40,7 +40,7 @@ function sim_fail(string $message, int $exitCode = 1): void {
 	exit($exitCode);
 }
 
-$baseDir = __DIR__;
+$baseDir = dirname(__DIR__, 3);
 $testRoot = sys_get_temp_dir() . '/flatpress_newsletter_sim_' . getmypid() . '/';
 
 function sim_rrmdir(string $dir): void {
@@ -773,6 +773,10 @@ sim_assert_true($widgetCsrfToken !== '', 'widget creates a front-end CSRF token'
 sim_assert_true($widgetHoneypotField !== '', 'widget creates a dynamic honeypot field name');
 sim_assert_true(strpos($widget['content'], 'newsletter_widget_csrf_token') !== false, 'widget renders the CSRF field');
 sim_assert_true(strpos($widget['content'], 'newsletter_privacy') !== false, 'widget renders the privacy-consent checkbox');
+$privacyWidget = plugin_newsletter_widget();
+sim_assert_same($widgetCsrfToken, sim_session_string('newsletter_widget_csrf_token'), 'privacy page preserves the original form token');
+sim_assert_true(strpos($privacyWidget['content'], $widgetCsrfToken) !== false, 'a second tab renders the active token');
+sim_assert_same($widgetHoneypotField, sim_session_string('newsletter_hp_field'), 'opening the privacy page keeps the honeypot field');
 file_put_contents(PLUGIN_NEWSLETTER_DIR . 'blocked-ips.txt', plugin_newsletter_get_client_ip() . '|' . time() . PHP_EOL, LOCK_EX);
 $blockedWidget = plugin_newsletter_widget();
 sim_assert_same('', $blockedWidget['content'], 'widget returns empty content for a currently blocked IP');

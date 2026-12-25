@@ -178,14 +178,15 @@ function comment_getlist($id) {
 	return $list;
 }
 
-function comment_parse($entryid, $id) {
+function comment_parse($entryid, $id, $fresh = false) {
 	$f = comment_exists($entryid, $id);
 
 	if (!$f) {
 		return false;
 	}
 
-	$fc = io_load_file($f);
+	// A same-size edit within one second can have the previous cache signature.
+	$fc = $fresh ? io_load_file_uncached($f) : io_load_file($f);
 	$arr = utils_kexplode($fc);
 
 	// $arr['EMAIL'] = apply_filters('comment_email', $arr['EMAIL']);
@@ -259,7 +260,7 @@ function comment_save($id, $comment) {
 		// Invalidate cached comment count for this entry (file cache + APCu).
 		@unlink(comment_count_cachefile($entryid));
 		do_action('comment_save', $entryid, $comment_id);
-		$saved_comment = comment_parse($entryid, $comment_id);
+		$saved_comment = comment_parse($entryid, $comment_id, true);
 		if (!is_array($saved_comment)) {
 			$saved_comment = array_change_key_case($comment, CASE_LOWER);
 		}

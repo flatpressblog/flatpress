@@ -181,23 +181,23 @@ $lang ['date'] ['month_abbr'] = array(
 );
 
 $lang ['date'] ['weekday'] = array(
+	'星期日',
 	'星期一',
 	'星期二',
 	'星期三',
 	'星期四',
 	'星期五',
-	'星期六',
-	'星期日'
+	'星期六'
 );
 
 $lang ['date'] ['weekday_abbr'] = array(
+	'周日',
 	'周一',
 	'周二',
 	'周三',
 	'周四',
 	'周五',
-	'周六',
-	'周日'
+	'周六'
 );
 $lang ['login'] ['error'] ['cookie'] = '未收到会话 Cookie。请允许 Cookie 并重新加载登录页面。如果问题仍然存在，请让管理员检查会话和 HTTPS 设置。';
 $lang ['login'] ['error'] ['csrf_missing'] = '缺少安全令牌。请重新加载登录页面后重试。';

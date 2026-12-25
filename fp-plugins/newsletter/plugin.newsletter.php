@@ -446,10 +446,6 @@ function plugin_newsletter_handle_confirm() {
  * Newsletter-Widget
  */
 function plugin_newsletter_widget(){
-	// Generate CSRF token and save in session (frontend scope)
-	$token = bin2hex(random_bytes(32));
-	$_SESSION ['newsletter_widget_csrf_token'] = $token;
-
 	// Honeypot: Hiding the widget for blocked IPs
 	$blocked_file = PLUGIN_NEWSLETTER_DIR . 'blocked-ips.txt';
 	$ip = plugin_newsletter_get_client_ip();
@@ -458,6 +454,14 @@ function plugin_newsletter_widget(){
 		if ($blocked_ip === $ip && time() - (int)$ts < 24 * 3600) {
 			return ['subject' => '', 'content' => ''];
 		}
+	}
+
+	// Keep open forms valid when the privacy page renders another widget.
+	// The first submission consumes the token. Never share it with the admin form.
+	$token = $_SESSION ['newsletter_widget_csrf_token'] ?? null;
+	if (!is_string($token) || $token === '') {
+		$token = bin2hex(random_bytes(32));
+		$_SESSION ['newsletter_widget_csrf_token'] = $token;
 	}
 
 	// Dynamic honeypot field name to evade simple bots
@@ -1278,10 +1282,12 @@ function plugin_newsletter_handle_subscribe() {
 	global $fp_config;
 	$lang = lang_load('plugin:newsletter');
 
-	// Validate CSRF token (frontend scope)
-	if (!isset($_POST ['newsletter_widget_csrf_token']) || !isset($_SESSION ['newsletter_widget_csrf_token']) || $_POST ['newsletter_widget_csrf_token'] !== $_SESSION ['newsletter_widget_csrf_token']) {
+	$expected = $_SESSION ['newsletter_widget_csrf_token'] ?? null;
+	$submitted = $_POST ['newsletter_widget_csrf_token'] ?? null;
+	if (!is_string($expected) || $expected === '' || !is_string($submitted) || !hash_equals($expected, $submitted)) {
 		die(htmlspecialchars($lang ['plugin'] ['newsletter'] ['csrf_error'], ENT_QUOTES));
 	}
+	unset($_SESSION ['newsletter_widget_csrf_token']);
 
 	// IP throttling: check immediately whether this IP is already blocked
 	$blocked_file = PLUGIN_NEWSLETTER_DIR . 'blocked-ips.txt';
@@ -1327,9 +1333,6 @@ function plugin_newsletter_handle_subscribe() {
 		header('Location: ' . BLOG_BASEURL . '?page=throttle-limit');
 		exit;
 	}
-
-	// Use token only once (frontend)
-	unset($_SESSION ['newsletter_widget_csrf_token']);
 
 	// Validate e-mail and consent
 	$email = trim($_POST ['newsletter_email'] ?? '');
