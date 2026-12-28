@@ -166,7 +166,7 @@ function plugin_datechanger_toolbar() {
 		echo '</select></label>';
 	}
 
-	echo '</p></fieldset></div><!-- end of #admin-date -->';
+	echo '</fieldset></div><!-- end of #admin-date -->';
 }
 
 add_filter('simple_datechanger_form', 'plugin_datechanger_toolbar', 0);
