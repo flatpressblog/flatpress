@@ -35,7 +35,6 @@
  */
 .mm-hover-preview {
 	position: fixed;
-	pointer-events: none;
 	z-index: 9999;
 	display: none;
 	background: var(--mm-preview-bg, #fff);

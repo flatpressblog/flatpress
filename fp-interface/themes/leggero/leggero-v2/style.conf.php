@@ -16,6 +16,7 @@ $style ['version'] = '1.0.1';
 // Keep the shared modules ahead of theme_head_stylesheet (priority 10).
 if (function_exists('add_action')) {
 	add_action('wp_head', static function () use ($style) {
+		$random_hex = RANDOM_HEX;
 		$base = theme_style_geturl($style ['name']) . 'res/';
 		$files = array('common.css', 'globals.css');
 		if (!defined('MOD_ADMIN_PANEL')) {
@@ -23,7 +24,7 @@ if (function_exists('add_action')) {
 		}
 		foreach ($files as $file) {
 			$href = utils_asset_ver($base . $file, $style ['version']);
-			echo '<link media="screen" href="' . htmlspecialchars($href, ENT_QUOTES, 'UTF-8') . '" type="text/css" rel="stylesheet">' . "\n";
+			echo '<link nonce="' . $random_hex . '" media="screen" href="' . htmlspecialchars($href, ENT_QUOTES, 'UTF-8') . '" type="text/css" rel="stylesheet">' . "\n";
 		}
 	}, 9, 0);
 }

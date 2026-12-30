@@ -45,6 +45,21 @@ h2 { border-bottom: 1px solid #ddd; margin: 0.5em 0 }
 
 body { color: inherit; background: #eee }
 
+/* Keep the full-width admin lists centered above the mobile breakpoint. */
+@media not all and (max-width: 771px) {
+	body.admin-entry-list,
+	body.admin-static-list,
+	body.admin-themes-default,
+	body.admin-themes-style,
+	body.admin-uploader-default,
+	body.admin-uploader-gallerycaptions,
+	body.admin-uploader-mediamanager,
+	body.admin-widgets-default {
+		margin-left: 0;
+		margin-right: 0;
+	}
+}
+
 /* === Redefines some stuff in inline mode === */
 body#inline-body { color: inherit; background: white }
 
@@ -225,6 +240,53 @@ input.maxsize, select.maxsize { width: 99% }
 
 #admin-bbcode-toolbar legend { display: none }
 
+/* Include borders and padding in the available editor width. */
+@media (min-width: 772px) and (max-width: 960px) {
+	.leggero-editor #admin-editor input[type="text"],
+	.leggero-editor #admin-editor textarea {
+		box-sizing: border-box;
+		max-width: 100%;
+	}
+}
+
+/* Fit the subject field to the editor above the narrow layout. */
+@media not all and (max-width: 960px) {
+	.leggero-editor #admin-editor input#subject {
+		box-sizing: border-box;
+		width: 100%;
+	}
+}
+
+/* Wrap long page IDs before they push the actions out of the table. */
+.admin-static-list #admin-content .entrylist td:first-child {
+	overflow-wrap: anywhere;
+}
+
+/* Keep each page action together without increasing the row height. */
+.admin-static-list #admin-content .entrylist td:last-child a {
+	display: inline-block;
+	white-space: nowrap;
+	padding-top: 0;
+	padding-bottom: 0;
+}
+
+/* Wrap each media selector with its label when the row gets too narrow. */
+@media (max-width: 30em) {
+	#admin-editor #admin-bbcode-selectbar {
+		display: flex;
+		min-width: 0;
+		flex-wrap: wrap;
+		column-gap: .5em;
+	}
+
+	#admin-editor #admin-bbcode-selectbar p {
+		display: flex;
+		flex-direction: column;
+		margin: 0;
+		max-width: 100%;
+	}
+}
+
 #admin-content ul,
 #admin-content ol { margin-left: 2em }
 
@@ -273,7 +335,8 @@ input.maxsize, select.maxsize { width: 99% }
 #post-preview div.entry h2,
 #post-preview div.entry h3 { border-bottom: none }
 
-#post-preview div.entry h2 {
+#post-preview div.entry h2,
+#post-preview div.entry h3.entry-title {
 	font-style: italic;
 	margin: 0;
 	padding: 1em 0 1em 0
@@ -298,6 +361,13 @@ input.maxsize, select.maxsize { width: 99% }
 /* Global for all themes in admin/uploader/uploader.css */
 
 /* ===== THEME PANEL ===== */
+/* Keep the original theme title metrics under each section heading. */
+h3.theme-title {
+	font-size: 1em;
+	margin: 1.67em 0;
+	padding: 0;
+}
+
 #current-theme h5, 
 #available-themes h5 { font-size: 1em }
 

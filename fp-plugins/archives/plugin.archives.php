@@ -314,7 +314,7 @@ function plugin_archives_head() {
 	echo '
 		<!-- BOF archives -->
 		<script nonce="' . $random_hex . '" src="' . $js . '" defer></script>
-		<link rel="stylesheet" type="text/css" href="' . $css . '">
+		<link nonce="' . $random_hex . '" rel="stylesheet" type="text/css" href="' . $css . '">
 	';
 
 	foreach (plugin_archives_cached_list() as $y => $months) {

@@ -1,4 +1,4 @@
-<link rel="stylesheet" type="text/css" href="{$pluginurl}res/adminstyle.css">
+<link nonce="{$smarty.const.RANDOM_HEX}" rel="stylesheet" type="text/css" href="{$pluginurl}res/adminstyle.css">
 <h2>{$plang.head}</h2>
 
 {include file="shared:errorlist.tpl"}
@@ -16,11 +16,10 @@
 {/html_form}
 
 {if !empty($currentgallery)}
-	<h4>{$plang.label_editcaptionsforgallery} {$currentgallery}</h4>
+	<h3 class="gallerycaptions-title">{$plang.label_editcaptionsforgallery} {$currentgallery}</h3>
 	{html_form class="option-set"}
-	<p>
 	{if count($currentgalleryimages) == 0}
-		{$plang.label_noimagesingallery}
+		<p>{$plang.label_noimagesingallery}</p>
 	{else}
 		<input type="hidden" name="galleryname" value="{$currentgallery}">
 		<table class="entrylist plugin_gallerycaptions_captionstable">
@@ -43,7 +42,6 @@
 			<input type="submit" name="gallerycaptions-savecaptions" value="{$plang.button_savecaptions}">
 		</div>
 	{/if}
-	</p>
 	{/html_form}
 {/if}
 

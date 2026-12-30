@@ -168,7 +168,7 @@ function plugin_bbcode_head() {
 
 	echo '
 		<!-- BOF bbcode plugin -->
-		<link rel="stylesheet" type="text/css" href="' . $css . '">
+		<link nonce="' . $random_hex . '" rel="stylesheet" type="text/css" href="' . $css . '">
 		<script nonce="' . $random_hex . '" src="' . $js . '" defer></script>
 		<!-- EOF bbcode plugin -->';
 }

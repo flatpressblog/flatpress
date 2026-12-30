@@ -45,8 +45,11 @@ mindmap
       Bounce log write
       Running batch guard
     Unsubscribe
-      Matching row removal
-      Unrelated row preservation
+      Address-free links in both dispatch paths
+      Read-only GET and confirmed POST
+      Replay and re-enrollment
+      Legacy duplicates and unrelated rows
+      Admin login and CSRF
 ```
 
 ## Sensitive files asserted by the simulation
@@ -54,7 +57,7 @@ mindmap
 | File                                          | Regression concern                                                         | Covered by                |
 | --------------------------------------------- | -------------------------------------------------------------------------- | ------------------------- |
 | `pending.txt`                                 | Duplicate tokens, expired tokens, malformed rows, blocked subscriptions    | R1-R5, R14, R20-R22, R27  |
-| `subscribers.txt`                             | Duplicate subscribers, unsubscribe, invalid-recipient cleanup, blocklist   | R3-R6, R17, R23-R24       |
+| `subscribers.txt`                             | Duplicate subscribers, unsubscribe, invalid-recipient cleanup, blocklist   | R3-R6, R17, R23-R24, R28-R33       |
 | `manual-flag.txt`                             | Forged admin requests or running batches creating a manual-dispatch marker | R15-R16, R25              |
 | `batch-offset.txt`                            | Running batch detection and active-batch cleanup behavior                  | R15-R17                   |
 | `disposable-email-blocklist.txt`              | Bootstrap before first subscription and monthly refresh                    | R24, R26-R27              |
@@ -81,6 +84,14 @@ flowchart TD
     Reject -- "no" --> Cli
     Reject -- "yes" --> Include --> Bootstrap --> Assert
 ```
+
+## Unsubscribe fixtures
+
+Scenario 19 uses synthetic subscriber rows and a temporary `hashsalt.conf.php`. The parent and child share test encryption settings. The child handles the request during plugin inclusion and exits before normal dispatch. The parent checks the resulting form or rejection and compares file contents, including a fixture with mixed legacy rows.
+
+The CLI command disables the native `mail` function. On PHP 8 and later the generated script replaces it with a local capture function and checks the links from manual and scheduled dispatch in `outbox.txt`. PHP 7 runs the request and storage checks without these two message-body checks. No installed hash salt or subscriber list is needed.
+
+The DNS cleanup marker protects seeded cache entries late in the month. The monthly blocklist test supplies a fixed date after the 25th to exercise the update on any day.
 
 ## What is deliberately not tested
 

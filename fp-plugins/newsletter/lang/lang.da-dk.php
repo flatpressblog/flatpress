@@ -20,6 +20,7 @@ $lang ['plugin'] ['newsletter'] = array(
 	'last_comments' => 'Sidste kommentarer',
 	'no_comments' => 'Ingen kommentarer',
 	'unsubscribe' => 'Afmeld nyhedsbrev',
+	'unsubscribe_invalid' => 'Dette afmeldingslink er ugyldigt. Brug linket i det seneste nyhedsbrev.',
 	'privacy_policy' => 'Fortrolighedspolitik',
 	'legal_notice' => 'Juridisk meddelelse'
 );

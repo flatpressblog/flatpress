@@ -262,6 +262,7 @@ function theme_head_stylesheet() {
 	echo '
 		<!-- FP STD STYLESHEET -->';
 
+	$random_hex = RANDOM_HEX;
 	$css = defined('MOD_ADMIN_PANEL') ? $theme ['style'] ['style_admin'] : $theme ['style'] ['style_def'];
 	$substyle = '/' . (isset($fp_config ['general'] ['style']) ? $fp_config ['general'] ['style'] . '/' : '');
 	$base = BLOG_BASEURL . THEMES_DIR . THE_THEME . $substyle . 'res/';
@@ -274,7 +275,7 @@ function theme_head_stylesheet() {
 		$href_screen = $raw_screen . ((strpos($raw_screen, '?') === false) ? '?' : '&') . 'v=' . (defined('SYSTEM_VER') ? rawurlencode(SYSTEM_VER) : time());
 	}
 	echo '
-		<link media="screen" href="' . htmlspecialchars($href_screen, ENT_QUOTES, $charset) . '" type="text/css" rel="stylesheet">';
+		<link nonce="' . $random_hex . '" media="screen" href="' . htmlspecialchars($href_screen, ENT_QUOTES, $charset) . '" type="text/css" rel="stylesheet">';
 
 	if (!empty(@$theme ['style'] ['style_print'])) {
 		$raw_print = $base . @$theme ['style'] ['style_print'];
@@ -283,7 +284,7 @@ function theme_head_stylesheet() {
 		} else {
 			$href_print = $raw_print . ((strpos($raw_print, '?') === false) ? '?' : '&') . 'v=' . (defined('SYSTEM_VER') ? rawurlencode(SYSTEM_VER) : time());
 		}
-		echo '<link media="print" href="' . htmlspecialchars($href_print, ENT_QUOTES, $charset) . '" type="text/css" rel="stylesheet">';
+		echo '<link nonce="' . $random_hex . '" media="print" href="' . htmlspecialchars($href_print, ENT_QUOTES, $charset) . '" type="text/css" rel="stylesheet">';
 	}
 
 	echo '

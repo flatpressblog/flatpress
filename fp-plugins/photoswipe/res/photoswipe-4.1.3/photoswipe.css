@@ -4,220 +4,224 @@
 */
 /* pswp = photoswipe */
 .pswp {
-  display: none;
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  left: 0;
-  top: 0;
-  overflow: hidden;
-  touch-action: none;
-  z-index: 1500;
-  text-size-adjust: 100%;
-  /* create separate layer, to avoid paint on window.onscroll in webkit/blink */
-  backface-visibility: hidden;
-  outline: none; }
-  .pswp * {
-    box-sizing: border-box; }
-  .pswp img {
-    max-width: none; }
+	display: none;
+	position: absolute;
+	width: 100%;
+	height: 100%;
+	left: 0;
+	top: 0;
+	overflow: hidden;
+	touch-action: none;
+	z-index: 1500;
+	text-size-adjust: 100%;
+	/* create separate layer, to avoid paint on window.onscroll in webkit/blink */
+	backface-visibility: hidden;
+	outline: none; }
+	.pswp * {
+		box-sizing: border-box; }
+	.pswp img {
+		max-width: none; }
 
 /* style is added when JS option showHideOpacity is set to true */
 .pswp--animate_opacity {
-  /* 0.001, because opacity:0 doesn't trigger Paint action, which causes lag at start of transition */
-  opacity: 0.001;
-  will-change: opacity;
-  /* for open/close transition */
-  transition: opacity 333ms cubic-bezier(0.4, 0, 0.22, 1); }
+	/* 0.001, because opacity:0 doesn't trigger Paint action, which causes lag at start of transition */
+	opacity: 0.001;
+	will-change: opacity;
+	/* for open/close transition */
+	transition: opacity 333ms cubic-bezier(0.4, 0, 0.22, 1); }
 
 .pswp--open {
-  display: block; }
+	display: block; }
 
 .pswp--zoom-allowed .pswp__img {
-  /* autoprefixer: off */
-  cursor: zoom-in; }
+	/* autoprefixer: off */
+	cursor: zoom-in; }
 
 .pswp--zoomed-in .pswp__img {
-  /* autoprefixer: off */
-  cursor: grab; }
+	/* autoprefixer: off */
+	cursor: grab; }
 
 .pswp--dragging .pswp__img {
-  /* autoprefixer: off */
-  cursor: grabbing; }
+	/* autoprefixer: off */
+	cursor: grabbing; }
 
 /*
 	Background is added as a separate element.
 	As animating opacity is much faster than animating rgba() background-color.
 */
 .pswp__bg {
-  color: #fff;
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 100%;
-  height: 100%;
-  background: #000;
-  opacity: 0;
-  transform: translateZ(0);
-  backface-visibility: hidden;
-  will-change: opacity; }
+	color: #fff;
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 100%;
+	height: 100%;
+	background: #000;
+	opacity: 0;
+	transform: translateZ(0);
+	backface-visibility: hidden;
+	will-change: opacity; }
 
 .pswp__scroll-wrap {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 100%;
-  height: 100%;
-  overflow: hidden; }
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 100%;
+	height: 100%;
+	overflow: hidden; }
 
 .pswp__container,
 .pswp__zoom-wrap {
-  touch-action: none;
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  bottom: 0; }
+	touch-action: none;
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: 0;
+	bottom: 0; }
 
 /* Prevent selection and tap highlights */
 .pswp__container,
 .pswp__img {
-      user-select: none; }
+	user-select: none; }
 
 .pswp__zoom-wrap {
-  width: 100%;
-  transform-origin: left top;
-  /* for open/close transition */
-  transition: transform 333ms cubic-bezier(0.4, 0, 0.22, 1); }
+	width: 100%;
+	transform-origin: left top;
+	/* for open/close transition */
+	transition: transform 333ms cubic-bezier(0.4, 0, 0.22, 1); }
 
 .pswp__bg {
-  /* for open/close transition */
-  transition: opacity 333ms cubic-bezier(0.4, 0, 0.22, 1); }
+	/* for open/close transition */
+	transition: opacity 333ms cubic-bezier(0.4, 0, 0.22, 1); }
 
 .pswp--animated-in .pswp__bg,
 .pswp--animated-in .pswp__zoom-wrap {
-  transition: none; }
+	transition: none; }
 
 .pswp__container,
 .pswp__zoom-wrap {
-  backface-visibility: hidden; }
+	backface-visibility: hidden; }
 
 .pswp__item {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  bottom: 0;
-  overflow: hidden; }
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: 0;
+	bottom: 0;
+	overflow: hidden; }
 
 .pswp__img {
-  position: absolute;
-  width: auto;
-  height: auto;
-  top: 0;
-  left: 0; }
+	position: absolute;
+	width: auto;
+	height: auto;
+	top: 0;
+	left: 0; }
 
 /*
 	stretched thumbnail or div placeholder element (see below)
 	style is added to avoid flickering in webkit/blink when layers overlap
 */
 .pswp__img--placeholder {
-  backface-visibility: hidden; }
+	backface-visibility: hidden; }
 
 /*
 	div element that matches size of large image
 	large image loads on top of it
 */
 .pswp__img--placeholder--blank {
-  color: #fff;
-  background: #222; }
+	color: #fff;
+	background: #222; }
 
 .pswp--ie .pswp__img {
-  width: 100% !important;
-  height: auto !important;
-  left: 0;
-  top: 0; }
+	width: 100% !important;
+	height: auto !important;
+	left: 0;
+	top: 0; }
 
 /*
 	Error message appears when image is not loaded
 	(JS option errorMsg controls markup)
 */
 .pswp__error-msg {
-  background-color: transparent;
-  position: absolute;
-  left: 0;
-  top: 50%;
-  width: 100%;
-  text-align: center;
-  font-size: 14px;
-  line-height: 16px;
-  margin-top: -8px;
-  color: #CCC; }
+	background-color: transparent;
+	position: absolute;
+	left: 0;
+	top: 50%;
+	width: 100%;
+	text-align: center;
+	font-size: 14px;
+	line-height: 16px;
+	margin-top: -8px;
+	color: #CCC; }
 
 .pswp__error-msg a {
-  background-color: transparent;
-  color: #CCC;
-  text-decoration: underline; }
+	background-color: transparent;
+	color: #CCC;
+	text-decoration: underline; }
 
 /* CSS für den Autoplay-Button */
 .pswp__button--autoplay {
 color: inherit;
 /* http://www.iconsplace.com/white-icons/play-icon */
-background: transparent url(../img/play.png) no-repeat scroll 16px 14px !important;
+background: transparent url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAVElEQVQ4y2NgGF7g////C6FYjVwDXv6HgL////9f+v//fw1yDfiPZNDy////a5FrALJBK////69DrgHIBk1G1sNE7ViguhfIDkSyo3ExFGswjBwAAF8c29Va0ArMAAAAAElFTkSuQmCC") no-repeat scroll 16px 14px !important;
 }
 .pswp__button--autoplay.stop {
 /* http://www.iconsplace.com/white-icons/stop-icon */
-background-image: url(../img/stop.png) !important;
+background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAPklEQVQ4y2NgGPKAEZnz////owwMDGoE9NxiZGS0hnFY0CTVGBgYREhxAROlXhg1YDAYgJ4ObhGh5xbD8AIAcNsHBhQ1MYUAAAAASUVORK5CYII=") !important;
 }
 
 div.photoswipe {
 }
 div.photoswipe figure {
-	display:inline-block;
-	margin:.5em 1em 0 0;
+	display: inline-block;
+	margin: .5em 1em 0 0;
 }
 div.photoswipe figure img {
 	margin: 0 !important;
 }
 div.photoswipe figcaption {
-	text-align:center;
+	text-align: center;
+	max-width: 100%;
+	overflow-wrap: anywhere;
 }
 
 div.floatleft {
-	float:left;
-	margin:0 1em 1em 0;
+	float: left;
+	margin: 0 1em 1em 0;
 }
 div.floatleft img.floatleft {
-	float:none;
+	float: none;
 }
 div.floatright {
-	float:right;
-	margin:0 0 1em 1em;
+	float: right;
+	margin: 0 0 1em 1em;
 }
 div.floatright img.floatright {
-	float:none;
+	float: none;
 }
 .img-gallery div.photoswipe figure {
-	display:inline-block;
+	display: inline-block;
 	vertical-align: top;
-	text-align:center;
-	margin:.5em 1em 0 0;
+	text-align: center;
+	margin: .5em 1em 0 0;
 }
 
 button.pswp__button--share {
-	display:none;
+	display: none;
 }
 
 div.img-gallery div.photoswipe,
-div.img-gallery figure
- {
+div.img-gallery figure {
 	display: inline;
 }
 
 .pswp__img { margin: 0px !important; }
 
 .pswp__caption__center {
-  text-align: center;
-  margin: 0 auto;
-  max-width:90%;
+	text-align: center;
+	margin: 0 auto;
+	max-width: 90%;
+	max-height: 30vh;
+	overflow-y: auto;
+	scrollbar-gutter: stable both-edges;
 }

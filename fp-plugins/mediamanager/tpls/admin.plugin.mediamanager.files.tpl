@@ -1,4 +1,4 @@
-<link rel="stylesheet" type="text/css" href="{($mmurl|cat:'res/style.css')|ver:$smarty.const.SYSTEM_VER}">
+<link nonce="{$smarty.const.RANDOM_HEX}" rel="stylesheet" type="text/css" href="{($mmurl|cat:'res/style.css')|ver:$smarty.const.SYSTEM_VER}">
 
 <script nonce="{$smarty.const.RANDOM_HEX}" src="{($mmurl|cat:'res/mediamanager.js')|ver:$smarty.const.SYSTEM_VER}" defer></script>
 

@@ -20,6 +20,7 @@ $lang ['plugin'] ['newsletter'] = array(
 	'last_comments' => 'Azken iruzkinak',
 	'no_comments' => 'Ez dago iruzkinik',
 	'unsubscribe' => 'Buletinan baja eman',
+	'unsubscribe_invalid' => 'Baja emateko esteka hau ez da baliozkoa. Erabili azken buletineko esteka.',
 	'privacy_policy' => 'Pribatutasun-politika',
 	'legal_notice' => 'Lege oharra'
 );

@@ -16,6 +16,10 @@ Encrypted storage cannot be compared directly because encryption is randomized. 
 
 The comparison key keeps the local part unchanged and normalizes the domain part through `plugin_newsletter_normalize_domain()` to lower-case ASCII when possible. This avoids duplicate rows caused by domain casing or IDN spelling while not merging local parts that a strict mail system could treat as different mailboxes.
 
+## Subscription identity after confirmation
+
+Preserving the first confirmed row keeps its [personal unsubscribe links](07-Unsubscribe.md) valid. A subscription confirmed after removal gets freshly encrypted data. Reusing the old row would also restore its old links.
+
 ## Subscription flow
 
 ```mermaid

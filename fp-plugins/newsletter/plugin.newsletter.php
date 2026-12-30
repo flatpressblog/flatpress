@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name: Newsletter
- * Version: 1.7.5
+ * Version: 1.7.6
  * Plugin URI: https://flatpress.org
  * Author: FlatPress
  * Author URI: https://flatpress.org
@@ -77,10 +77,10 @@ function plugin_newsletter_ensure_storage_dir(): bool {
  * Checks the admin CSRF token without mutating newsletter state.
  */
 function plugin_newsletter_admin_csrf_is_valid(): bool {
-	$expected = (string)($_SESSION ['newsletter_admin_csrf_token'] ?? '');
-	$actual = (string)($_POST ['csrf_token'] ?? '');
+	$expected = $_SESSION ['newsletter_admin_csrf_token'] ?? null;
+	$actual = $_POST ['csrf_token'] ?? null;
 
-	return $expected !== '' && hash_equals($expected, $actual);
+	return is_string($expected) && $expected !== '' && is_string($actual) && hash_equals($expected, $actual);
 }
 
 /**
@@ -157,23 +157,27 @@ function plugin_newsletter_rmw_file(string $file, callable $callback): bool {
 
 	// Determine file size
 	$stat = fstat($fp);
-	$size = $stat ['size'] ?? 0;
-	// Read full content
-	rewind($fp);
-	$content = $size > 0 ? fread($fp, $size) : '';
+	$content = stream_get_contents($fp);
+	if ($stat === false || $content === false || strlen($content) !== $stat ['size']) {
+		fclose($fp);
+		return false;
+	}
 	// Split into lines and remove empty ones
 	$lines = $content === '' ? [] : array_filter(explode("\n", str_replace(["\r\n","\r"], "\n", rtrim($content, "\r\n"))), function ($line) {
 		return $line !== '';
 	});
 
 	$newLines = $callback($lines);
-	rewind($fp);
-	ftruncate($fp, 0);
-	fwrite($fp, implode(PHP_EOL, $newLines) . (count($newLines) ? PHP_EOL : ''));
-	fflush($fp);
+	$ok = true;
+	// Never rewrite the file on a rejected token or another no-op.
+	if ($newLines !== $lines) {
+		$output = implode(PHP_EOL, $newLines) . (count($newLines) ? PHP_EOL : '');
+		$ok = rewind($fp) && fwrite($fp, $output) === strlen($output)
+			&& ftruncate($fp, strlen($output)) && fflush($fp);
+	}
 	flock($fp, LOCK_UN);
 	fclose($fp);
-	return true;
+	return $ok;
 }
 
 /**
@@ -360,7 +364,7 @@ function plugin_newsletter_init() {
 	// Admin: Delete a subscriber via POST, CSRF-protected
 	if ($_SERVER ['REQUEST_METHOD'] === 'POST' && isset($_POST ['newsletter_delete'])) {
 		// Check CSRF token
-		if (!hash_equals($_SESSION ['newsletter_admin_csrf_token'] ?? '', $_POST ['csrf_token'] ?? '')) {
+		if (!user_loggedin() || !plugin_newsletter_admin_csrf_is_valid() || !is_string($_POST ['newsletter_delete'])) {
 			header('HTTP/1.1 400 Bad Request');
 			exit('Invalid CSRF token');
 		}
@@ -372,9 +376,14 @@ function plugin_newsletter_init() {
 	if ($_SERVER ['REQUEST_METHOD'] === 'POST' && isset($_POST ['newsletter_send_now'])) {
 
 		// Check CSRF token before any newsletter state file is changed.
-		if (!plugin_newsletter_admin_csrf_is_valid()) {
+		if (!user_loggedin() || !plugin_newsletter_admin_csrf_is_valid()) {
 			header('HTTP/1.1 400 Bad Request');
 			exit('Invalid CSRF token');
+		}
+
+		if (plugin_newsletter_unsubscribe_key() === null) {
+			http_response_code(500);
+			exit('Cannot sign newsletter unsubscribe links.');
 		}
 
 		// No manual dispatch during a running batch and create the manual flag
@@ -393,12 +402,8 @@ function plugin_newsletter_init() {
 	}
 
 	// Double opt-in: confirmation via link
-	if (isset($_GET ['newsletter_action'])) {
-		if ($_GET ['newsletter_action'] === 'unsubscribe' && isset($_GET ['email'])) {
-			plugin_newsletter_handle_unsubscribe($_GET ['email']);
-		} elseif ($_GET ['newsletter_action'] === 'confirm' && isset($_GET ['email']) && isset($_GET ['token'])) {
-			plugin_newsletter_handle_confirm();
-		}
+	if (($_GET ['newsletter_action'] ?? '') === 'confirm' && isset($_GET ['email'], $_GET ['token'])) {
+		plugin_newsletter_handle_confirm();
 	}
 
 	if ($_SERVER ['REQUEST_METHOD'] === 'POST' && isset($_POST ['newsletter_submit'])) {
@@ -406,6 +411,11 @@ function plugin_newsletter_init() {
 	}
 
 	plugin_newsletter_check_and_send($date_file, $sub_file);
+}
+
+// Handle unsubscribe before unrelated maintenance or dispatch can change the list.
+if (($_GET ['newsletter_action'] ?? '') === 'unsubscribe') {
+	plugin_newsletter_handle_unsubscribe();
 }
 
 // Keep disposable-domain protection available before request handlers process subscriptions.
@@ -659,6 +669,11 @@ function plugin_newsletter_decrypt_subscriber_email(string $line): ?string {
 		return null;
 	}
 
+	// A truncated legacy row must not abort removal of a different subscriber.
+	$raw = base64_decode($encrypted, true);
+	if ($raw === false || strlen($raw) < 32) {
+		return null;
+	}
 	$email = plugin_newsletter_decrypt($encrypted);
 	return is_string($email) && $email !== '' ? $email : null;
 }
@@ -1426,28 +1441,95 @@ function plugin_newsletter_handle_subscribe() {
 }
 
 /**
- * Removes subscribers when they click on the unsubscribe link
+ * wp_salt() is loaded after enabled plugins. Read the same installation secret
+ * in local scope at include time, without falling back to the public blog ID.
  */
-function plugin_newsletter_handle_unsubscribe($encodedEmail) {
+function plugin_newsletter_unsubscribe_key(): ?string {
+	static $key = null;
+	if ($key === null && defined('HASHSALT_FILE') && is_file(HASHSALT_FILE)) {
+		@include HASHSALT_FILE;
+		$vars = get_defined_vars();
+		$salt = $vars ['fp_hashsalt'] ?? null;
+		if (is_string($salt) && $salt !== '') {
+			$key = hash_hmac('sha256', 'flatpress/newsletter/unsubscribe/v1', $salt, true);
+		}
+	}
+	return $key;
+}
+
+/**
+ * Bind the link to the randomized ciphertext and timestamp of this subscription.
+ */
+function plugin_newsletter_unsubscribe_token(string $line, string $key): string {
+	return hash_hmac('sha256', $line, $key);
+}
+
+function plugin_newsletter_unsubscribe_url(string $line, string $key): string {
+	return BLOG_BASEURL . '?newsletter_action=unsubscribe&token=' . plugin_newsletter_unsubscribe_token($line, $key);
+}
+
+/**
+ * @param string[] $lines
+ */
+function plugin_newsletter_unsubscribe_email(array $lines, string $token, string $key): ?string {
+	foreach ($lines as $line) {
+		if (hash_equals(plugin_newsletter_unsubscribe_token($line, $key), $token)) {
+			return plugin_newsletter_decrypt_subscriber_email($line);
+		}
+	}
+	return null;
+}
+
+/**
+ * Link previews must never unsubscribe a reader. Only accept the token in
+ * the POST body when committing, and recheck it under the exclusive lock.
+ */
+function plugin_newsletter_handle_unsubscribe(): void {
+	global $fp_config;
+	header('Cache-Control: no-store');
+	header('Referrer-Policy: no-referrer');
+	header('X-Frame-Options: DENY');
+
 	$file = PLUGIN_NEWSLETTER_DIR . 'subscribers.txt';
-	if (!file_exists($file)) {
-		header('Location: ' . BLOG_BASEURL);
-		exit;
+	$method = $_SERVER ['REQUEST_METHOD'];
+	$token = $method === 'POST' ? ($_POST ['token'] ?? null) : ($_GET ['token'] ?? null);
+	$key = plugin_newsletter_unsubscribe_key();
+	$valid = $key !== null && is_file($file) && is_string($token) && preg_match('/^[a-f0-9]{64}$/D', $token)
+		&& !isset($_GET ['email']) && !isset($_POST ['email']);
+
+	if ($valid && $method === 'POST') {
+		$removed = false;
+		$ok = plugin_newsletter_rmw_file($file, function(array $lines) use ($token, $key, &$removed): array {
+			$email = plugin_newsletter_unsubscribe_email($lines, $token, $key);
+			if ($email === null) {
+				return $lines;
+			}
+			$removed = true;
+			// Remove legacy duplicates for this mailbox only.
+			return array_filter($lines, function(string $line) use ($email): bool {
+				return !plugin_newsletter_email_matches(plugin_newsletter_decrypt_subscriber_email($line), $email);
+			});
+		});
+		if ($ok && $removed) {
+			header('Location: ' . BLOG_BASEURL . '?page=unsubscribe-success', true, 303);
+			exit;
+		}
 	}
 
-	plugin_newsletter_rmw_file($file, function(array $lines) use ($encodedEmail): array {
-		$email = urldecode($encodedEmail);
-		$keep = [];
-		foreach ($lines as $line) {
-			list($data) = explode('|', $line, 2);
-			if (plugin_newsletter_decrypt($data) !== $email) {
-				$keep [] = $line;
-			}
-		}
-		return $keep;
-	});
-
-	header('Location: ' . BLOG_BASEURL . '?page=unsubscribe-success');
+	$lang = lang_load('plugin:newsletter');
+	$label = htmlspecialchars($lang ['plugin'] ['newsletter'] ['unsubscribe'], ENT_QUOTES, 'UTF-8');
+	$title = htmlspecialchars($fp_config ['general'] ['title'], ENT_QUOTES, 'UTF-8');
+	$url = htmlspecialchars(BLOG_BASEURL . '?newsletter_action=unsubscribe', ENT_QUOTES, 'UTF-8');
+	$locale = htmlspecialchars($fp_config ['locale'] ['lang'] ?? 'en-us', ENT_QUOTES, 'UTF-8');
+	$html = '<!doctype html><html lang="' . $locale . '"><meta name="viewport" content="width=device-width, initial-scale=1">' .
+		'<title>' . $label . ' | ' . $title . '</title><main><h1>' . $title . '</h1>';
+	if ($valid && $method === 'GET' && plugin_newsletter_unsubscribe_email(plugin_newsletter_read_lines($file), $token, $key) !== null) {
+		echo $html . '<form action="' . $url . '" method="post"><input type="hidden" name="token" value="' .
+			$token . '"><button type="submit">' . $label . '</button></form></main>';
+	} else {
+		http_response_code(400);
+		echo $html . '<p>' . htmlspecialchars($lang ['plugin'] ['newsletter'] ['unsubscribe_invalid'], ENT_QUOTES, 'UTF-8') . '</p></main>';
+	}
 	exit;
 }
 
@@ -1587,6 +1669,12 @@ function plugin_newsletter_check_and_send($dateFile, $subFile) {
 		$headers .= 'Content-Type: text/html; charset=' . $charset . "\r\n";
 		$headers .= 'From: ' . $from . "\r\n";
 
+		$key = plugin_newsletter_unsubscribe_key();
+		if ($key === null) {
+			error_log('[Newsletter] Cannot sign unsubscribe links. Check the FlatPress hash salt.');
+			return;
+		}
+
 		// Perform batch dispatch
 		$subscribers = plugin_newsletter_read_lines($subFile);
 		$total = count($subscribers);
@@ -1614,7 +1702,7 @@ function plugin_newsletter_check_and_send($dateFile, $subFile) {
 				continue;
 			}
 
-			$unsubscribe = BLOG_BASEURL . '?newsletter_action=unsubscribe&email=' . urlencode($email);
+			$unsubscribe = plugin_newsletter_unsubscribe_url($line, $key);
 			$body = '<h1>' . htmlspecialchars($title) . ' - ' . htmlspecialchars($lang ['plugin'] ['newsletter'] ['subject']) . '</h1>';
 			$body .= '<h2>' . htmlspecialchars($lang ['plugin'] ['newsletter'] ['last_entries']) . '</h2>' . $entries_content;
 			$body .= '<h2>' . htmlspecialchars($lang ['plugin'] ['newsletter'] ['last_comments']) . '</h2>' . $comments_content;
@@ -1647,6 +1735,12 @@ function plugin_newsletter_check_and_send($dateFile, $subFile) {
  * Processes and sends the newsletter to all subscribers.
  */
 function plugin_newsletter_send_now($subFile) {
+	$key = plugin_newsletter_unsubscribe_key();
+	if ($key === null) {
+		error_log('[Newsletter] Cannot sign unsubscribe links. Check the FlatPress hash salt.');
+		return;
+	}
+
 	global $fp_config;
 	$lang = lang_load('plugin:newsletter');
 	$title = $fp_config ['general'] ['title'];
@@ -1711,11 +1805,11 @@ function plugin_newsletter_send_now($subFile) {
 		// Validation of subscriber e-mail addresses (syntax and DNS fallback)
 		if (!plugin_newsletter_is_valid_email($email)) {
 			// Remove from subscriber list
-			$allSubs = plugin_newsletter_read_lines($subFile);
-			$filtered = array_filter($allSubs, function($l) use ($line) {
-				return $l !== $line;
+			plugin_newsletter_rmw_file($subFile, function(array $lines) use ($line): array {
+				return array_filter($lines, function($l) use ($line) {
+					return $l !== $line;
+				});
 			});
-			file_put_contents($subFile, implode(PHP_EOL, $filtered) . PHP_EOL, LOCK_EX);
 
 			// Log distance
 			$bounced_log = PLUGIN_NEWSLETTER_DIR . 'bounced-log.txt';
@@ -1728,7 +1822,7 @@ function plugin_newsletter_send_now($subFile) {
 			continue;
 		}
 
-		$unsubscribe = BLOG_BASEURL . '?newsletter_action=unsubscribe&email=' . urlencode($email);
+		$unsubscribe = plugin_newsletter_unsubscribe_url($line, $key);
 		$body = '<h1>' . htmlspecialchars($title) . ' - ' . htmlspecialchars($lang ['plugin'] ['newsletter'] ['subject']) . '</h1>';
 		$body .= '<h2>' . htmlspecialchars($lang ['plugin'] ['newsletter'] ['last_entries']) . '</h2>' . $entries_content;
 		$body .= '<h2>' . htmlspecialchars($lang ['plugin'] ['newsletter'] ['last_comments']) . '</h2>' . $comments_content;
@@ -1879,7 +1973,7 @@ if (class_exists('AdminPanelAction')) {
  *
  * @return void
  */
-function plugin_newsletter_maybe_update_blocklist(bool $silent = false): void {
+function plugin_newsletter_maybe_update_blocklist(bool $silent = false, ?int $now = null): void {
 
 	if (!plugin_newsletter_ensure_storage_dir()) {
 		$message = '[Newsletter plugin] The newsletter storage directory could not be created; blocklist update skipped.';
@@ -1898,7 +1992,7 @@ function plugin_newsletter_maybe_update_blocklist(bool $silent = false): void {
 
 	// Used to throttle failed attempts (prevents log spam on strict hosts)
 	$attemptFile = PLUGIN_NEWSLETTER_DIR . 'disposable-email-blocklist.last_attempt.txt';
-	$now = time();
+	$now = $now ?? time();
 
 	$mode = '';
 
@@ -1913,7 +2007,7 @@ function plugin_newsletter_maybe_update_blocklist(bool $silent = false): void {
 	} else {
 
 		// Only continue after the 25th day of the month
-		if ((int) date('j') < 25) {
+		if ((int) date('j', $now) < 25) {
 			return;
 		}
 

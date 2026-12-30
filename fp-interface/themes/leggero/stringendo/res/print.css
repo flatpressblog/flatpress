@@ -12,6 +12,14 @@
  * Print stylesheet.
  */
 
+h3.entry-title {
+	font-size: 1.5em;
+}
+
+.preview-date {
+	font-size: .67em;
+}
+
 body {
 	color: #111;
 	background: transparent;

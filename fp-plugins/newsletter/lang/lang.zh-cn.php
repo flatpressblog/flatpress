@@ -20,6 +20,7 @@ $lang ['plugin'] ['newsletter'] = array(
 	'last_comments' => '最新评论',
 	'no_comments' => '无评论',
 	'unsubscribe' => '取消订阅新闻通讯',
+	'unsubscribe_invalid' => '此退订链接无效。请使用最新一期电子简报中的退订链接。',
 	'privacy_policy' => '隐私政策',
 	'legal_notice' => '法律声明'
 );

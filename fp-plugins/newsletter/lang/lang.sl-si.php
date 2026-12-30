@@ -20,6 +20,7 @@ $lang ['plugin'] ['newsletter'] = array(
 	'last_comments' => 'Zadnji komentarji',
 	'no_comments' => 'Ni komentarjev',
 	'unsubscribe' => 'Odjava od prejemanja novic',
+	'unsubscribe_invalid' => 'Ta povezava za odjavo ni veljavna. Uporabite povezavo v zadnjih e-novicah.',
 	'privacy_policy' => 'Politika zasebnosti',
 	'legal_notice' => 'Pravno obvestilo'
 );

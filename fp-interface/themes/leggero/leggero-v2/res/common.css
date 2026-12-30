@@ -168,14 +168,16 @@ h1 {
 	margin: 1em 0 0.5em 0
 }
 
-h2 {
+h2,
+h3.entry-title {
 	/* Titles of the entry */
 	font-style: normal;
-	font-size: 1.6em;
-	margin: 0.83em 0
+	font-size: 1.6em
 }
 
-h2.entry-title,
+h2 { margin: 0.83em 0 }
+
+h3.entry-title,
 h2.title { margin: 0 !IMPORTANT }
 
 h3 {
@@ -184,6 +186,7 @@ h3 {
 	margin: 0
 }
 
+h3.widget-title,
 h4 { font-size: 1.2em }
 
 /* ===== HEAD ===== */
@@ -448,7 +451,8 @@ h4#addcomment { clear: both }
 }
 
 /* === Class of main block === */
-h6.date { background-color: transparent; font-size: 0.8em; color: #444 }
+h6.date,
+.entry .preview-date { background-color: transparent; font-size: 0.8em; color: #444 }
 
 .date { /* date under titles of the entry */
 	background-color: transparent;
@@ -468,6 +472,10 @@ h6.date { background-color: transparent; font-size: 0.8em; color: #444 }
 
 #main>.entry {
 	overflow: hidden /* rest of the world :) */
+}
+
+#main .entry a {
+	overflow-wrap: anywhere;
 }
 /* end of .entry */
 
@@ -513,6 +521,11 @@ input[type=checkbox] {
 #main .entry img { /* Responsive images */
 	max-width: 99%;
 	height: auto;
+}
+
+/* Leave room for both image margins without shrinking gallery thumbnails. */
+#main .entry p img.center {
+	max-width: calc(100% - 1em);
 }
 
 #main .entry figure,

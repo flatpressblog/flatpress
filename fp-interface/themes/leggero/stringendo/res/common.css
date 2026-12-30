@@ -438,6 +438,21 @@ body[class^="admin-"] #outer-container {
 	overflow: hidden;
 }
 
+#main .entry a {
+	overflow-wrap: break-word;
+}
+
+/* Let standalone links move below a floated image before wrapping. */
+#main .entry .floatright ~ p br + a.externlink {
+	display: inline-block;
+	max-width: 100%;
+}
+
+.preview-date {
+	font-size: .67em;
+	margin: 2.33em 0;
+}
+
 /* Date heading printed once for same-day entries */
 h2.date {
 	margin: 0 0 var(--fp-space-2, .5rem) 0;
@@ -448,7 +463,7 @@ h2.date {
 	font-weight: normal;
 }
 
-.entry-title,
+.entry .entry-title,
 .entry .title {
 	margin: 0 0 var(--fp-space-3, .75rem) 0;
 	font-size: clamp(1.25rem, 1.4vw, 1.5rem);
@@ -492,6 +507,7 @@ h2.date {
 	font-size: 1.12rem;
 }
 
+.entry h3.gallerycaptions-title,
 .entry h4 {
 	font-size: 1.02rem;
 }

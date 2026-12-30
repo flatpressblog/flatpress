@@ -20,6 +20,7 @@ $lang ['plugin'] ['newsletter'] = array(
 	'last_comments' => 'Son yorumlar',
 	'no_comments' => 'Yorum yok',
 	'unsubscribe' => 'Haber bülteni aboneliğini iptal et',
+	'unsubscribe_invalid' => 'Bu abonelik iptal bağlantısı geçersiz. Lütfen en son bültendeki bağlantıyı kullanın.',
 	'privacy_policy' => 'Gizlilik Politikası',
 	'legal_notice' => 'Yasal Uyarı'
 );

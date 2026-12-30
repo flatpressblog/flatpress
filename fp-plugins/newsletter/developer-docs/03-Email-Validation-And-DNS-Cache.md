@@ -1,4 +1,4 @@
-# 04 — Email Validation and DNS Cache
+# 03 — Email Validation and DNS Cache
 
 ## Goal
 

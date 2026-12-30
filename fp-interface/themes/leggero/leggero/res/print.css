@@ -26,7 +26,8 @@ h1 {
   font-size: 130%; 
 }
 
-h2 {
+h2,
+h3.entry-title {
   font-size: 130%; 
 }
 

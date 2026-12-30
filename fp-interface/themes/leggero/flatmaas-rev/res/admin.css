@@ -167,6 +167,27 @@ ul#admin-tabmenu a#admin-tab-current {
 
 #admin-bbcode-toolbar legend { display: none }
 
+/* Wrap each media selector with its label when the row gets too narrow. */
+@media (max-width: 30em) {
+	#admin-editor #admin-bbcode-selectbar {
+		display: flex;
+		flex-wrap: wrap;
+		min-width: 0;
+		column-gap: .5em;
+	}
+
+	#admin-editor #admin-bbcode-selectbar p {
+		display: flex;
+		flex-direction: column;
+		margin: 0;
+		max-width: 100%;
+	}
+
+	#admin-editor #admin-bbcode-selectbar select {
+		max-width: 100%;
+	}
+}
+
 /* preview settings */
 #post-preview { min-width: 54em }
 
@@ -186,6 +207,14 @@ ul#admin-tabmenu a#admin-tab-current {
 }
 
 #admin-submenu li { display: inline; font-size: 80% }
+
+/* Keep each submenu link and its padding on the same line. */
+@media (max-width: 771px) {
+	#admin-submenu > li {
+		display: inline-block;
+		max-width: 100%;
+	}
+}
 
 #admin-submenu li a {
 	background-color: transparent;
@@ -278,7 +307,7 @@ input.maxsize, select.maxsize { width: 99% }
 
 #post-preview div.entry h2 { margin-top: 1.2em }
 
-#post-preview div.entry h3 { font-size: 1.3em }
+#post-preview div.entry h3:not(.entry-title) { font-size: 1.3em }
 
 #post-preview div.entry h4 { margin: 1.5em 0 1em 0 }
 
@@ -302,6 +331,23 @@ input.maxsize, select.maxsize { width: 99% }
 
 /* ===== THEME PANEL ===== */
 #available-themes ul li::before { content: none }
+
+/* Keep the original theme title metrics under each section heading. */
+h3.theme-title {
+	font-size: 1em;
+	margin: 1.67em 0;
+	padding: 0;
+}
+
+#admin-content .theme-title a {
+	background-color: transparent;
+	color: #999977;
+}
+
+#admin-content .theme-title a:hover {
+	background-color: transparent;
+	color: #AA1111;
+}
 
 #current-theme h5, 
 #available-themes h5 { font-size: 1em }

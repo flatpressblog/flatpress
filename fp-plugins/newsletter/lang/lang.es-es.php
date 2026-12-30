@@ -20,6 +20,7 @@ $lang ['plugin'] ['newsletter'] = array(
 	'last_comments' => 'Últimos comentarios',
 	'no_comments' => 'Sin comentarios',
 	'unsubscribe' => 'Cancelar suscripción al boletín',
+	'unsubscribe_invalid' => 'Este enlace de baja no es válido. Usa el enlace del boletín más reciente.',
 	'privacy_policy' => 'Política de privacidad',
 	'legal_notice' => 'Menciones legales'
 );
