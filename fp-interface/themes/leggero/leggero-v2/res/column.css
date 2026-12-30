@@ -130,6 +130,11 @@
 	}
 }
 
+#column .widget-title {
+	margin-top: 1.33em;
+}
+
+#column .widget-title,
 #column h4 {
 	background-color: transparent;
 	/* Titles of the sections */
@@ -152,6 +157,11 @@
 	margin-right: 10px;
 	margin-bottom: 0.5em;
 	padding-left: 1em
+}
+
+/* Wrap long category names within the available space. */
+#widget-categories a {
+	overflow-wrap: anywhere;
 }
 
 #column fieldset {

@@ -114,7 +114,7 @@ function plugin_emoticons_head() {
 
 	echo '
 		<!-- BOF Emoticons -->
-		<link rel="stylesheet" type="text/css" href="' . $css . '">
+		<link nonce="' . $random_hex . '" rel="stylesheet" type="text/css" href="' . $css . '">
 		<script nonce="' . $random_hex . '" src="' . $js . '" defer></script>
 		<!-- EOF Emoticons -->
 	';

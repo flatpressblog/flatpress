@@ -5,11 +5,11 @@
 
 		{$date|date_format_daily:"<h2 class=\"date\">`$fp_config.locale.dateformat`</h2>"}
 
-				<h2 itemprop="name" class="entry-title">
+				<h3 itemprop="name" class="entry-title">
 					<a href="{if !(in_array('commslock', $categories) && !$comments)}{$id|link:comments_link}{else}{$id|link:post_link}{/if}">
 					{$subject|tag:the_title}
 					</a>
-				</h2>
+				</h3>
 				{include file="shared:entryadminctrls.tpl"}
 
 				<div itemprop="articleBody">

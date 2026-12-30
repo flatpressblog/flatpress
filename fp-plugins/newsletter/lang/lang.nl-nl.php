@@ -20,6 +20,7 @@ $lang ['plugin'] ['newsletter'] = array(
 	'last_comments' => 'Laatste commentaar',
 	'no_comments' => 'Geen reacties',
 	'unsubscribe' => 'Nieuwsbrief afmelden',
+	'unsubscribe_invalid' => 'Deze afmeldlink is ongeldig. Gebruik de link in de nieuwste nieuwsbrief.',
 	'privacy_policy' => 'Privacybeleid',
 	'legal_notice' => 'Wettelijke kennisgeving'
 );

@@ -20,6 +20,7 @@ $lang ['plugin'] ['newsletter'] = array(
 	'last_comments' => 'Latest comments',
 	'no_comments' => 'No comments',
 	'unsubscribe' => 'Unsubscribe newsletter',
+	'unsubscribe_invalid' => 'This unsubscribe link is invalid. Please use the link in the latest newsletter.',
 	'privacy_policy' => 'Privacy policy',
 	'legal_notice' => 'Legal notice'
 );

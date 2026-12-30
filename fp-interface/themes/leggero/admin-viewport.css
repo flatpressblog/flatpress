@@ -1,0 +1,156 @@
+/* Loaded only on narrow screens in the three classic admin styles. */
+body {
+	width: auto;
+}
+
+/* Leave space for the FlatMaas frame and its padding. */
+#body-container {
+	max-width: calc(100% - 12px);
+}
+
+#cpmain {
+	overflow-wrap: anywhere;
+}
+
+/* Wrap between menu items before breaking long labels. */
+#admin-submenu li {
+	display: inline-block;
+	max-width: 100%;
+}
+
+/* Scale theme previews without changing their aspect ratio. */
+#current-theme img,
+#available-themes img {
+	max-width: calc(100% - 2px);
+	height: auto;
+}
+
+#available-themes ul li {
+	max-width: calc(100% - 2em - 2px);
+}
+
+@media (max-width: 36em) {
+	#admin-content #available-themes ul {
+		margin-left: 0;
+		padding-left: 0;
+	}
+
+	#current-theme img {
+		float: none;
+		margin-right: 0;
+	}
+
+	/* Allow long IDs to wrap while keeping each action readable. */
+	#admin-content .entrylist td:not(:last-child) {
+		width: auto;
+	}
+
+	#admin-content .entrylist th {
+		padding-left: 3px;
+		padding-right: 3px;
+	}
+
+	#admin-content .entrylist td:last-child {
+		overflow-wrap: normal;
+	}
+
+	#admin-content .entrylist td a {
+		padding: 0;
+	}
+}
+
+/* Let the title use a full line below the account links. */
+@media (max-width: 30em) {
+	#cpmain h1.title {
+		clear: both;
+		hyphens: auto;
+	}
+}
+
+/* Keep both gallery forms inside the available space. */
+.admin-uploader-gallerycaptions #admin-content select,
+.admin-uploader-mediamanager #admin-content select,
+.admin-uploader-mediamanager #mm-newgallery-name {
+	box-sizing: border-box;
+	max-width: 100%;
+}
+
+.admin-uploader-mediamanager #admin-content td.main-cell a {
+	display: block;
+	padding-left: 25px;
+	background-position: left center;
+}
+
+/* Let filenames wrap before the column headings and action links. */
+.admin-uploader-mediamanager #admin-content .colname {
+	width: auto;
+}
+
+.admin-uploader-mediamanager #admin-content th,
+.admin-uploader-mediamanager #admin-content td:last-child {
+	overflow-wrap: normal;
+}
+
+/* Keep the media details together when six columns no longer fit. */
+@media (max-width: 36em) {
+	.admin-uploader-mediamanager #admin-content .entrylist thead {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+	}
+
+	.admin-uploader-mediamanager #admin-content .entrylist,
+	.admin-uploader-mediamanager #admin-content .entrylist tbody {
+		display: block;
+	}
+
+	.admin-uploader-mediamanager #admin-content .entrylist tr {
+		display: flex;
+		flex-wrap: wrap;
+		margin-bottom: .6em;
+	}
+
+	.admin-uploader-mediamanager #admin-content .entrylist td {
+		box-sizing: border-box;
+		padding: .4em;
+		width: auto;
+		text-align: left;
+	}
+
+	.admin-uploader-mediamanager #admin-content .entrylist td.main-cell {
+		flex: 1 1 70%;
+	}
+
+	.admin-uploader-mediamanager #admin-content .entrylist td:nth-child(n+3) {
+		flex: 1 1 50%;
+	}
+
+	.admin-uploader-mediamanager #admin-content .entrylist td:nth-child(n+3):not(:last-child)::before {
+		content: attr(data-label) ": ";
+		font-style: italic;
+	}
+}
+
+/* Place the caption below its preview when the two no longer fit. */
+@media (max-width: 40em) {
+	#admin-content .plugin_gallerycaptions_captionstable,
+	#admin-content .plugin_gallerycaptions_captionstable tbody,
+	#admin-content .plugin_gallerycaptions_captionstable tr,
+	#admin-content .plugin_gallerycaptions_captionstable td {
+		display: block;
+	}
+
+	#admin-content .plugin_gallerycaptions_captionstable td {
+		width: auto !important;
+	}
+
+	#admin-content .plugin_gallerycaptions_captionstable img {
+		max-width: 100%;
+		height: auto;
+	}
+
+	#admin-content .plugin_gallerycaptions_captionstable input {
+		box-sizing: border-box;
+	}
+}

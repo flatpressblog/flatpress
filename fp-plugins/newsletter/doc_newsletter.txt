@@ -1,6 +1,6 @@
 Newsletter Plugin
 =================
- Version:  1.7.5
+ Version:  1.7.6
  Plugin URI:  https://flatpress.org
  Author:  FlatPress
 
@@ -61,7 +61,7 @@ The disposable-domain blocklist updater is called before `plugin_newsletter_init
 
 Admin Send-Now CSRF
 -------------------
-The admin "send now" request validates the admin CSRF token before `manual-flag.txt` can be created. Invalid or missing CSRF tokens therefore leave no manual-dispatch marker behind. A running batch still prevents a new manual dispatch from starting.
+The admin "send now" request validates login, the admin CSRF token and availability of the unsubscribe signing key before `manual-flag.txt` can be created. Invalid or missing CSRF tokens therefore leave no manual-dispatch marker behind. A running batch still prevents a new manual dispatch from starting.
 
 Subscription Workflow
 ---------------------
@@ -71,8 +71,10 @@ Subscription Workflow
 
 Unsubscribe
 -----------
--  Each newsletter includes an unsubscribe link (`?newsletter_action=unsubscribe&email=…`).
--  `plugin_newsletter_handle_unsubscribe()` decrypts the email, removes the subscriber, and redirects to `unsubscribe-success`.
+-  Manual and scheduled newsletters include a personal link (`?newsletter_action=unsubscribe&token=…`). Keep this link private.
+-  Opening the link displays a confirmation button. Only submitting the form with a valid token removes the subscription and redirects to `unsubscribe-success`.
+-  Old address-only links no longer work. Use the latest newsletter or ask the blog administrator to remove the subscription.
+-  Existing subscriber files need no migration. Preserve the FlatPress hash salt when moving the blog. See `developer-docs/07-Unsubscribe.md`.
 
 Dispatch Scheduling
 -------------------
@@ -94,7 +96,7 @@ Smarty Variables:
 - `newsletter_csrf_token`:  Token for secure POST actions.
 
 Actions:
--  Delete Subscriber:  POST `newsletter_delete` with CSRF token invokes `plugin_newsletter_handle_admin_delete()`.
+-  Delete Subscriber:  Authenticated POST `newsletter_delete` with a valid admin CSRF token invokes `plugin_newsletter_handle_admin_delete()`.
 -  Send Now:  POST `newsletter_send_now` with CSRF token triggers an immediate full send and redirects with success flag.
 -  Settings:  POST `newsletter_save_settings` to update `batch_size`, uses `plugin_addoption()` and `plugin_saveoptions()`, then displays success message.
 

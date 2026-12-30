@@ -141,7 +141,8 @@ ul#admin-tabmenu a.admin-tab-current {
 	padding: var(--fp-space-5, 1.25rem) 0 0 0;
 }
 
-#admin-content h2 {
+#admin-content h2,
+#post-preview h3.entry-title {
 	margin: 0 0 var(--fp-space-4, 1rem) 0;
 	font-size: 1.25rem;
 	border: 0;
@@ -444,6 +445,10 @@ fieldset#admin-bbcode-selectbar p select {
 }
 
 /* Entry write: categories tree (match the front-end category widget style) */
+#admin-entry-categories {
+	min-width: 0;
+}
+
 #admin-entry-categories ul {
 	list-style: none;
 	margin: 0;
@@ -454,8 +459,12 @@ fieldset#admin-bbcode-selectbar p select {
 	margin: .15rem 0;
 }
 
+/* Let only the category name wrap beside the checkbox. */
 #admin-entry-categories li > label {
-	display: inline-flex;
+	display: inline-grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	max-width: 100%;
+	overflow-wrap: anywhere;
 	align-items: center;
 	gap: .55rem;
 }
@@ -471,13 +480,23 @@ fieldset#admin-bbcode-selectbar p select {
 }
 
 /* Theme panel: responsive grid instead of floats */
+/* Keep the original theme title metrics under each section heading. */
+.entry h3.theme-title {
+	font-size: .83em;
+	line-height: inherit;
+	letter-spacing: inherit;
+	background-color: transparent;
+	color: inherit;
+	margin: 1.67em 0;
+}
+
 #current-theme {
 	overflow: hidden;
 	padding: 0 0 1rem 0;
 }
 
 #current-theme img {
-	max-width: 320px;
+	max-width: 100%;
 	border: 1px solid var(--fp-border, #e2e8f0);
 	border-radius: var(--fp-radius-sm, 10px);
 	box-shadow: 0 var(--fp-admin-shadow-y, 2px) var(--fp-admin-shadow-blur, 10px) var(--fp-admin-shadow-color, rgba(2, 6, 23, .06));
@@ -715,6 +734,12 @@ a.link-general:hover {
 	text-decoration: none;
 }
 
+/* Keep long filenames from squeezing the caption field. */
+.plugin_gallerycaptions_captionstable td:first-child {
+	max-width: min(24rem, 50vw - 3rem);
+	overflow-wrap: break-word;
+}
+
 /* Media Manager: keep file-type icons (background-images from plugin stylesheet) visible and not clipped */
 body.admin-uploader-mediamanager #admin-content table.entrylist td.main-cell a.link-general {
 	background-position: .55rem center;
@@ -795,7 +820,7 @@ body.admin-uploader-mediamanager #admin-content table.entrylist td.main-cell a.l
 		gap: .75rem;
 	}
 
-	body.admin-uploader-mediamanager #admin-content table.entrylist td[data-label]::before {
+	body.admin-uploader-mediamanager #admin-content td[data-label]::before {
 		content: attr(data-label);
 		overflow-wrap: anywhere;
 		flex: 0 1 auto;
@@ -821,6 +846,14 @@ body.admin-uploader-mediamanager #admin-content table.entrylist td.main-cell a.l
 		align-self: stretch;
 		background: transparent;
 		color: inherit;
+	}
+
+	/* Let the empty-state message and upload link span both columns. */
+	body.admin-uploader-mediamanager #admin-content table.entrylist td[colspan="6"]:only-child {
+		grid-area: 1 / 1 / auto / -1;
+		display: block;
+		padding: 0 .9rem;
+		text-align: center;
 	}
 
 	body.admin-uploader-mediamanager #admin-content table.entrylist td:nth-child(1) input[type="checkbox"] {
@@ -1157,6 +1190,14 @@ body[class^="admin-entry-"] #admin-content form[action*="p=entry"] fieldset inpu
 	}
 }
 
+/* Keep the sort label visible on narrow screens. */
+@media (max-width: 22em) {
+	body.admin-static-list #admin-content .buttonbar #save {
+		padding-left: .5em;
+		padding-right: .5em;
+	}
+}
+
 /* Keep action links in one line on desktop */
 @media (min-width: 960px) {
 	#admin-content table.entrylist td:last-child {
@@ -1458,6 +1499,7 @@ body[class^="admin-"] #footer {
 
 #plugin_tag {
 	display: block !IMPORTANT;
+	min-width: 0;
 }
 
 #tagplace span {

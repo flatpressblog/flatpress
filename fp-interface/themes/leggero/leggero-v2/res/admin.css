@@ -115,7 +115,8 @@ ul#admin-tabmenu li a.admin-tab-current { font-weight: bold }
 	color: inherit;
 	background: #e6e6e6;
 	padding: 0.5em;
-	width: 95%;
+	/* Reserve both padding edges and the 5px offset on narrow screens. */
+	width: min(95%, calc(100% - 1em - 5px));
 	max-width: fit-content;
 	display: inline-block;
 	border-radius: 0 0 5px 5px;
@@ -126,6 +127,8 @@ ul#admin-tabmenu li a.admin-tab-current { font-weight: bold }
 #admin-submenu li { display: inline; font-size: 80% }
 
 #admin-submenu li a {
+	/* Wrap between links so their padding stays with the label. */
+	white-space: nowrap;
 	background-color: transparent;
 	padding: 0 1em ;
 	color: #000;
@@ -162,6 +165,8 @@ ul#admin-tabmenu li a.admin-tab-current { font-weight: bold }
 input#subject {
 	background-color: var(--fp-field-bg, #eee);
 	width: 99%;
+	/* Allow for .2em padding and a 1px border on each side. */
+	max-width: calc(100% - .4em - 2px);
 	font-size: 1.3em;
 	color: #333333;
 	font-weight: bold
@@ -249,6 +254,52 @@ input.maxsize, select.maxsize { width: 99% }
 
 #admin-bbcode-toolbar legend { display: none }
 
+/* Include borders and padding in the available editor width. */
+@media (min-width: 772px) and (max-width: 960px) {
+	.leggero-editor #admin-editor input[type="text"],
+	.leggero-editor #admin-editor textarea {
+		box-sizing: border-box;
+		max-width: 100%;
+	}
+}
+
+/* Keep 16px of text space when the field includes padding and borders. */
+@media (max-width: 960px) {
+	.leggero-editor input#subject {
+		min-height: calc(16px + .4em + 2px);
+	}
+}
+
+/* Wrap long page IDs before they push the actions out of the table. */
+.admin-static-list #admin-content .entrylist td:first-child {
+	overflow-wrap: anywhere;
+}
+
+/* Keep each page action together without increasing the row height. */
+.admin-static-list #admin-content .entrylist td:last-child a {
+	display: inline-block;
+	white-space: nowrap;
+	padding-top: 0;
+	padding-bottom: 0;
+}
+
+/* Wrap each media selector with its label when the row gets too narrow. */
+@media (max-width: 30em) {
+	#admin-editor #admin-bbcode-selectbar {
+		display: flex;
+		min-width: 0;
+		flex-wrap: wrap;
+		column-gap: .5em;
+	}
+
+	#admin-editor #admin-bbcode-selectbar p {
+		display: flex;
+		flex-direction: column;
+		margin: 0;
+		max-width: 100%;
+	}
+}
+
 #admin-content ul,
 #admin-content ol { margin-left: 2em }
 
@@ -292,7 +343,8 @@ input.maxsize, select.maxsize { width: 99% }
 
 #post-preview .entry { padding: 2em; max-height: 20em; overflow: auto }
 
-#post-preview div.entry h2 {
+#post-preview div.entry h2,
+#post-preview div.entry h3.entry-title {
 	font-family: sans-serif;
 	border-bottom: none;
 	margin: 0.83em 0
@@ -322,6 +374,12 @@ table.plugin_gallerycaptions_captionstable tr:first-child td:last-child { border
 table.plugin_gallerycaptions_captionstable img { border-radius: 3px }
 
 /* ===== THEME PANEL ===== */
+/* Keep the original theme title metrics under each section heading. */
+h3.theme-title {
+	font-size: 1em;
+	margin: 1.67em 0;
+}
+
 #current-theme h5, 
 #available-themes h5 { font-size: 1em }
 

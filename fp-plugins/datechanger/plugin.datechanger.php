@@ -5,7 +5,7 @@
  * Type: Block
  * Author: FlatPress
  * Description: Allows to change the date and time for <a href="./admin.php?p=entry&action=write" title="Write Entry">new entries</a> via a drop-down menu. Part of the standard distribution. <a href="./fp-plugins/datechanger/doc_datechanger.txt" title="Instructions" target="_blank">[Instructions]</a>
- * Version: 1.0.6
+ * Version: 1.0.7
  * Author URI: https://www.flatpress.org
  */
 
@@ -72,7 +72,7 @@ function plugin_datechanger_toolbar() {
 	$YYYY_MM_DD = ['cs-cz', 'ja-jp', 'ru-ru'];
 
 	echo '<div id="admin-date"><fieldset id="plugin_datechanger">
-		<legend>' . $lang ['admin'] ['plugin'] ['datechanger'] ['title'] . '</legend>' . //
+		<legend>' . $lang ['admin'] ['plugin'] ['datechanger'] ['title'] . '</legend><p>' . //
 		$lang ['admin'] ['plugin'] ['datechanger'] ['time'] . ':&nbsp;';
 
 	// Hours selection
@@ -166,7 +166,7 @@ function plugin_datechanger_toolbar() {
 		echo '</select></label>';
 	}
 
-	echo '</fieldset></div><!-- end of #admin-date -->';
+	echo '</p></fieldset></div><!-- end of #admin-date -->';
 }
 
 add_filter('simple_datechanger_form', 'plugin_datechanger_toolbar', 0);

@@ -7,7 +7,7 @@ function admin_widgets_head() {
 
 	echo '
 		<!-- BOF Admin Widgets CSS -->
-		<link rel="stylesheet" type="text/css" href="' . $css . '">
+		<link nonce="' . $random_hex . '" rel="stylesheet" type="text/css" href="' . $css . '">
 		<!-- EOF Admin Widgets CSS -->
 	';
 }

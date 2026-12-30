@@ -9,6 +9,7 @@
  */
 
 function plugin_feed_head() { // stylesheet-file
+	$random_hex = RANDOM_HEX;
 	$pdir = plugin_geturl('feed');
 	$raw  = $pdir . 'res/feed.css.php';
 
@@ -20,7 +21,7 @@ function plugin_feed_head() { // stylesheet-file
 
 	echo '
 		<!-- BOF Feed-Button Stylesheet -->
-		<link rel="stylesheet" type="text/css" href="' . htmlspecialchars($href, ENT_QUOTES, 'UTF-8') . '">
+		<link nonce="' . $random_hex . '" rel="stylesheet" type="text/css" href="' . htmlspecialchars($href, ENT_QUOTES, 'UTF-8') . '">
 		<!-- EOF Feed Stylesheet -->
 	';
 }

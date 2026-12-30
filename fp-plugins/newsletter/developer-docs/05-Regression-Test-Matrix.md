@@ -1,11 +1,11 @@
-# 03 — Regression Test Matrix
+# 05 — Regression Test Matrix
 
 ## Simulation script
 
 Run from the FlatPress blog root:
 
 ```bash
-php simulate_newsletter_plugin.php
+php fp-plugins/newsletter/regression-test/simulate_newsletter_plugin.php
 ```
 
 The simulation creates an isolated temporary `FP_CONTENT` tree, prevents accidental network blocklist downloads in the main harness, includes the real Newsletter plugin, and tests helper functions plus isolated child-process request paths. The child-process checks are important because the plugin performs request handling during file inclusion.
@@ -22,7 +22,7 @@ The simulation creates an isolated temporary `FP_CONTENT` tree, prevents acciden
 | Blocklist bootstrap/cleanup  | High           | First-request bootstrap and monthly subscriber cleanup are covered                    |
 | Front-end subscribe security | High           | Widget CSRF/honeypot, valid request, consent, and honeypot blocking are covered       |
 | Dispatch cleanup             | Medium         | Invalid subscriber removal and bounce logging are covered without sending real mail   |
-| Unsubscribe                  | Medium         | Matching-row removal is covered in an isolated request                                |
+| Unsubscribe                  | High           | Include-time GET, POST, replay, renewal and admin authorization are covered                                |
 | Mail transport delivery      | Not simulated  | Real SMTP/MTA delivery and provider limits are outside deterministic regression tests |
 
 ## Covered scenarios
@@ -51,11 +51,19 @@ The simulation creates an isolated temporary `FP_CONTENT` tree, prevents acciden
 | R20 | Valid front-end subscription request                  | The request exits cleanly and writes exactly one pending row                                                                                    |
 | R21 | Missing privacy consent                               | The request exits cleanly and writes no pending row                                                                                             |
 | R22 | Honeypot field is filled                              | The request exits cleanly, records the blocked IP, and writes no pending row                                                                    |
-| R23 | Unsubscribe request                                   | The matching subscriber row is removed while unrelated rows remain                                                                              |
+| R23 | Signed unsubscribe request                            | GET shows a form. Valid POST removes the mailbox and preserves unrelated rows                                                                              |
 | R24 | Monthly blocklist refresh                             | Newly blocked subscriber domains are removed and unreadable legacy rows are preserved                                                           |
 | R25 | Invalid admin send-now CSRF                           | The isolated request exits without creating `manual-flag.txt`                                                                                   |
 | R26 | First-request blocklist bootstrap                     | A missing local blocklist is downloaded before subscription handling                                                                            |
 | R27 | Blocked first-request subscription                    | The submitted address is rejected without adding a pending token                                                                                |
+| R28 | Legacy address, missing, empty, malformed, tampered or misplaced token | No subscriber bytes change. No form is returned. |
+| R29 | Manual and scheduled newsletter delivery on PHP 8+ | Captured HTML contains the same escaped, address-free link for the same row. |
+| R30 | Other address supplied, confirmation token, wrong method or missing salt | No subscriber is removed. |
+| R31 | Duplicate rows, Unicode and plus tag, unreadable row | Only the authorized mailbox and its normalized duplicates disappear. |
+| R32 | Replay, re-enrollment with the same timestamp and last-row removal | Old token fails. A new valid token can empty the file. |
+| R33 | Admin deletion with absent login or missing, malformed or wrong CSRF | Rows stay intact until a logged-in request supplies the matching token. |
+
+R23 and R28–R33 share scenario 19 in the harness. See [the unsubscribe flow](07-Unsubscribe.md).
 
 ## Regression flow
 
@@ -63,7 +71,7 @@ The simulation creates an isolated temporary `FP_CONTENT` tree, prevents acciden
 flowchart TD
     Start["Developer changes newsletter code"]
     Lint["Run php -l on plugin, simulation and language files"]
-    Harness["Run php simulate_newsletter_plugin.php"]
+    Harness["Run php fp-plugins/newsletter/regression-test/simulate_newsletter_plugin.php"]
     Helpers["Helper-level tests"]
     Child["Child-process request simulations"]
     Review["Review failing scenario and storage files"]
@@ -104,10 +112,10 @@ sequenceDiagram
 | Step | Command or review target                                                                                                                    | Expected result                   |
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
 | M1   | `php -l fp-plugins/newsletter/plugin.newsletter.php`                                                                                        | No syntax errors                  |
-| M2   | `php -l simulate_newsletter_plugin.php`                                                                                                     | No syntax errors                  |
-| M3   | `php -l fp-plugins/newsletter/lang/*.php`                                                                                                   | No syntax errors                  |
-| M4   | `php simulate_newsletter_plugin.php`                                                                                                        | All scenarios report `OK`         |
-| M5   | `php .dist/phpstan.phar analyse --configuration=.dist/phpstan.neon.dist fp-plugins/newsletter simulate_newsletter_plugin.php --no-progress` | PHPStan Level 5 reports no errors |
+| M2   | `php -l fp-plugins/newsletter/regression-test/simulate_newsletter_plugin.php`                                                                                                     | No syntax errors                  |
+| M3   | Run `php -l` for each file under `fp-plugins/newsletter/lang/`                                                                                                   | No syntax errors                  |
+| M4   | `php fp-plugins/newsletter/regression-test/simulate_newsletter_plugin.php`                                                                                                        | All scenarios report `OK`         |
+| M5   | `php .dist/phpstan.phar analyse --configuration=.dist/phpstan.neon.dist --level=5 fp-plugins/newsletter --no-progress` | PHPStan Level 5 reports no errors |
 | M6   | Review `developer-docs/*.md` Mermaid blocks                                                                                                 | Diagrams are still valid Markdown |
 | M7   | Review generated diff against the exact uploaded archive                                                                                    | Patch is consistent with baseline |
 
@@ -115,7 +123,7 @@ sequenceDiagram
 
 - The simulation uses PHP 7.2-compatible syntax and avoids Composer, databases, cron, shell-only FlatPress assumptions, or external services.
 - Child-process tests locate a real PHP CLI binary and reject `php-cgi`, `phpdbg`, Apache/httpd binaries, and other non-CLI candidates.
-- Plugin runtime changes avoid Smarty-specific behavior; admin template compatibility with Smarty 5.8.0 is unaffected.
+- The public confirmation form has no Smarty dependencies. This harness does not exercise the admin template.
 - File updates continue to use newsletter storage helpers and `LOCK_EX`, preserving flat-file hosting compatibility.
 - EAI validation does not prove downstream SMTPUTF8 delivery. It verifies plugin-side acceptance, comparison, and storage only.
 - IDN domains still need PHP's `intl` extension for portable Punycode conversion. Without it, non-ASCII domains are rejected instead of being queried incorrectly.

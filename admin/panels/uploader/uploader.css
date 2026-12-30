@@ -1,20 +1,24 @@
 /**
  * Multi file uploader CSS
  */
+/* Let the fieldset shrink when a selected filename is long. */
+.admin-uploader-default #admin-content fieldset { min-width: 0; }
+
 .fp-dropzone {
 	border: 2px dashed #bbb;
 	border-radius: 10px;
 	padding: 1rem;
 	margin: 0.5rem 0 1rem 0;
 	transition: background 0.15s ease, border-color 0.15s ease;
+	color: inherit;
 	background: #fff;
 }
 
-.fp-dropzone.is-dragover { background: #f6faff; border-color: #66aaff }
+.fp-dropzone.is-dragover { color: inherit; background: #f6faff; border-color: #66aaff }
 
-.fp-dropzone__label { margin: 0; font-weight: 600; color: #000 }
-.fp-dropzone__hint { margin: 0.25rem 0 0; font-size: 0.9em; color: #555 }
-.fp-upload-list { list-style: none; padding-left: 0; margin: 0.75rem 0 0; color: #000 }
+.fp-dropzone__label { margin: 0; font-weight: 600; color: #000; background-color: transparent }
+.fp-dropzone__hint { margin: 0.25rem 0 0; font-size: 0.9em; color: #555; background-color: transparent }
+.fp-upload-list { list-style: none; padding-left: 0; margin: 0.75rem 0 0; color: #000; background-color: transparent }
 .fp-upload-list__item::before { content: none !IMPORTANT }
 .fp-upload-list__item { display: flex; align-items: center; justify-content: space-between; padding: 0.25rem 0; border-top: 1px solid #eee }
 .fp-upload-list__item:first-child { border-top: 0 }

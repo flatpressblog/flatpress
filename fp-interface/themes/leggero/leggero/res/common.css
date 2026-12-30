@@ -161,7 +161,8 @@ h1 {
 	margin: 2em 0 0 0.5em
 }
 
-h2 {
+h2,
+h3.entry-title {
 	background-color: transparent;
 	/* Titles of the entry */
 	font-family: "book antiqua", georgia, garamond, times, "times new roman", serif;
@@ -178,6 +179,7 @@ h3 {
 	padding: 1em 0 0.2em 0
 }
 
+h3.widget-title,
 h4 { font-size: 1.2em }
 
 /* ===== DIV CONTAINER ALL ELEMENTS BLOCK ===== */
@@ -246,6 +248,13 @@ h4 { font-size: 1.2em }
 	padding: 0 1.6em 0 1.6em
 }
 
+/* Include padding and borders in the comment field width. */
+#commentform textarea {
+	box-sizing: border-box;
+	width: 100%;
+	max-width: 100%;
+}
+
 #commentform fieldset p { margin: 0 0 .5em 0 }
 
 #comments li {
@@ -258,7 +267,8 @@ h4 { font-size: 1.2em }
 }
 
 	/* === Class of main block === */
-h6.date {
+h6.date,
+.entry .preview-date {
 	background-color: transparent;
 	font-size: 80%;
 	color: #aaa
@@ -281,6 +291,10 @@ h6.date {
 
 #main>.entry { /* rest of the world :) */
 	overflow: hidden
+}
+
+#main .entry a {
+	overflow-wrap: anywhere;
 }
 	/* end of .entry */
 

@@ -20,6 +20,7 @@ $lang ['plugin'] ['newsletter'] = array(
 	'last_comments' => '最後のコメント',
 	'no_comments' => 'コメントなし',
 	'unsubscribe' => 'ニュースレターの購読解除',
+	'unsubscribe_invalid' => 'この購読解除リンクは無効です。最新のニュースレターに記載されているリンクをご利用ください。',
 	'privacy_policy' => 'プライバシーポリシー',
 	'legal_notice' => '法的通知'
 );

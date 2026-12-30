@@ -21,7 +21,7 @@ function admin_uploader_head() {
 
 	echo '
 		<!-- BOF Admin Multi file uploader CSS -->
-		<link rel="stylesheet" type="text/css" href="' . $css . '">
+		<link nonce="' . $random_hex . '" rel="stylesheet" type="text/css" href="' . $css . '">
 		<script nonce="' . $random_hex . '" src="' . $js . '" defer></script>
 		<!-- BOF Admin Multi file uploader CSS -->
 	';
@@ -41,7 +41,9 @@ class admin_uploader_default extends AdminPanelAction {
 	);
 
 	function main() {
-		add_action('admin_head', 'admin_uploader_head');
+		// The inline template only runs wp_head.
+		$inline = isset($_GET ['mod']) && $_GET ['mod'] === 'inline';
+		add_action($inline ? 'wp_head' : 'admin_head', 'admin_uploader_head');
 
 		if ($f = sess_remove('admin_uploader_files')) {
 			$this->smarty->assign('uploaded_files', $f);

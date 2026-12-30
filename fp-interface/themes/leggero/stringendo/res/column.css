@@ -18,6 +18,11 @@
 	min-width: 0;
 }
 
+/* Wrap long category names within the available space. */
+#widget-categories a {
+	overflow-wrap: anywhere;
+}
+
 /* Sidebar links follow the global visited color (violet), for consistent UX. */
 #column a:link {
 	color: var(--fp-link, var(--fp-accent, #b22222));
@@ -131,6 +136,8 @@
 	margin: 0;
 }
 
+#column .widget-title,
+.stringendo-widgets-under-main .widget-title,
 #column h4,
 .stringendo-widgets-under-main h4 {
 	margin: 0 0 .75rem 0;

@@ -36,7 +36,7 @@ function plugin_gdprvideoembed_head() {
 	$hint_facebook = isset($lang_plugin ['hint_facebook']) && is_string($lang_plugin ['hint_facebook']) ? $lang_plugin ['hint_facebook'] : 'To view this video, please accept cookies.';
 	$link_title_facebook = isset($lang_plugin ['link_title_facebook']) && is_string($lang_plugin ['link_title_facebook']) ? $lang_plugin ['link_title_facebook'] : 'Open Facebook video';
 
-	// Outputs a nonce for inline scripts.
+	// Use the request nonce for the stylesheet and scripts.
 	$random_hex = RANDOM_HEX;
 	$plugindir = plugin_geturl('gdprvideoembed');
 
@@ -64,7 +64,7 @@ function plugin_gdprvideoembed_head() {
 
 	echo '
 		<!-- BOF GDPR Video embed -->
-		<link rel="stylesheet" type="text/css" href="' . $css . '">
+		<link nonce="' . $random_hex . '" rel="stylesheet" type="text/css" href="' . $css . '">
 		<script nonce="' . $random_hex . '" src="' . $js . '"></script>
 		<script nonce="' . $random_hex . '">
 			window.gdprConfig = ' . $config . ';

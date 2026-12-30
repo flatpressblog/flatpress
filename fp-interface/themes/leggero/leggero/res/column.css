@@ -23,6 +23,17 @@
 	padding: var(--fp-sidebar-padding, 0.7em)
 }
 
+/* Wrap long category names within the available space. */
+#widget-categories a {
+	overflow-wrap: anywhere;
+}
+
+#column .widget-title {
+	margin-top: 1.33em;
+	padding: 0;
+}
+
+#column .widget-title,
 #column h4 { /* Titles of the sections */
 	margin-bottom: 0.5em
 }

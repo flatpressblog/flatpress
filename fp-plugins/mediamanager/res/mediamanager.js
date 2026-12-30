@@ -17,6 +17,7 @@
 	var hideDelay = 60; // ms
 	var LONG_PRESS_DELAY = 300; // ms
 	var MAX_W = 300, MAX_H = 300;
+	var PREVIEW_GAP = 16;
 
 	function cancelShow(){
 		clearTimeout(showTimer);
@@ -74,7 +75,8 @@
 		img.alt = '';
 		img.decoding = 'async';
 		img.loading = 'eager';
-		img.style.maxWidth = MAX_W + 'px';
+		// Reposition once the image dimensions are known.
+		img.addEventListener('load', layoutPreview);
 		img.style.maxHeight = MAX_H + 'px';
 		n.appendChild(img);
 		document.body.appendChild(n);
@@ -106,27 +108,32 @@
 			img.src = url;
 		}
 		preview.style.display = 'block';
+		layoutPreview();
+	}
+
+	function layoutPreview() {
+		if (!preview || preview.style.display !== 'block') {
+			return;
+		}
+		// Reserve both margins, the border and the padding before sizing the image.
+		var style = getComputedStyle(preview);
+		var frame = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight)
+			+ parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth);
+		var available = (document.documentElement.clientWidth || window.innerWidth) - frame - 2 * PREVIEW_GAP;
+		preview.querySelector('img').style.maxWidth = Math.max(1, Math.min(MAX_W, available)) + 'px';
 		positionPreview(lastPointer.x, lastPointer.y);
 	}
 
 	function positionPreview(x, y) {
-		if (!preview) {
-			return;
-		}
-		var pad = 16;
-		// Force visibility for measurement
-		var wasHidden = (preview.style.display === 'none' || getComputedStyle(preview).display === 'none');
-		if (wasHidden) {
-			preview.style.display = 'block';
-		}
+		var pad = PREVIEW_GAP;
 		var rect = preview.getBoundingClientRect();
 		var w = rect.width || (MAX_W + 2*pad);
 		var h = rect.height || (MAX_H + 2*pad);
-		var vw = Math.max(document.documentElement.clientWidth || 0, window.innerWidth || 0);
+		var vw = document.documentElement.clientWidth || window.innerWidth;
 		var vh = Math.max(document.documentElement.clientHeight || 0, window.innerHeight || 0);
 		var left = x + pad, top = y + pad;
 		if (left + w > vw) {
-			left = Math.max(pad, x - w - pad);
+			left = Math.max(pad, Math.min(x - w - pad, vw - w - pad));
 		}
 		if (top + h > vh) {
 			top = Math.max(pad, y - h - pad);
@@ -303,5 +310,6 @@
 	window.addEventListener('scroll', function(){
 		cancelShow(); onScroll();
 	}, { passive: true });
+	window.addEventListener('resize', layoutPreview);
 	window.addEventListener('keydown', onKeyDown);
 })();

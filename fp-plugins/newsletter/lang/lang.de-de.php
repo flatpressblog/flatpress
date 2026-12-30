@@ -20,6 +20,7 @@ $lang ['plugin'] ['newsletter'] = array(
 	'last_comments' => 'Letzte Kommentare',
 	'no_comments' => 'Keine Kommentare',
 	'unsubscribe' => 'Newsletter abbestellen',
+	'unsubscribe_invalid' => 'Dieser Abmeldelink ist ungültig. Bitte verwende den Link im neuesten Newsletter.',
 	'privacy_policy' => 'Datenschutzerklärung',
 	'legal_notice' => 'Impressum'
 );

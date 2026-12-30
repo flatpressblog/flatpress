@@ -1,13 +1,15 @@
-# 05 — Request Ordering and Blocklist Bootstrap
+# 04 — Request Ordering and Blocklist Bootstrap
 
 ## Goal
 
 Two request-ordering guarantees protect the newsletter state before any visible side effect is created:
 
 1. The disposable-domain blocklist is refreshed before request handlers can accept a subscription.
-2. The admin send-now request validates CSRF before `manual-flag.txt` can be created.
+2. Admin deletion requires login and a non-empty matching CSRF token. Send-now checks the same credentials and the signing key before `manual-flag.txt` can be created.
 
 Both changes are deliberately small and keep the plugin compatible with flat-file shared hosting.
+
+[Public unsubscribe requests](07-Unsubscribe.md) exit before the preflight. All other requests follow the order below.
 
 ## Blocklist strategy
 
@@ -59,9 +61,9 @@ flowchart TD
 
 | Step | Condition                       | Action                                                            |
 | ---- | ------------------------------- | ----------------------------------------------------------------- |
-| A1   | `POST newsletter_send_now`      | Validate the admin CSRF token first                               |
+| A1   | `POST newsletter_send_now`      | Check login and a non-empty matching admin CSRF token                               |
 | A2   | CSRF invalid or missing         | Return `400 Bad Request`; do not read/write manual-dispatch state |
-| A3   | CSRF valid                      | Check `batch-offset.txt` and subscriber count                     |
+| A3   | CSRF valid and key available    | Check `batch-offset.txt` and subscriber count                     |
 | A4   | Existing batch is still running | Redirect back without creating `manual-flag.txt`                  |
 | A5   | No running batch                | Create `manual-flag.txt` and start the normal send-now batch      |
 
@@ -70,7 +72,9 @@ flowchart TD
 ```mermaid
 flowchart TD
     Post["POST newsletter_send_now"]
-    Csrf{"Admin CSRF valid?"}
+    Csrf{"Logged in and valid admin CSRF?"}
+    Key{"Signing key available?"}
+    Failure["500 without a manual flag"]
     Reject["400 Invalid CSRF token"]
     Offset["Read batch-offset.txt and subscribers.txt"]
     Running{"0 < offset < subscriber count?"}
@@ -80,7 +84,9 @@ flowchart TD
 
     Post --> Csrf
     Csrf -- "no" --> Reject
-    Csrf -- "yes" --> Offset --> Running
+    Csrf -- "yes" --> Key
+    Key -- "no" --> Failure
+    Key -- "yes" --> Offset --> Running
     Running -- "yes" --> Redirect
     Running -- "no" --> Flag --> Send
 ```
@@ -100,6 +106,6 @@ flowchart TD
 
 - The pre-request blocklist call uses the same updater and throttling markers as the later maintenance path.
 - Silent mode uses `error_log()` on failure so redirects and `header()` calls remain safe.
-- The admin CSRF fix only reorders existing checks and moves state mutation behind validation.
+- Admin actions reject missing, empty, non-string or mismatched tokens before deletion or dispatch.
 - No Smarty template behavior changes are required.
 - No Composer, database, cron job, or long-running process is introduced.

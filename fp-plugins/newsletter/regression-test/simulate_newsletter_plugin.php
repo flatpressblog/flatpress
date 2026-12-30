@@ -7,7 +7,7 @@
  *
  * The script bootstraps a minimal FlatPress-like environment, includes the
  * actual plugin file, and tests the real helper functions used by subscription,
- * confirmation, DNS-cache cleanup, and EAI-aware e-mail validation.
+ * confirmation, DNS-cache cleanup, signed unsubscribe links and admin deletion.
  */
 
 declare(strict_types=1);
@@ -79,6 +79,8 @@ mkdir($testRoot . 'plugin_newsletter/', 0777, true);
 file_put_contents($testRoot . 'plugin_newsletter/disposable-email-blocklist.txt', "blocked.invalid\n", LOCK_EX);
 
 define('FP_CONTENT', $testRoot);
+define('HASHSALT_FILE', $testRoot . 'hashsalt.conf.php');
+file_put_contents(HASHSALT_FILE, '<?php $fp_hashsalt = "simulation-only";', LOCK_EX);
 define('CACHE_DIR', $testRoot . 'cache/');
 define('BLOG_BASEURL', 'https://example.test/');
 define('DIR_PERMISSIONS', 0777);
@@ -140,6 +142,7 @@ function lang_load(string $resource): array {
 				'last_entries' => 'Last entries',
 				'last_comments' => 'Last comments',
 				'unsubscribe' => 'Unsubscribe',
+				'unsubscribe_invalid' => 'Invalid unsubscribe link',
 			],
 		],
 	];
@@ -259,6 +262,7 @@ function sim_seed_valid_dns_cache(array $domains): void {
 		}
 	}
 
+	file_put_contents(PLUGIN_NEWSLETTER_DIR . 'dns-cleanup-marker.txt', (string)time(), LOCK_EX);
 	file_put_contents(CACHE_DIR . 'newsletter-dns-cache.txt', implode(PHP_EOL, $lines) . PHP_EOL, LOCK_EX);
 }
 
@@ -438,7 +442,8 @@ function sim_run_php_child(string $scriptFile): array {
 	}
 
 	$phpBinary = sim_find_php_cli_binary();
-	$command = escapeshellarg($phpBinary) . ' ' . escapeshellarg($scriptFile);
+	// The script must never use the machine's mail transport.
+	$command = escapeshellarg($phpBinary) . ' -d disable_functions=mail ' . escapeshellarg($scriptFile);
 	$descriptors = [
 		0 => ['pipe', 'r'],
 		1 => ['pipe', 'w'],
@@ -512,6 +517,16 @@ if (!is_dir($root . 'cache/')) {
 }
 
 define('FP_CONTENT', $root);
+define('HASHSALT_FILE', $root . 'hashsalt.conf.php');
+if (PHP_VERSION_ID >= 80000) {
+	if (function_exists('mail')) {
+		exit(2);
+	}
+	function mail($to, $subject, $message, $headers = '', $extra = ''): bool {
+		file_put_contents(FP_CONTENT . 'outbox.txt', $message . PHP_EOL, FILE_APPEND | LOCK_EX);
+		return true;
+	}
+}
 define('CACHE_DIR', $root . 'cache/');
 define('BLOG_BASEURL', 'https://example.test/');
 define('DIR_PERMISSIONS', 0777);
@@ -520,7 +535,7 @@ __EXTRA_DEFINES__
 
 $fp_config = [
 	'general' => [
-		'blogid' => 'newsletter-child-key',
+		'blogid' => 'newsletter-simulation-key',
 		'title' => 'Simulation Blog',
 		'email' => 'admin@example.test',
 	],
@@ -547,7 +562,7 @@ function register_widget(string $id, string $name, $callback): void {
 }
 
 function user_loggedin(): bool {
-	return true;
+	return !empty($_SESSION['loggedin']);
 }
 
 /**
@@ -580,6 +595,7 @@ function lang_load(string $resource): array {
 				'last_entries' => 'Last entries',
 				'last_comments' => 'Last comments',
 				'unsubscribe' => 'Unsubscribe',
+				'unsubscribe_invalid' => 'Invalid unsubscribe link',
 			],
 		],
 	];
@@ -590,6 +606,9 @@ function lang_load(string $resource): array {
 
 __REQUEST_BOOTSTRAP__
 
+if (is_dir($root . 'plugin_newsletter/')) {
+	file_put_contents($root . 'plugin_newsletter/dns-cleanup-marker.txt', (string)time(), LOCK_EX);
+}
 require $pluginFile;
 
 __AFTER_REQUIRE__
@@ -856,26 +875,109 @@ sim_assert_true(file_exists($honeypotRoot . 'plugin_newsletter/blocked-ips.txt')
 sim_assert_true(!file_exists($honeypotRoot . 'plugin_newsletter/pending.txt') || sim_line_count($honeypotRoot . 'plugin_newsletter/pending.txt') === 0, 'honeypot request does not write pending rows');
 sim_rrmdir($honeypotRoot);
 
-// Scenario 19: unsubscribe removes the matching address and keeps unrelated subscribers.
-$unsubscribeRoot = sys_get_temp_dir() . '/flatpress_newsletter_unsubscribe_' . getmypid() . '/';
-sim_rrmdir($unsubscribeRoot);
+// Scenario 19: exercise real include-time requests without real subscriber data.
+$unsubscribeRoot = $testRoot . 'unsubscribe/';
 mkdir($unsubscribeRoot . 'plugin_newsletter/', 0777, true);
-file_put_contents($unsubscribeRoot . 'plugin_newsletter/disposable-email-blocklist.txt', "blocked.invalid\n", LOCK_EX);
-$unsubscribeScript = $unsubscribeRoot . 'request.php';
-sim_write_child_request(
-	$unsubscribeScript,
-	$unsubscribeRoot,
-	$baseDir . '/fp-plugins/newsletter/plugin.newsletter.php',
-	'$_SERVER[\'REQUEST_METHOD\'] = \'GET\';' . PHP_EOL,
-	[],
-	'$subFile = PLUGIN_NEWSLETTER_DIR . \'subscribers.txt\';' . PHP_EOL .
-	'file_put_contents($subFile, plugin_newsletter_encrypt(\'remove@example.com\') . \'|100\' . PHP_EOL, LOCK_EX);' . PHP_EOL .
-	'file_put_contents($subFile, plugin_newsletter_encrypt(\'keep@example.com\') . \'|100\' . PHP_EOL, FILE_APPEND | LOCK_EX);' . PHP_EOL .
-	'plugin_newsletter_handle_unsubscribe(urlencode(\'remove@example.com\'));' . PHP_EOL
-);
-$unsubscribeResult = sim_run_php_child($unsubscribeScript);
-sim_assert_child_success($unsubscribeResult, 'unsubscribe request exits without a PHP fatal error');
-sim_assert_same(1, sim_line_count($unsubscribeRoot . 'plugin_newsletter/subscribers.txt'), 'unsubscribe removes only the matching subscriber row');
+mkdir($unsubscribeRoot . 'cache/', 0777, true);
+$unsubDir = $unsubscribeRoot . 'plugin_newsletter/';
+$unsubFile = $unsubDir . 'subscribers.txt';
+file_put_contents($unsubDir . 'disposable-email-blocklist.txt', "blocked.invalid\n", LOCK_EX);
+file_put_contents($unsubscribeRoot . 'cache/newsletter-dns-cache.txt', 'example.com|valid|' . (time() + 86400) . PHP_EOL, LOCK_EX);
+copy(HASHSALT_FILE, $unsubscribeRoot . 'hashsalt.conf.php');
+$key = plugin_newsletter_unsubscribe_key();
+if ($key === null) {
+	sim_fail('missing simulation signing key');
+}
+
+$request = function(string $method, array $get, array $post, array $session = []) use ($unsubscribeRoot, $baseDir): string {
+	$script = $unsubscribeRoot . 'request.php';
+	$bootstrap = '$_SERVER["REQUEST_METHOD"] = ' . var_export($method, true) . ';' . PHP_EOL .
+		'$_GET = ' . var_export($get, true) . ';' . PHP_EOL .
+		'$_POST = ' . var_export($post, true) . ';' . PHP_EOL .
+		'$_SESSION = ' . var_export($session, true) . ';' . PHP_EOL;
+	sim_write_child_request($script, $unsubscribeRoot, $baseDir . '/fp-plugins/newsletter/plugin.newsletter.php', $bootstrap);
+	$result = sim_run_php_child($script);
+	if ($result[0] !== 0 || $result[2] !== '') {
+		sim_fail('newsletter child request failed: ' . $result[2]);
+	}
+	return $result[1];
+};
+
+$address = 'δοκιμή+list@Example.COM';
+$target = plugin_newsletter_encrypt($address) . '|100';
+$other = plugin_newsletter_encrypt('keep@example.com') . '|100';
+$url = plugin_newsletter_unsubscribe_url($target, $key);
+parse_str((string)parse_url($url, PHP_URL_QUERY), $query);
+$token = $query['token'] ?? '';
+$action = ['newsletter_action' => 'unsubscribe'];
+sim_assert_true(is_string($token) && preg_match('/^[a-f0-9]{64}$/D', $token) === 1 && $query === $action + ['token' => $token], 'link contains only action and token');
+sim_assert_true($url !== plugin_newsletter_unsubscribe_url($other, $key), 'distinct subscriptions get distinct links');
+
+$admin = ['loggedin' => true, 'newsletter_admin_csrf_token' => 'admin-token'];
+if (PHP_VERSION_ID >= 80000) {
+	file_put_contents($unsubFile, $target . PHP_EOL, LOCK_EX);
+	$request('POST', [], ['newsletter_send_now' => '1', 'csrf_token' => 'admin-token'], $admin);
+	$outbox = $unsubscribeRoot . 'outbox.txt';
+	$link = 'href="' . htmlspecialchars($url, ENT_QUOTES, 'UTF-8') . '"';
+	sim_assert_true(sim_file_contains($outbox, $link), 'manual dispatch includes the signed link');
+	unlink($outbox);
+	file_put_contents($unsubDir . 'next-send-date.txt', '2000-01-01 03:00:00', LOCK_EX);
+	$request('GET', [], []);
+	sim_assert_true(sim_file_contains($outbox, $link), 'scheduled dispatch includes the signed link');
+}
+
+$duplicate = plugin_newsletter_encrypt('δοκιμή+list@example.com') . '|101';
+$before = $target . "\n" . $duplicate . "\n" . $other . "\nlegacy-unreadable-row|100";
+file_put_contents($unsubFile, $before, LOCK_EX);
+$form = $request('GET', $query, []);
+sim_assert_true(strpos($form, 'method="post"') !== false && strpos($form, 'name="token" value="' . $token . '"') !== false, 'GET displays the confirmation form');
+sim_assert_same($before, file_get_contents($unsubFile), 'link previews do not change subscribers');
+
+$changed = ($token[0] === 'a' ? 'b' : 'a') . substr($token, 1);
+foreach ([
+	'legacy address only' => ['GET', $action + ['email' => $address], []],
+	'missing token' => ['POST', $action, []],
+	'query token on POST' => ['POST', $query, []],
+	'empty token' => ['POST', $action, ['token' => '']],
+	'array token' => ['POST', $action, ['token' => [$token]]],
+	'confirmation token' => ['POST', $action, ['token' => bin2hex(random_bytes(16))]],
+	'tampered token' => ['POST', $action, ['token' => $changed]],
+	'other address supplied' => ['POST', $action, ['email' => 'keep@example.com', 'token' => $token]],
+	'unsupported method' => ['HEAD', $query, []],
+] as $case => $args) {
+	$response = $request(...$args);
+	sim_assert_true(strpos($response, 'Invalid unsubscribe link') !== false && file_get_contents($unsubFile) === $before, $case . ' leaves subscriber bytes unchanged');
+}
+unlink($unsubscribeRoot . 'hashsalt.conf.php');
+$request('POST', $action, ['token' => $token]);
+sim_assert_same($before, file_get_contents($unsubFile), 'no fallback signing key when the installation salt is missing');
+copy(HASHSALT_FILE, $unsubscribeRoot . 'hashsalt.conf.php');
+$request('POST', $action, ['token' => $token]);
+sim_assert_same([$other, 'legacy-unreadable-row|100'], sim_read($unsubFile), 'confirmed removal cleans duplicates and preserves unrelated rows');
+sim_assert_true(strpos($request('POST', $action, ['token' => $token]), 'Invalid unsubscribe link') !== false, 'a consumed link is rejected');
+
+$renewed = plugin_newsletter_encrypt($address) . '|100';
+file_put_contents($unsubFile, $renewed . PHP_EOL, LOCK_EX);
+$request('POST', $action, ['token' => $token]);
+sim_assert_same([$renewed], sim_read($unsubFile), 'a new subscription is safe even with the same timestamp');
+$renewedToken = plugin_newsletter_unsubscribe_token($renewed, $key);
+$request('POST', $action, ['token' => $renewedToken]);
+sim_assert_same('', file_get_contents($unsubFile), 'the new link can unsubscribe the last subscriber');
+file_put_contents($unsubFile, $renewed . PHP_EOL, LOCK_EX);
+
+$delete = ['newsletter_delete' => urlencode($address)];
+foreach ([
+	'no session' => [[], []],
+	'missing tokens' => [['loggedin' => true], []],
+	'logged out' => [['newsletter_admin_csrf_token' => 'admin-token'], ['csrf_token' => 'admin-token']],
+	'wrong token' => [$admin, ['csrf_token' => 'wrong']],
+	'array token' => [$admin, ['csrf_token' => ['admin-token']]],
+] as $case => $args) {
+	$request('POST', [], $delete + $args[1], $args[0]);
+	sim_assert_same([$renewed], sim_read($unsubFile), 'admin delete rejected with ' . $case);
+}
+$request('POST', [], $delete + ['csrf_token' => 'admin-token'], $admin);
+sim_assert_same([], sim_read($unsubFile), 'authenticated admin with a valid token can remove the last subscriber');
 sim_rrmdir($unsubscribeRoot);
 
 // Scenario 20: monthly blocklist refresh removes newly blocked subscribers and keeps unreadable legacy rows.
@@ -902,7 +1004,8 @@ sim_write_child_request(
 	'file_put_contents($local, "old.invalid\n", LOCK_EX);' . PHP_EOL .
 	'@touch($local, strtotime(\'2026-04-01 00:00:00\'));' . PHP_EOL .
 	'@unlink(PLUGIN_NEWSLETTER_DIR . \'disposable-email-blocklist.last_attempt.txt\');' . PHP_EOL .
-	'plugin_newsletter_maybe_update_blocklist(true);' . PHP_EOL
+	'clearstatcache();' . PHP_EOL .
+	'plugin_newsletter_maybe_update_blocklist(true, strtotime(\'2026-05-28 03:00:00\'));' . PHP_EOL
 );
 $monthlyBlocklistResult = sim_run_php_child($monthlyBlocklistScript);
 sim_assert_child_success($monthlyBlocklistResult, 'monthly blocklist refresh request exits without a PHP fatal error');
@@ -921,6 +1024,7 @@ sim_write_child_request(
 	$csrfRoot,
 	$baseDir . '/fp-plugins/newsletter/plugin.newsletter.php',
 	'$_SERVER[\'REQUEST_METHOD\'] = \'POST\';' . PHP_EOL .
+	'$_SESSION[\'loggedin\'] = true;' . PHP_EOL .
 	'$_SESSION[\'newsletter_admin_csrf_token\'] = \'expected-token\';' . PHP_EOL .
 	'$_POST[\'newsletter_send_now\'] = \'1\';' . PHP_EOL .
 	'$_POST[\'csrf_token\'] = \'wrong-token\';' . PHP_EOL

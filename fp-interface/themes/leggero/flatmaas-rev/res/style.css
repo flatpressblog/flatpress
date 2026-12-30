@@ -36,17 +36,40 @@ Version: 0.0.1
 	max-width: 100%;
 }
 
-/* The two columns and the outer padding need 772px. */
+/* Wrap long category names within the available space. */
+#widget-categories a {
+	overflow-wrap: anywhere;
+}
+
+/* Keep the existing field width on narrow screens. */
+@media (min-width: 772px) {
+	#commentform textarea {
+		box-sizing: border-box;
+		width: 100%;
+		max-width: 100%;
+	}
+}
+
+/* Stack the sidebar when the full frame no longer fits. */
 @media (max-width: 771px) {
-	body.flatmaas-video > #body-container {
-		width: auto;
-		word-wrap: break-word;
+	#body-container {
+		overflow-wrap: anywhere;
 	}
 
-	.flatmaas-video #outer-container > #main,
-	.flatmaas-video #outer-container > #column {
+	#outer-container > #main,
+	#outer-container > #column {
 		float: none;
 		width: auto;
 		height: auto;
+	}
+
+	/* Include the form controls' borders in the available width. */
+	#main fieldset,
+	#main input,
+	#main select,
+	#main textarea {
+		box-sizing: border-box;
+		min-width: 0;
+		max-width: 100%;
 	}
 }

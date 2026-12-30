@@ -21,7 +21,7 @@ $lang ['admin'] ['static'] ['list'] = array(
 	'act_edit' => 'Bearbeiten',
 
 	'natural' => 'Titel in absteigender Reihenfolge, statt nach Erstellungsdatum sortieren.',
-	'submit' => 'Seinennamen neu sortieren'
+	'submit' => 'Seitennamen neu sortieren'
 );
 
 $lang ['admin'] ['static'] ['list'] ['msgs'] = array(

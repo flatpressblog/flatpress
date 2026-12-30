@@ -54,7 +54,7 @@ function plugin_cookiebanner_head() {
 	$js = utils_asset_ver($pdir . 'res/cookiebanner.js', $version);
 	echo '
 		<!-- BOF CookieBanner -->
-		<link rel="stylesheet" type="text/css" href="' . $css . '">
+		<link nonce="' . $random_hex . '" rel="stylesheet" type="text/css" href="' . $css . '">
 		<script nonce="' . $random_hex . '" src="' . $js . '" defer></script>
 		<!-- EOF Cookiebanner -->
 ';

@@ -133,7 +133,8 @@ function plugin_mastodon_head() {
 				$css = utils_asset_ver($css, defined('SYSTEM_VER') ? (string) SYSTEM_VER : null);
 			}
 			if ($css !== '') {
-				$headMarkup [] = '<link rel="stylesheet" href="' . htmlspecialchars($css, ENT_QUOTES, 'UTF-8') . '">';
+				$random_hex = RANDOM_HEX;
+				$headMarkup [] = '<link nonce="' . $random_hex . '" rel="stylesheet" href="' . htmlspecialchars($css, ENT_QUOTES, 'UTF-8') . '">';
 			}
 		}
 	}

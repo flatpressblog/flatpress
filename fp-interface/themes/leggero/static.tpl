@@ -2,11 +2,12 @@
 {include file="widgetstop.tpl"}
 				<div id="main">
 
+				<h2 class="leggero-section">{$lang.main.static|escape}</h2>
 				{static_block}
 				{static}
 
 					<div id="{$id}" class="entry page-{$id}">
-						<h2 class="entry-title">{$subject|tag:the_title}</h2>
+						<h3 class="entry-title">{$subject|tag:the_title}</h3>
 						<p class="date">
 							{if function_exists('plugin_webfonts_head')}
 

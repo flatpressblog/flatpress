@@ -16,19 +16,15 @@ body {
 	text-align: center
 }
 
-/* ==== Structure with fixed width ==== */
-#body-container { /* Simplified Box Model Hack */
+/* ==== Centered frame ==== */
+#body-container {
 	color: inherit;
-	width: 748px;
+	max-width: 760px;
 	text-align: justify;
 	border: solid 1px #ccc;
 	padding: 5px;
 	margin: 0 auto 0 auto;
 	background-color: white
-}
-
-body > div#body-container {
-	width: 760px
 }
 
 #head {
@@ -152,6 +148,11 @@ p {
 	height: auto
 }
 
+/* Leave room for both image margins without shrinking gallery thumbnails. */
+#main .entry p img.center {
+	max-width: calc(100% - 1em);
+}
+
 #main .entry figure,
 #main .entry .photoswipe {
 	max-width: 100%;
@@ -183,7 +184,8 @@ h1 { /* Title of the blog */
 	text-align: right;
 }
 
-h2 { /* Titles of the entry */
+h2,
+h3.entry-title { /* Titles of the entry */
 	font-size: 1.4em;
 	color: #333333;
 	background-color: transparent;
@@ -207,11 +209,13 @@ h3 {
 	padding: 1em 0 0.2em 0
 }
 
+h3.widget-title,
 h4 {
 	font-size: 1.2em
 }
 
 	/* in the specific ID */
+	#column .widget-title,
 	#column h4 {
 		/* Titles of the sections in #column */
 		color: white;
@@ -306,9 +310,9 @@ a:hover {
 	text-decoration: underline
 }
 
-h3 a,
-h3 a:link,
-h3 a:visited {
+h3:not(.entry-title) a,
+h3:not(.entry-title) a:link,
+h3:not(.entry-title) a:visited {
 	background-color: transparent;
 	color: #333
 }

@@ -16,7 +16,7 @@ function plugin_jquery_head() {
 
 	echo '
 		<!-- start of jsUtils -->
-		<link rel="stylesheet" href="' . $css . '">
+		<link nonce="' . $random_hex . '" rel="stylesheet" href="' . $css . '">
 		<script nonce="' . $random_hex . '" src="' . $js . '"></script>
 		<script nonce="' . $random_hex . '" src="' . $jsUi . '"></script>
 		<!-- end of jsUtils -->

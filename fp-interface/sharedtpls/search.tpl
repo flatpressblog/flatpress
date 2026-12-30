@@ -2,10 +2,10 @@
 <form id="search" method="get" action="{$smarty.const.BLOG_BASEURL}search.php" enctype="multipart/form-data">
 		
 	<fieldset><legend>{$lang.search.fset1}</legend>
-	<p><label for="keywords">{$lang.search.keywords}</label><br />
-	<input type="text" name="q" id="keywords" />
-	<label><input type="radio" name="stype" value="titles" id="onlytitles" checked="checked" />{$lang.search.onlytitles}</label>
-	<label><input type="radio" name="stype" value="full" id="fulltext" />{$lang.search.fulltext}</label></p>
+	<p><label for="keywords">{$lang.search.keywords}</label><br>
+	<input type="text" name="q" id="keywords">
+	<label><input type="radio" name="stype" value="titles" id="onlytitles" checked="checked">{$lang.search.onlytitles}</label>
+	<label><input type="radio" name="stype" value="full" id="fulltext">{$lang.search.fulltext}</label></p>
 	</fieldset>
 	
 	<fieldset><legend>{$lang.search.fset2}</legend>
@@ -21,6 +21,6 @@
 	
 	
 	<div class="buttonbar">
-	<input type="submit" name="submit" id="submit" value="{$lang.search.submit}" />
+	<input type="submit" name="submit" id="submit" value="{$lang.search.submit}">
 	</div>
 </form>

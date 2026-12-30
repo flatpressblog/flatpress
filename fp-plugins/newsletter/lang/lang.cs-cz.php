@@ -20,6 +20,7 @@ $lang ['plugin'] ['newsletter'] = array(
 	'last_comments' => 'Poslední komentáře',
 	'no_comments' => 'Žádné komentáře',
 	'unsubscribe' => 'Odhlášení odběru newsletteru',
+	'unsubscribe_invalid' => 'Tento odkaz pro odhlášení již neplatí. Použijte odkaz v nejnovějším newsletteru.',
 	'privacy_policy' => 'Zásady ochrany osobních údajů',
 	'legal_notice' => 'Právní upozornění'
 );

@@ -113,7 +113,7 @@ class PhotoSwipeFunctions {
 			}
 		}
 
-		// image title will be empty - or the title from the tag attributes, if given
+		// Use an empty title when the image has no caption.
 		$titleRaw = isset($attr['title']) ? (string)$attr['title'] : '';
 		$titleDecoded = self::decode_title_entities($titleRaw, $charset);
 		$titlePlain = str_replace(array("\r", "\n"), ' ', strip_tags($titleDecoded));
@@ -121,6 +121,7 @@ class PhotoSwipeFunctions {
 
 		// In RSS/Atom feeds, output a plain <img> element (no PhotoSwipe wrappers, no thumbnail generation).
 		if (function_exists('is_rss_feed') && is_rss_feed()) {
+			// Preserve an explicit alt="" in feeds too.
 			$altRaw = isset($attr ['alt']) ? (string)$attr ['alt'] : $titlePlain;
 			$altDecoded = self::decode_title_entities($altRaw, $charset);
 			$altPlain = str_replace(array("\r", "\n"), ' ', strip_tags($altDecoded));
@@ -169,18 +170,36 @@ class PhotoSwipeFunctions {
 			$floatClasses = 'float' . $attr ['float'];
 		}
 
-		// to get the HTML code for preview image, we use the Flatpress standard function do_bbcode_img()
-		$attr ['title'] = $titlePlain;
-		$previewHtml = do_bbcode_img(null, $attr, null, null, null);
-		// but: we don't need the popup link surrounding the resulting <img> tag
-		$matches = null;
-		preg_match('/<img[^>]*/u', $previewHtml, $matches);
-		$previewHtml = $matches [0];
-		if ($previewHtml [strlen($previewHtml) - 1] === '/') {
-			$previewHtml = substr($previewHtml, 0, strlen($previewHtml) - 1);
+		// Pass title="" to prevent BBCode from using the filename.
+		$attr ['title'] = $titleEscaped;
+
+		// Use the caption only when alt is missing. Preserve alt="".
+		if (!isset($attr ['alt']) && trim($titlePlain) !== '') {
+			$attr ['alt'] = $titleEscaped;
 		}
-		// add some additional attributes to the <img> tag and close it properly
-		$previewHtml .= ' itemprop="thumbnail" title="' . $titleEscaped . '">';
+
+		// Keep the BBCode image and discard any popup link.
+		$previewHtml = do_bbcode_img(null, $attr, null, null, null);
+		if (!preg_match('/<img[^>]*/u', $previewHtml, $matches)) {
+			return $previewHtml;
+		}
+		$previewHtml = rtrim($matches [0], " /");
+
+		// Restore the title if BBCode placed it on the popup link.
+		if (strpos($previewHtml, ' title="') === false) {
+			$previewHtml .= ' title="' . $titleEscaped . '"';
+		}
+
+		// Skip PhotoSwipe for popup="false" and keep any custom link.
+		if (isset($attr ['popup']) && strtolower($attr ['popup']) === 'false') {
+			$imgTag = $previewHtml . '>';
+			if (!empty($attr ['link'])) {
+				$imgTag = '<a href="' . htmlspecialchars($attr ['link']) . '">' . $imgTag . '</a>';
+			}
+			return $imgTag;
+		}
+
+		$previewHtml .= ' itemprop="thumbnail">';
 
 		// PhotoSwipe needs to know the dimensions of the *full* image.
 		// For local images, we can read this on the server side. For external URLs, we deliberately do NOT call getimagesize().
@@ -251,28 +270,6 @@ class PhotoSwipeFunctions {
 
 		self::$lastusedDataIndex++;
 
-		// If popup=“false”, do NOT use the PhotoSwipe wrapper
-		if (isset($attr ['popup']) && strtolower($attr ['popup']) === 'false') {
-			// Popup explicitly deactivated
-			$attr ['popup'] = false;
-
-			// image HTML generated without PhotoSwipe functions by the default BBCode plugin
-			$previewHtml = do_bbcode_img(null, $attr, null, null, null);
-
-			// Extract <img ...> only
-			preg_match('/<img[^>]*>/u', $previewHtml, $matches);
-			$imgTag = $matches[0] ?? '';
-
-			// Link around it, if available
-			if (!empty($attr ['link'])) {
-				$imgTag = '<a href="' . htmlspecialchars($attr ['link']) . '">' . $imgTag . '</a>';
-			}
-
-			// Standard behavior with BBCode
-			return $imgTag;
-		}
-
-		// Standard behavior with PhotoSwipe
 		return $imgHtml;
 	}
 
@@ -407,8 +404,8 @@ class PhotoSwipeFunctions {
 		echo '
 		<script nonce="' . $random_hex . '" src="' . $pswpUiJs . '" defer></script>
 		<script nonce="' . $random_hex . '" src="' . $pswpJs . '" defer></script>
-		<link rel="stylesheet" property="stylesheet" href="' . $pswpSkinCss . '">
-		<link media="screen" href="' . $pswpCss . '" type="text/css" rel="stylesheet">
+		<link nonce="' . $random_hex . '" rel="stylesheet" property="stylesheet" href="' . $pswpSkinCss . '">
+		<link nonce="' . $random_hex . '" media="screen" href="' . $pswpCss . '" type="text/css" rel="stylesheet">
 		<!-- EOF PhotoSwipe head -->
 		';
 	}

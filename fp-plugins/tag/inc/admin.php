@@ -521,11 +521,12 @@ class plugin_tag_admin {
 	 */
 	function simplestyle() {
 		if (ADMIN_PANEL == 'entry' && ADMIN_PANEL_ACTION == 'write') {
+			$random_hex = RANDOM_HEX;
 			$h = plugin_geturl('tag') . 'res/admin.css';
 			if (function_exists('utils_asset_ver')) {
 				$h = utils_asset_ver($h, SYSTEM_VER);
 			}
-			echo '<link rel="stylesheet" type="text/css" href="' . $h . "\">\n";
+			echo '<link nonce="' . $random_hex . '" rel="stylesheet" type="text/css" href="' . $h . "\">\n";
 		}
 	}
 

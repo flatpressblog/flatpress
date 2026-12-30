@@ -1,0 +1,39 @@
+/* Static pages have a section heading in place of the daily date. */
+h2.leggero-section {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: 0;
+	padding: 0;
+	overflow: hidden;
+	white-space: nowrap;
+	opacity: 0;
+}
+
+/* The preview date is metadata, not a heading. */
+.preview-date {
+	font-weight: bold;
+}
+
+/* Match the former gallery heading at its new level. */
+.gallerycaptions-title {
+	font-size: 1.2em;
+	margin: 1.33em 0;
+	padding: 0;
+}
+
+@media print {
+	/* Match the theme titles when screen-only admin styles are absent. */
+	#admin-content h3.theme-title {
+		font-size: .83em;
+		margin: 1.67em 0;
+	}
+
+	h3.entry-title {
+		margin: .83em 0;
+	}
+
+	.preview-date {
+		margin: 2.33em 0;
+	}
+}
