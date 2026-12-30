@@ -2,7 +2,7 @@
 ## General
 - Added "Location Migration Mode" ([#897](https://github.com/flatpressblog/flatpress/pull/897))
 - The PHP code is now fully compliant with PHPStan Level 5 ([#893](https://github.com/flatpressblog/flatpress/pull/893), [#894](https://github.com/flatpressblog/flatpress/pull/894))
-- HTML5 and CSS are fully W3C-valid \o/.
+- HTML5 and CSS are fully W3C-valid \o/. ([#986](https://github.com/flatpressblog/flatpress/pull/986))
 - Template engine Smarty:
   - Updated to version 5.9.1 with PHP 8.6 support ([#982](https://github.com/flatpressblog/flatpress/pull/982))
 - New core helpers: ``date_iso8601($timestamp, $offset = null)`` and ``date_id_to_iso8601($id, $offset = null)``. ([#856](https://github.com/flatpressblog/flatpress/pull/856))
@@ -91,7 +91,7 @@
 - BBCode plugin: update to version 2.0.4
     - An XSS vulnerability in the BBCode plugin has been fixed. ([#941](https://github.com/flatpressblog/flatpress/pull/941), [#945](https://github.com/flatpressblog/flatpress/pull/945))
 - Newsletter plugin update to version 1.7.6
-    - Unsubscribing from the newsletter is only possible with a valid token.
+    - Unsubscribing from the newsletter is only possible with a valid token. ([#986](https://github.com/flatpressblog/flatpress/pull/986))
 
 ## Themes
 ### Changes
