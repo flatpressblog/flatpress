@@ -47,6 +47,21 @@ FlatPress utilizes the following free frameworks and libraries. Thanks to their 
 - [jQuery UI](https://jqueryui.com/)
 - [PhotoSwipe](https://photoswipe.com/) by Dmytro Semenov
 
+## Security research for FlatPress 1.6
+Our thanks go to the following researchers for helping us make FlatPress 1.6 safer.
+
+- [@anhdung1329](https://github.com/anhdung1329) for reporting two issues in the BBCode plugin.
+- [@bakayaroww](https://github.com/bakayaroww) for reporting a missing security check when deleting categories.
+- [@Cbdlll](https://github.com/Cbdlll) for reporting a cross-site scripting issue in the comment editor.
+- [Dilipkumar Choudhary (@dilipk5)](https://github.com/dilipk5) for reporting cross-site scripting in the comment and contact forms.
+- Grant for drawing our attention to an [issue in the uploader](https://github.com/flatpressblog/flatpress/pull/987).
+- [@jayala-29](https://github.com/jayala-29) for confirming that another site could log a user out of FlatPress and bringing the issue back to our attention.
+- [@khanhchauminh](https://github.com/khanhchauminh) for the original report of the logout issue.
+- [@NomanProdhan](https://github.com/NomanProdhan) for reporting that unpublished drafts could be visible to readers.
+- [Siddharth Joshi (@dr34mhacks)](https://github.com/dr34mhacks) for also reporting cross-site scripting in the comment URL field.
+- [@wevachu](https://github.com/wevachu) for reporting that someone could unsubscribe another person from the newsletter.
+- [@Zuck3-r](https://github.com/Zuck3-r) for reporting three vulnerabilities in the comment feed and the Mastodon plugin.
+
 ## Other contributions
 - [Julian Rademacher](https://moortaube.de/) generously donated his Twitter account [@FlatPress](https://twitter.com/FlatPress). Also thanks for your useful pull requests!
 - And last but not least: A big shout out to all the security researchers voluntarily reporting possible vulnerabilities in the FlatPress code on platforms like https://huntr.dev, or by opening [issues](https://github.com/flatpressblog/flatpress/issues). You make FlatPress a lot more secure for everyone!
