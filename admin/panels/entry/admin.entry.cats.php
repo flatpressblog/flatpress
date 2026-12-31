@@ -16,23 +16,10 @@
 
 	class admin_entry_cats extends AdminPanelAction {
 
-		var $events = array('save');
+		var $events = array('save', 'clear');
 
 
 		function main() {
-
-			if (isset($_GET ['do']) && $_GET ['do'] == 'clear') {
-				$ret1 = fs_delete(CONTENT_DIR . 'categories_encoded.dat');
-				$ret2 = false;
-
-				if ($ret1) {
-					$ret2 = fs_delete(CONTENT_DIR . 'categories.txt');
-				}
-
-				$ret  = ($ret1 && $ret2) ? 2 : -2;
-
-				$this->smarty->assign('success', $ret);
-			}
 
 			if (file_exists(CONTENT_DIR . 'categories.txt')) {
 				$cats = io_load_file(CONTENT_DIR . 'categories.txt');
@@ -43,6 +30,21 @@
 
 			return 0;
 
+		}
+
+
+		function onclear() {
+			// The admin dispatcher checks $_REQUEST. Require the nonce in the POST body too.
+			$nonce = $_POST ['_wpnonce'] ?? null;
+			if (($_SERVER ['REQUEST_METHOD'] ?? '') !== 'POST' || ($_POST ['clear'] ?? '') !== '1' || isset($_POST ['save']) || !is_string($nonce) || !wp_verify_nonce($nonce, 'admin_entry_cats')) {
+				$this->smarty->assign('success', -2);
+				return PANEL_REDIRECT_CURRENT;
+			}
+
+			$cleared = fs_delete(CONTENT_DIR . 'categories_encoded.dat') && fs_delete(CONTENT_DIR . 'categories.txt');
+			$this->smarty->assign('success', $cleared ? 2 : -2);
+
+			return PANEL_REDIRECT_CURRENT;
 		}
 
 
