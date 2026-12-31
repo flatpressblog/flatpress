@@ -61,6 +61,7 @@ Our thanks go to the following researchers for helping us make FlatPress 1.6 saf
 - [Siddharth Joshi (@dr34mhacks)](https://github.com/dr34mhacks) for also reporting cross-site scripting in the comment URL field.
 - [@wevachu](https://github.com/wevachu) for reporting that someone could unsubscribe another person from the newsletter.
 - [@Zuck3-r](https://github.com/Zuck3-r) for reporting three vulnerabilities in the comment feed and the Mastodon plugin.
+- [@nfl-alvis](https://github.com/nfl-alvis) for reporting a vulnerability in the flat file storage format
 
 ## Other contributions
 - [Julian Rademacher](https://moortaube.de/) generously donated his Twitter account [@FlatPress](https://twitter.com/FlatPress). Also thanks for your useful pull requests!

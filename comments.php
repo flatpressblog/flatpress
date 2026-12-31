@@ -179,6 +179,9 @@ function comment_validate() {
 
 function sanitize_comment($data, $filter = FILTER_UNSAFE_RAW) {
 	global $fp_config;
+	if (!is_string($data)) {
+		return '';
+	}
 	$charset = strtoupper($fp_config ['locale'] ['charset'] ?? 'UTF-8');
 
 	$data = trim($data);
@@ -211,24 +214,15 @@ function sanitize_comment($data, $filter = FILTER_UNSAFE_RAW) {
 
 // Add https to url if not given
 function ensure_https_url($url) {
-	$url = trim(stripslashes((string)$url));
-	if ($url === '') {
+	if (!is_string($url)) {
 		return '';
 	}
-	if (!preg_match('/^https?:\/\//i', $url)) {
+	$url = trim($url);
+	// Leave explicit schemes to the validator, but allow a hostname with a numeric port.
+	if ($url !== '' && !preg_match('~^[a-z][a-z0-9+.-]*:(?![0-9]+(?:[/?#]|$))~i', $url)) {
 		$url = 'https://' . $url;
 	}
-	if (preg_match('/[\x00-\x20\x7F<>"\'`\\\\]/', $url)) {
-		return '';
-	}
-	if (!filter_var($url, FILTER_VALIDATE_URL)) {
-		return '';
-	}
-	$parts = parse_url($url);
-	if ($parts === false || empty($parts ['scheme']) || empty($parts ['host'])) {
-		return '';
-	}
-	return preg_match('/^https?$/i', $parts ['scheme']) ? $url : '';
+	return comment_author_url_is_valid($url) ? $url : '';
 }
 
 function commentform() {

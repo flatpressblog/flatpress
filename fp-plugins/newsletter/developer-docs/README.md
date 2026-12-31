@@ -12,7 +12,7 @@ It is written for maintainers who need to change subscription, confirmation, dis
 4. [`04-Request-Ordering-And-Blocklist-Bootstrap.md`](04-Request-Ordering-And-Blocklist-Bootstrap.md) — request-order guarantees for blocklist bootstrap and admin send-now CSRF.
 5. [`05-Regression-Test-Matrix.md`](05-Regression-Test-Matrix.md) — simulation coverage and manual checks.
 6. [`06-Simulation-Harness-And-Coverage.md`](06-Simulation-Harness-And-Coverage.md) — regression-harness design, child-process request simulation, and current coverage limits.
-7. [`07-Unsubscribe.md`](07-Unsubscribe.md) — Abmeldelinks, Bestätigung und Upgrade / unsubscribe links, confirmation and upgrades.
+7. [`07-Unsubscribe.md`](07-Unsubscribe.md) — unsubscribe links, confirmation, upgrades and migrations.
 
 ## Compatibility target
 

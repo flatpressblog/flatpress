@@ -16,6 +16,7 @@
 
 ### Security
 - An XSS vulnerability in the comment and contact forms has been fixed. ([#866](https://github.com/flatpressblog/flatpress/pull/866))
+- A delimiter injection vulnerability in the flatfile storage format has been fixed. ([#989](https://github.com/flatpressblog/flatpress/pull/989))
 - A security vulnerability that listed and disclosed unpublished drafts has been fixed. ([#936](https://github.com/flatpressblog/flatpress/pull/936))
 - Setup:
     - Login, Account, and XSS Checks added ([#966](https://github.com/flatpressblog/flatpress/pull/966))

@@ -1,14 +1,31 @@
-# 07 — Newsletter abbestellen / Unsubscribe
+# 07 — Unsubscribing from the newsletter
 
-## Ablauf ab Version 1.7.6
+## How unsubscribe links work in version 1.7.6 and later
 
-Der manuelle und der geplante Versand erzeugen denselben persönlichen Abmeldelink für ein bestehendes Abo. Die URL enthält nur `newsletter_action=unsubscribe` und `token`. Wer den Link besitzt, kann das Abo beenden. Bitte den Link vertraulich behandeln und den Parameter in Zugriffsprotokollen ausblenden.
+Manual and scheduled sends generate the same personal link for a given subscription.
+The URL contains only `newsletter_action=unsubscribe` and `token`. Anyone with
+the link can cancel the subscription.
 
-1. Beim Öffnen prüft das Plugin das Token und zeigt eine Schaltfläche in der Sprache des Blogs. Ein automatischer Linkabruf lässt das Abo bestehen.
-2. Beim Bestätigen sendet das Formular das Token im POST-Body. Das Plugin prüft es unter exklusiver Dateisperre erneut.
-3. Der erfolgreiche Vorgang entfernt auch ältere Duplikate desselben Postfachs und leitet mit HTTP 303 auf `unsubscribe-success` weiter. Ein ungültiger Link liefert HTTP 400 mit einem Hinweis auf den neuesten Newsletter.
+1. When the reader opens the link, the plugin checks the token and displays a
+   confirmation button in the blog's language. An automated link preview leaves
+   the subscription active.
+2. When the reader confirms, the form submits the token in the POST body.
+   The plugin obtains an exclusive lock on `subscribers.txt` and checks the
+   token again.
+3. On success, the plugin removes the subscription and any older duplicates
+   for the same mailbox, then issues an HTTP 303 redirect to `unsubscribe-success`.
+   An invalid link returns HTTP 400 and directs the reader to the link in the
+   latest newsletter.
 
-**Beim Update** bleiben `subscribers.txt` und `pending.txt` unverändert. Alte Links mit E-Mail-Adresse werden abgelehnt. Bis zum nächsten Versand kann der Administrator ein Abo nach Anmeldung mit gültigem CSRF-Token entfernen. Bei einem Umzug muss der bisherige FlatPress-Hash-Salt erhalten bleiben, damit bereits signierte Links weiter funktionieren.
+## Upgrades and migrations
+
+Upgrading leaves `subscribers.txt` and `pending.txt` unchanged. The plugin
+rejects older links that contain an email address. Until the next newsletter
+provides a new link, a signed-in administrator can remove a subscription
+using a valid CSRF token.
+
+When moving the blog, preserve the existing FlatPress hash salt so that
+previously signed links continue to work.
 
 ## Implementation and lifecycle
 
@@ -36,7 +53,7 @@ sequenceDiagram
     end
 ```
 
-`plugin_newsletter_unsubscribe_email()` uses `hash_equals()` to match the submitted token against the current rows. Only the matching row determines the address. The cleanup uses the same mailbox comparison as double opt-in, preserving local-part case and normalizing domains. A rejected POST returns `null` from the storage callback to skip rewriting the file.
+`plugin_newsletter_unsubscribe_email()` uses `hash_equals()` to match the submitted token against the current rows. Only the matching row determines the address. The cleanup uses the same mailbox comparison as double opt-in, preserving local-part case and normalizing domains. If the token no longer matches a row, `plugin_newsletter_unsubscribe_email()` returns `null`. The storage callback returns the original rows, so `plugin_newsletter_rmw_file()` skips the write.
 
 The token has no separate time limit. Removing the row invalidates its links. A fresh subscription uses new randomized ciphertext, even if the timestamp is the same. Restoring an old subscriber file with the same salt can reactivate links for restored rows. Rotating the salt invalidates all outstanding links.
 

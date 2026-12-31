@@ -27,7 +27,15 @@ if (!function_exists('plugin_commentcenter_load_array_from_file')) {
 		include $file;
 		$loadedVars = get_defined_vars();
 
-		return isset($loadedVars [$variableName]) && is_array($loadedVars [$variableName]) ? $loadedVars [$variableName] : array();
+		$record = isset($loadedVars [$variableName]) && is_array($loadedVars [$variableName]) ? $loadedVars [$variableName] : array();
+		if ($variableName === 'comment') {
+			// Only guest comments enter the moderation queue.
+			unset($record ['loggedin']);
+			if (!comment_author_url_is_valid($record ['url'] ?? null)) {
+				unset($record ['url']);
+			}
+		}
+		return $record;
 	}
 }
 
@@ -532,7 +540,7 @@ class commentcenter_list extends fs_filelister {
 		$list = array();
 		if (!is_null($entry) && @is_array($this->_list [$entry])) {
 			foreach ($this->_list [$entry] as $commentid) {
-				include $this->_directory . "/e" . $entry . "_c" . $commentid . ".txt";
+				$comment = plugin_commentcenter_load_array_from_file($this->_directory . "/e" . $entry . "_c" . $commentid . ".txt", 'comment');
 				if (empty($comment ['log_reason'])) {
 					$comment ['log_reason'] = 'nd';
 				}
