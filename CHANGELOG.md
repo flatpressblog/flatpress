@@ -22,6 +22,7 @@
 - Admin-Area:
     - Prevent logout CSRF ([#982](https://github.com/flatpressblog/flatpress/pull/982))
     - A security issue in the uploader has been resolved. ([#987](https://github.com/flatpressblog/flatpress/pull/9827))
+    - Deleting all categories requires a valid CSRF token
 
 ### Bugfixes
 - Public URL detection now separates backend and browser-visible scheme/port on TLS-terminating proxies and avoids leaking an internal port such as `:80` into HTTPS URLs. ([#948](https://github.com/flatpressblog/flatpress/pull/948))

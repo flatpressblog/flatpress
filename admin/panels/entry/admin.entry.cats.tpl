@@ -4,9 +4,9 @@
 
 {$panelstrings.descr}
 
-<p><a href="?p=entry&amp;action=cats&amp;do=clear">{$panelstrings.clear}</a></p>
-
-
+{html_form method="post" id="clear-categories"}
+	<p><button type="submit" name="clear" value="1">{$panelstrings.clear|escape}</button></p>
+{/html_form}
 
 {if !isset($catdefs)}
 	{assign var=catdefs value=""}
