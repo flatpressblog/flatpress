@@ -1369,7 +1369,7 @@ function plugin_mastodon_import_remote_comment(&$options, &$state, $entryId, $re
 		if (is_array($existing) && !empty($existing ['date'])) {
 			$comment ['date'] = $existing ['date'];
 		}
-		$stored = array_change_key_case($comment, CASE_UPPER);
+		$stored = comment_storage_fields($comment);
 		plugin_mastodon_io_write_file($file, utils_kimplode($stored));
 		$mappingSource = !empty($currentMeta ['source']) ? (string) $currentMeta ['source'] : 'remote';
 		if (!plugin_mastodon_state_set_comment_mapping($state, $refEntryId, $refCommentId, $remoteId, $mappingSource, $hash, isset($remoteComment ['url']) ? (string) $remoteComment ['url'] : '', $remoteUpdatedAt, $parentCommentId, $inReplyToRemoteId, plugin_mastodon_local_item_date_key($comment, $refCommentId), plugin_mastodon_remote_status_date_key($remoteComment))) {

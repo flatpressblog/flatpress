@@ -181,7 +181,7 @@ This group contains the functions and shared admin action methods that FlatPress
 The hidden `mastodon_maintenance` panel must have its language/panelstrings alias in every language file before FlatPress builds `$panelstrings`; the runtime fallback remains only the second safety layer.
 
 - `plugin_mastodon_head()` — line 120 in `inc/profile.php` — Print Mastodon profile metadata into the HTML head.
-- `plugin_mastodon_widget()` — line 634 in `inc/profile.php` — Render the compact Mastodon profile widget from local cache only.
+- `plugin_mastodon_widget()` — line 635 in `inc/profile.php` — Render the compact Mastodon profile widget from local cache only.
 - `plugin_mastodon_local_comment_from_authenticated_author()` — line 206 in `inc/local-events.php` — Detect authenticated FlatPress/admin comments that do not require the public visitor opt-in marker.
 - `plugin_mastodon_optin_comment_to_reply()` — line 111 in `inc/local-events.php` — Render the optional public comment-form Mastodon/Fediverse opt-in checkbox.
 - `plugin_mastodon_on_commentcenter_comment_logged()` — line 136 in `inc/local-events.php` — Store a frontend opt-in state grant when CommentCenter holds a visitor comment for moderation instead of saving it immediately.
@@ -281,22 +281,22 @@ This group owns normalized option values, stored secrets, instance snapshots, OA
 
 This group owns request-local caches, FlatPress file I/O wrappers, log rotation, scheduler summaries, sync cooldown guards, state migration, per-entry comment shards, repair/diagnosis, dirty queues, tombstones, pending rechecks and durable state-write error reporting.
 
-- `plugin_mastodon_ensure_profile_dir()` — line 164 in `inc/profile.php` — Ensure the public profile-widget cache directory and directory-listing guard exist.
-- `plugin_mastodon_widget_lang_string()` — line 184 in `inc/profile.php` — Return localized public Mastodon widget strings with safe fallbacks.
-- `plugin_mastodon_profile_text()` — line 206 in `inc/profile.php` — Normalize public account text before writing it to the profile-widget cache.
-- `plugin_mastodon_profile_public_url_allowed()` — line 221 in `inc/profile.php` — Validate public HTTP(S) profile and avatar URLs before storing them.
-- `plugin_mastodon_profile_relative_to_absolute()` — line 239 in `inc/profile.php` — Resolve a profile-cache path below `fp-content/plugin_mastodon/profile/` to a local filesystem path.
-- `plugin_mastodon_profile_relative_to_url()` — line 256 in `inc/profile.php` — Resolve a profile-cache path below `fp-content/plugin_mastodon/profile/` to a public FlatPress URL.
-- `plugin_mastodon_profile_cache_read()` — line 273 in `inc/profile.php` — Read and validate the local public profile-widget cache.
-- `plugin_mastodon_profile_cache_write()` — line 314 in `inc/profile.php` — Write the public profile-widget cache without storing secrets.
-- `plugin_mastodon_profile_url_from_account()` — line 332 in `inc/profile.php` — Choose the Mastodon profile URL from account data or the configured instance/username.
-- `plugin_mastodon_profile_avatar_url_from_account()` — line 345 in `inc/profile.php` — Choose the preferred Mastodon avatar URL, preferring `avatar_static`.
-- `plugin_mastodon_profile_avatar_type()` — line 361 in `inc/profile.php` — Detect and allow only supported avatar image MIME types.
-- `plugin_mastodon_profile_download_avatar()` — line 413 in `inc/profile.php` — Download, validate and atomically store the avatar in the local profile cache directory.
-- `plugin_mastodon_refresh_profile_cache_from_account()` — line 480 in `inc/profile.php` — Build the public profile-widget cache from a verified Mastodon account payload.
-- `plugin_mastodon_refresh_profile_cache()` — line 568 in `inc/profile.php` — Refresh the public profile-widget cache through `verify_credentials`.
-- `plugin_mastodon_refresh_profile_cache_for_sync()` — line 587 in `inc/profile.php` — Refresh the public profile-widget cache during content synchronization without deciding the sync outcome by itself.
-- `plugin_mastodon_widget_avatar_alt()` — line 613 in `inc/profile.php` — Build the localized avatar alt text for the public Mastodon widget.
+- `plugin_mastodon_ensure_profile_dir()` — line 165 in `inc/profile.php` — Ensure the public profile-widget cache directory and directory-listing guard exist.
+- `plugin_mastodon_widget_lang_string()` — line 185 in `inc/profile.php` — Return localized public Mastodon widget strings with safe fallbacks.
+- `plugin_mastodon_profile_text()` — line 207 in `inc/profile.php` — Normalize public account text before writing it to the profile-widget cache.
+- `plugin_mastodon_profile_public_url_allowed()` — line 222 in `inc/profile.php` — Validate public HTTP(S) profile and avatar URLs before storing them.
+- `plugin_mastodon_profile_relative_to_absolute()` — line 240 in `inc/profile.php` — Resolve a profile-cache path below `fp-content/plugin_mastodon/profile/` to a local filesystem path.
+- `plugin_mastodon_profile_relative_to_url()` — line 257 in `inc/profile.php` — Resolve a profile-cache path below `fp-content/plugin_mastodon/profile/` to a public FlatPress URL.
+- `plugin_mastodon_profile_cache_read()` — line 274 in `inc/profile.php` — Read and validate the local public profile-widget cache.
+- `plugin_mastodon_profile_cache_write()` — line 315 in `inc/profile.php` — Write the public profile-widget cache without storing secrets.
+- `plugin_mastodon_profile_url_from_account()` — line 333 in `inc/profile.php` — Choose the Mastodon profile URL from account data or the configured instance/username.
+- `plugin_mastodon_profile_avatar_url_from_account()` — line 346 in `inc/profile.php` — Choose the preferred Mastodon avatar URL, preferring `avatar_static`.
+- `plugin_mastodon_profile_avatar_type()` — line 362 in `inc/profile.php` — Detect and allow only supported avatar image MIME types.
+- `plugin_mastodon_profile_download_avatar()` — line 414 in `inc/profile.php` — Download, validate and atomically store the avatar in the local profile cache directory.
+- `plugin_mastodon_refresh_profile_cache_from_account()` — line 481 in `inc/profile.php` — Build the public profile-widget cache from a verified Mastodon account payload.
+- `plugin_mastodon_refresh_profile_cache()` — line 569 in `inc/profile.php` — Refresh the public profile-widget cache through `verify_credentials`.
+- `plugin_mastodon_refresh_profile_cache_for_sync()` — line 588 in `inc/profile.php` — Refresh the public profile-widget cache during content synchronization without deciding the sync outcome by itself.
+- `plugin_mastodon_widget_avatar_alt()` — line 614 in `inc/profile.php` — Build the localized avatar alt text for the public Mastodon widget.
 - `plugin_mastodon_runtime_cache_get()` — line 15 in `inc/runtime.php` — Return a value from the request-local plugin cache.
 - `plugin_mastodon_runtime_cache_set()` — line 39 in `inc/runtime.php` — Store a value in the request-local plugin cache.
 - `plugin_mastodon_runtime_cache_clear()` — line 57 in `inc/runtime.php` — Clear one request-local plugin cache bucket or the complete cache.
@@ -776,7 +776,7 @@ The appendix is alphabetical and repeats every callable function/method with the
 - `plugin_mastodon_emoticons_plugin_active()` — line 742 in `inc/options.php` — Determine whether the Emoticons plugin is active for the current FlatPress request.
 - `plugin_mastodon_enabled_plugin_state()` — line 609 in `inc/options.php` — Determine whether a FlatPress plugin is enabled in the centralized plugin configuration.
 - `plugin_mastodon_ensure_comment_shard_dir()` — line 89 in `inc/state.php` — Ensure that the comment-shard directory exists.
-- `plugin_mastodon_ensure_profile_dir()` — line 164 in `inc/profile.php` — Ensure the public profile-widget cache directory and directory-listing guard exist.
+- `plugin_mastodon_ensure_profile_dir()` — line 165 in `inc/profile.php` — Ensure the public profile-widget cache directory and directory-listing guard exist.
 - `plugin_mastodon_ensure_state_dir()` — line 81 in `inc/state.php` — Ensure that the plugin runtime directory exists.
 - `plugin_mastodon_entry_hash()` — line 553 in `inc/sync.php` — Build a change-detection hash for a FlatPress entry.
 - `plugin_mastodon_entry_media_attachment_signature_from_items()` — line 762 in `inc/media.php` — Build a signature for the actual media payload of local entry attachments.
@@ -942,17 +942,17 @@ The appendix is alphabetical and repeats every callable function/method with the
 - `plugin_mastodon_prepare_entry_media_sync_plan()` — line 1745 in `inc/media.php` — Decide whether a local entry update can reuse already-uploaded Mastodon media or needs a fresh upload.
 - `plugin_mastodon_process_pending_comment_remote_rechecks()` — line 82 in `inc/deletion.php` — Process queued descendant reply rechecks using a small FIFO queue.
 - `plugin_mastodon_process_remote_reply_notifications()` — line 1511 in `inc/sync.php` — Process mention notifications as budgeted reply hints before normal old-thread rotation.
-- `plugin_mastodon_profile_avatar_type()` — line 361 in `inc/profile.php` — Detect and allow only supported avatar image MIME types.
-- `plugin_mastodon_profile_avatar_url_from_account()` — line 345 in `inc/profile.php` — Choose the preferred Mastodon avatar URL, preferring `avatar_static`.
-- `plugin_mastodon_profile_cache_read()` — line 273 in `inc/profile.php` — Read and validate the local public profile-widget cache.
-- `plugin_mastodon_profile_cache_write()` — line 314 in `inc/profile.php` — Write the public profile-widget cache without storing secrets.
-- `plugin_mastodon_profile_download_avatar()` — line 413 in `inc/profile.php` — Download, validate and atomically store the avatar in the local profile cache directory.
-- `plugin_mastodon_profile_public_url_allowed()` — line 221 in `inc/profile.php` — Validate public HTTP(S) profile and avatar URLs before storing them.
-- `plugin_mastodon_profile_relative_to_absolute()` — line 239 in `inc/profile.php` — Resolve a profile-cache path below `fp-content/plugin_mastodon/profile/` to a local filesystem path.
-- `plugin_mastodon_profile_relative_to_url()` — line 256 in `inc/profile.php` — Resolve a profile-cache path below `fp-content/plugin_mastodon/profile/` to a public FlatPress URL.
-- `plugin_mastodon_profile_text()` — line 206 in `inc/profile.php` — Normalize public account text before writing it to the profile-widget cache.
+- `plugin_mastodon_profile_avatar_type()` — line 362 in `inc/profile.php` — Detect and allow only supported avatar image MIME types.
+- `plugin_mastodon_profile_avatar_url_from_account()` — line 346 in `inc/profile.php` — Choose the preferred Mastodon avatar URL, preferring `avatar_static`.
+- `plugin_mastodon_profile_cache_read()` — line 274 in `inc/profile.php` — Read and validate the local public profile-widget cache.
+- `plugin_mastodon_profile_cache_write()` — line 315 in `inc/profile.php` — Write the public profile-widget cache without storing secrets.
+- `plugin_mastodon_profile_download_avatar()` — line 414 in `inc/profile.php` — Download, validate and atomically store the avatar in the local profile cache directory.
+- `plugin_mastodon_profile_public_url_allowed()` — line 222 in `inc/profile.php` — Validate public HTTP(S) profile and avatar URLs before storing them.
+- `plugin_mastodon_profile_relative_to_absolute()` — line 240 in `inc/profile.php` — Resolve a profile-cache path below `fp-content/plugin_mastodon/profile/` to a local filesystem path.
+- `plugin_mastodon_profile_relative_to_url()` — line 257 in `inc/profile.php` — Resolve a profile-cache path below `fp-content/plugin_mastodon/profile/` to a public FlatPress URL.
+- `plugin_mastodon_profile_text()` — line 207 in `inc/profile.php` — Normalize public account text before writing it to the profile-widget cache.
 - `plugin_mastodon_profile_url()` — line 86 in `inc/profile.php` — Build the public Mastodon profile URL used for the rel-me link.
-- `plugin_mastodon_profile_url_from_account()` — line 332 in `inc/profile.php` — Choose the Mastodon profile URL from account data or the configured instance/username.
+- `plugin_mastodon_profile_url_from_account()` — line 333 in `inc/profile.php` — Choose the Mastodon profile URL from account data or the configured instance/username.
 - `plugin_mastodon_protect_locally_deleted_exported_comments()` — line 2562 in `inc/state.php` — Protect locally deleted exported FlatPress comments already present in the loaded workset before deletion sync runs.
 - `plugin_mastodon_protect_missing_local_exported_comment_by_remote_id()` — line 2524 in `inc/state.php` — Defensively tombstone a missing exported comment at the import boundary using only its reverse-indexed shard.
 - `plugin_mastodon_public_comment_url()` — line 858 in `inc/text.php` — Return the public URL for a specific FlatPress comment.
@@ -983,9 +983,9 @@ The appendix is alphabetical and repeats every callable function/method with the
 - `plugin_mastodon_rate_limit_window_write()` — line 795 in `inc/runtime.php` — Persist the current rate-limit windows.
 - `plugin_mastodon_reattach_local_comment_to_entry_status()` — line 2612 in `inc/state.php` — Reattach one imported local comment to the synchronized entry status after its remote parent reply disappeared.
 - `plugin_mastodon_refresh_instance_information()` — line 343 in `inc/api.php` — Force a live refresh of the Mastodon instance information and persist the compact snapshot.
-- `plugin_mastodon_refresh_profile_cache()` — line 568 in `inc/profile.php` — Refresh the public profile-widget cache through `verify_credentials`.
-- `plugin_mastodon_refresh_profile_cache_for_sync()` — line 587 in `inc/profile.php` — Refresh the public profile-widget cache during content synchronization without deciding the sync outcome by itself.
-- `plugin_mastodon_refresh_profile_cache_from_account()` — line 480 in `inc/profile.php` — Build the public profile-widget cache from a verified Mastodon account payload.
+- `plugin_mastodon_refresh_profile_cache()` — line 569 in `inc/profile.php` — Refresh the public profile-widget cache through `verify_credentials`.
+- `plugin_mastodon_refresh_profile_cache_for_sync()` — line 588 in `inc/profile.php` — Refresh the public profile-widget cache during content synchronization without deciding the sync outcome by itself.
+- `plugin_mastodon_refresh_profile_cache_from_account()` — line 481 in `inc/profile.php` — Build the public profile-widget cache from a verified Mastodon account payload.
 - `plugin_mastodon_register_app()` — line 1328 in `inc/api.php` — Register the FlatPress application on the configured Mastodon instance.
 - `plugin_mastodon_remote_download_basename()` — line 1119 in `inc/media.php` — Validate the downloaded bytes and generate the local filename from their format.
 - `plugin_mastodon_remote_media_attachment_type()` — line 821 in `inc/media.php` — Return the normalized Mastodon attachment type.
@@ -1158,9 +1158,9 @@ The appendix is alphabetical and repeats every callable function/method with the
 - `plugin_mastodon_validate_local_media_item()` — line 346 in `inc/media.php` — Validate a local media item against known instance upload limits.
 - `plugin_mastodon_verify_credentials()` — line 1401 in `inc/api.php` — Verify the currently configured access token.
 - `plugin_mastodon_wait_for_media_attachment()` — line 1579 in `inc/media.php` — Wait briefly until an asynchronously uploaded Mastodon media attachment is ready.
-- `plugin_mastodon_widget()` — line 634 in `inc/profile.php` — Render the compact Mastodon profile widget from local cache only.
-- `plugin_mastodon_widget_avatar_alt()` — line 613 in `inc/profile.php` — Build the localized avatar alt text for the public Mastodon widget.
-- `plugin_mastodon_widget_lang_string()` — line 184 in `inc/profile.php` — Return localized public Mastodon widget strings with safe fallbacks.
+- `plugin_mastodon_widget()` — line 635 in `inc/profile.php` — Render the compact Mastodon profile widget from local cache only.
+- `plugin_mastodon_widget_avatar_alt()` — line 614 in `inc/profile.php` — Build the localized avatar alt text for the public Mastodon widget.
+- `plugin_mastodon_widget_lang_string()` — line 185 in `inc/profile.php` — Return localized public Mastodon widget strings with safe fallbacks.
 - `setup()` — line 85 in `inc/admin-actions.php` — Register the active Mastodon admin template and assign plugin data to Smarty.
 
 ## Media safety helper catalog

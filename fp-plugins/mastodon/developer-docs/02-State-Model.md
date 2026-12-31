@@ -160,6 +160,16 @@ A mapped comment typically carries:
 | `optin_comment_to_reply`       | Preserves that an exported local visitor comment had explicit Mastodon/Fediverse approval.          |
 | `optin_comment_to_reply_at`    | Stores the approval timestamp copied from `comment_reply_optins` when the reply mapping is created. |
 
+When reattaching a reply to the entry, the plugin removes local parent
+references, including legacy aliases such as `parent_id`. It clears
+`parent_comment_id` and sets `in_reply_to_remote_id` to the Mastodon status ID
+of the entry. It preserves `source`, `remote_id` and the reverse mapping in
+`comments_remote`.
+
+The `source=local` flag records where a comment originated. It does not prove
+that the author was signed in. An unmapped guest comment requires the visitor's
+consent for export. Approval in CommentCenter leaves the original author intact.
+
 ### Comment-to-reply export grants (Comment-to-reply opt-in markers)
 
 `comment_reply_optins` is intentionally kept in the main state instead of rewriting FlatPress comment files or creating one file per comment. It is needed for public visitor approvals; authenticated FlatPress/admin comments are recognized from the stored comment payload. The marker is small, uses the same `entryId:commentId` key as comment mappings and can contain `entry_id`, `comment_id`, `granted_at`, `source` and an optional `pending_file` basename. Ordinary grants do not trigger filesystem checks. Only pending-file grants are checked by the bounded orphan pruner. If the visitor does not tick the checkbox, no error is shown: the comment remains local and the later local-to-remote export guard skips it.

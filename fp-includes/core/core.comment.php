@@ -178,6 +178,44 @@ function comment_getlist($id) {
 	return $list;
 }
 
+/**
+ * Author links can come from the public form, moderation, imports or old files.
+ */
+function comment_author_url_is_valid($url): bool {
+	return is_string($url) && preg_match('~^https?://~i', $url) && !preg_match('/[\x00-\x20\x7F<>"\'`\\\\|]/', $url) && filter_var($url, FILTER_VALIDATE_URL) !== false;
+}
+
+/**
+ * Only expose comment fields to templates. Keep the reply aliases used by
+ * older imports and threaded comments.
+ */
+function comment_field_allowed(string $key): bool {
+	return in_array($key, [
+		'version', 'name', 'email', 'url', 'content', 'date', 'ip-address', 'loggedin', 'replyto', 'reply_to', 'parent', 'parent_id', 'in_reply_to', 'in_reply_to_id', 'replytoid', 'reply_to_id', 'inreplyto'
+	], true);
+}
+
+/**
+ * Protect the flat-file boundary after all input filters, including direct
+ * rewrites that do not run the public comment form or comment_clean().
+ */
+function comment_storage_fields(array $comment, bool $isAdminAuthor = false): array {
+	$fields = [];
+	if ($isAdminAuthor) {
+		$fields ['loggedin'] = '1';
+	}
+	foreach ($comment as $key => $value) {
+		if ($key === 'loggedin' || !comment_field_allowed($key) || !is_scalar($value)) {
+			continue;
+		}
+		if ($key === 'url' && !comment_author_url_is_valid($value)) {
+			continue;
+		}
+		$fields [$key] = fmt_escape_separator((string)$value);
+	}
+	return $fields;
+}
+
 function comment_parse($entryid, $id, $fresh = false) {
 	$f = comment_exists($entryid, $id);
 
@@ -187,12 +225,44 @@ function comment_parse($entryid, $id, $fresh = false) {
 
 	// A same-size edit within one second can have the previous cache signature.
 	$fc = $fresh ? io_load_file_uncached($f) : io_load_file($f);
-	$arr = utils_kexplode($fc);
+	if (!is_string($fc)) {
+		return false;
+	}
 
-	// $arr['EMAIL'] = apply_filters('comment_email', $arr['EMAIL']);
-	// hackish: dash to underscore for ip-address :( todo: clean this up here or somewhere else
-	// $arr['ip_address'] = $arr['ip-address'];
-	return array_change_key_case($arr, CASE_LOWER);
+	// Keep fixed key/value pairs. Do not let a duplicate replace the first
+	// author or grant privileges to an ambiguous legacy record.
+	$parts = explode('|', trim($fc));
+	if (end($parts) === '') {
+		array_pop($parts);
+	}
+	$count = count($parts);
+	$ambiguous = $count % 2 !== 0;
+	$fields = [];
+	$legacyEdit = false;
+	for ($i = 0; $i + 1 < $count; $i += 2) {
+		$key = strtolower($parts [$i]);
+		if (!comment_field_allowed($key) || isset($fields [$key])) {
+			$ambiguous = true;
+			continue;
+		}
+		if ($key === 'loggedin') {
+			$legacyEdit = isset($fields ['content']);
+		}
+		$fields [$key] = $parts [$i + 1];
+	}
+
+	// Native admin comments start with LOGGEDIN. Older editor saves put it
+	// after CONTENT and omit VERSION.
+	if (isset($fields ['loggedin'])) {
+		$adminRecord = key($fields) === 'loggedin' || ($legacyEdit && !isset($fields ['version']));
+		if ($ambiguous || !$adminRecord || $fields ['loggedin'] !== '1') {
+			unset($fields ['loggedin']);
+		}
+	}
+	if ($ambiguous || !comment_author_url_is_valid($fields ['url'] ?? null)) {
+		unset($fields ['url']);
+	}
+	return $fields;
 }
 
 /**
@@ -243,17 +313,23 @@ function comment_clean(&$arr) {
 function comment_save($id, $comment) {
 	comment_clean($comment);
 
-	$comment = array_change_key_case($comment, CASE_UPPER);
-
 	$comment_dir = bdb_idtofile($id, BDB_COMMENT);
 	$entryid = $id;
 
-	if (!isset($comment ['DATE'])) {
-		$comment ['DATE'] = date_time();
+	if (!isset($comment ['date'])) {
+		$comment ['date'] = date_time();
+	} elseif (filter_var($comment ['date'], FILTER_VALIDATE_INT) === false) {
+		return false;
 	}
-	$comment_id = bdb_idfromtime(BDB_COMMENT, $comment ['DATE']);
+	$comment_id = bdb_idfromtime(BDB_COMMENT, $comment ['date']);
 	$old_comment = comment_parse($entryid, $comment_id);
 	$is_update = is_array($old_comment);
+
+	// The form sets boolean true for signed-in authors. The editor can only
+	// preserve an existing marker. Approval does not confer authorship.
+	$authorFlag = $comment ['loggedin'] ?? false;
+	$isAdminAuthor = ($authorFlag === true || ($authorFlag === '1' && !empty($old_comment ['loggedin']))) && user_loggedin();
+	$comment = comment_storage_fields($comment, $isAdminAuthor);
 	$f = $comment_dir . $comment_id . EXT;
 	$str = utils_kimplode($comment);
 	if (io_write_file($f, $str)) {
@@ -262,7 +338,7 @@ function comment_save($id, $comment) {
 		do_action('comment_save', $entryid, $comment_id);
 		$saved_comment = comment_parse($entryid, $comment_id, true);
 		if (!is_array($saved_comment)) {
-			$saved_comment = array_change_key_case($comment, CASE_LOWER);
+			$saved_comment = $comment;
 		}
 		if (!is_array($old_comment)) {
 			$old_comment = array();

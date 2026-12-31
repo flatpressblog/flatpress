@@ -198,6 +198,25 @@ import stops before publishing new references. See
 [download safety](04-API-Compatibility.md#import-streamed-downloads) and
 [retry/cursor state](02-State-Model.md#media-retries-and-instance-freshness).
 
+### Saving comments
+
+`plugin_mastodon_import_remote_comment()` calls `comment_save()` for new replies.
+For a remote edit, it rewrites the existing file directly and preserves the
+original local timestamp. When a parent comment disappears,
+`plugin_mastodon_reattach_local_comment_to_entry_status()` also rewrites the
+file directly to attach the reply to the entry.
+
+Both direct writes must pass the comment through `comment_storage_fields()`
+in `fp-includes/core/core.comment.php` before calling `utils_kimplode()`.
+The helper encodes literal `|` characters as `&#124;` and keeps only recognized
+fields, including supported parent references. It accepts only valid HTTP or
+HTTPS author links. The mapping stores the Mastodon status URL separately.
+
+Imported replies never receive the authenticated-author marker. During
+reattachment, preserve that marker only if `comment_parse()` returned it.
+The [regression tests](05-Regression-Test-Matrix.md#comment-fields-and-export-permissions)
+read the file back after each write.
+
 ## P5/P6/P7 — Local export and media lifecycle
 
 ```mermaid

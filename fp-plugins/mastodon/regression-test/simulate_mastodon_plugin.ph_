@@ -1145,6 +1145,32 @@ if (function_exists('system_init')) {
 	system_init();
 }
 
+// Authenticate before any test flushes output. user_login() regenerates the
+// session ID. Only activate this sandbox account during the three admin saves.
+$fixtureSession = $_SESSION ?? array();
+$fixtureLogin = $GLOBALS ['loggedin'] ?? false;
+$fixtureUser = 'MastodonFixture_' . bin2hex(random_bytes(8));
+$fixturePassword = bin2hex(random_bytes(16));
+if (!user_add(array('userid' => $fixtureUser, 'password' => $fixturePassword)) || !user_login($fixtureUser, $fixturePassword)) {
+	throw new RuntimeException('Cannot initialize the sandbox author session.');
+}
+$fixtureAuth = array_intersect_key($_SESSION, array_flip(array('loggedin', 'userid', 'auth_fingerprint')));
+$_SESSION = $fixtureSession;
+$GLOBALS ['loggedin'] = $fixtureLogin;
+unset($fixturePassword, $fixtureSession, $fixtureLogin);
+$saveCommentAsAdmin = function ($entryId, $comment) use ($fixtureAuth) {
+	$previousSession = $_SESSION;
+	try {
+		$_SESSION = $fixtureAuth + $previousSession;
+		if (!user_loggedin()) {
+			throw new RuntimeException('Inactive sandbox author session.');
+		}
+		return comment_save($entryId, $comment);
+	} finally {
+		$_SESSION = $previousSession;
+	}
+};
+
 require_once $simRoot . '/fp-plugins/mastodon/plugin.mastodon.php';
 $simulateDefaultRateLimitWindowBudgets = array(
 	'media_uploads' => 1000,
@@ -12420,7 +12446,7 @@ $adminLocalComment = array(
 	'loggedin' => true,
 	'date' => strtotime('2026-06-16 10:05:00 UTC')
 );
-$adminLocalCommentId = comment_save($adminOptinEntryId, $adminLocalComment);
+$adminLocalCommentId = $saveCommentAsAdmin($adminOptinEntryId, $adminLocalComment);
 $adminOptinParsedComment = comment_parse($adminOptinEntryId, $adminLocalCommentId);
 $adminOptinHookState = plugin_mastodon_state_read(array($adminOptinEntryId));
 $adminOptinHookQueued = plugin_mastodon_state_has_dirty_comment($adminOptinHookState, $adminOptinEntryId, $adminLocalCommentId);
@@ -12468,7 +12494,7 @@ foreach ($adminOptinRequests as $request) {
 $adminOptinMeta = plugin_mastodon_state_get_comment_meta($adminOptinStateAfter, $adminOptinEntryId, $adminLocalCommentId);
 $allOk = test_result(
 	'Authenticated FlatPress comments export after a stored LOGGEDIN marker without visitor opt-in',
-		plugin_mastodon_local_comment_from_authenticated_author(array('loggedin' => '1'))
+		plugin_mastodon_local_comment_from_authenticated_author($adminOptinParsedComment)
 		&& plugin_mastodon_state_has_comment_reply_optin($adminOptinHookState, $adminOptinEntryId, $adminLocalCommentId)
 		&& plugin_mastodon_local_comment_export_allowed($adminOptinHookState, $adminOptinEntryId, $adminLocalCommentId, array(), $adminOptinParsedComment)
 		&& !plugin_mastodon_local_comment_export_allowed(plugin_mastodon_default_state(), $adminOptinEntryId, $adminLocalCommentId, array(), array('name' => 'Visitor'))
@@ -12523,14 +12549,7 @@ $adminSessionVisitorComment = array(
 	'content' => 'Visitor comment saved during an admin session but without Mastodon opt-in',
 	'date' => strtotime('2026-06-16 10:11:00 UTC')
 );
-$adminSessionPreviousLogin = isset($_SESSION ['loggedin']) ? $_SESSION ['loggedin'] : null;
-$_SESSION ['loggedin'] = true;
-$adminSessionVisitorCommentId = comment_save($adminSessionVisitorEntryId, $adminSessionVisitorComment);
-if ($adminSessionPreviousLogin === null) {
-	unset($_SESSION ['loggedin']);
-} else {
-	$_SESSION ['loggedin'] = $adminSessionPreviousLogin;
-}
+$adminSessionVisitorCommentId = $saveCommentAsAdmin($adminSessionVisitorEntryId, $adminSessionVisitorComment);
 $adminSessionVisitorParsedComment = comment_parse($adminSessionVisitorEntryId, $adminSessionVisitorCommentId);
 $adminSessionVisitorHookState = plugin_mastodon_state_read(array($adminSessionVisitorEntryId));
 $adminSessionVisitorGrantStored = plugin_mastodon_state_has_comment_reply_optin($adminSessionVisitorHookState, $adminSessionVisitorEntryId, $adminSessionVisitorCommentId);
@@ -12863,16 +12882,11 @@ $commentCenterPendingOptins = plugin_mastodon_state_comment_reply_optins($commen
 $commentCenterPendingKey = plugin_mastodon_state_comment_key($commentCenterOptinEntryId, $commentCenterOptinComment ['id']);
 $commentCenterPendingMeta = isset($commentCenterPendingOptins [$commentCenterPendingKey]) && is_array($commentCenterPendingOptins [$commentCenterPendingKey]) ? $commentCenterPendingOptins [$commentCenterPendingKey] : array();
 
-$commentCenterPreviousLogin = isset($_SESSION ['loggedin']) ? $_SESSION ['loggedin'] : null;
-$_SESSION ['loggedin'] = true;
 $commentCenterApprovedComment = $commentCenterOptinComment;
 unset($commentCenterApprovedComment ['id']);
-$commentCenterApprovedCommentId = comment_save($commentCenterOptinEntryId, $commentCenterApprovedComment);
-if ($commentCenterPreviousLogin === null) {
-	unset($_SESSION ['loggedin']);
-} else {
-	$_SESSION ['loggedin'] = $commentCenterPreviousLogin;
-}
+$commentCenterApprovedCommentId = $saveCommentAsAdmin($commentCenterOptinEntryId, $commentCenterApprovedComment);
+unset($saveCommentAsAdmin, $fixtureAuth);
+@unlink(USERS_DIR . $fixtureUser . '.php');
 $commentCenterApprovedCommentParsed = comment_parse($commentCenterOptinEntryId, $commentCenterApprovedCommentId);
 $commentCenterApprovedState = plugin_mastodon_state_read(array($commentCenterOptinEntryId));
 $commentCenterApprovedGrantStored = plugin_mastodon_state_has_comment_reply_optin($commentCenterApprovedState, $commentCenterOptinEntryId, $commentCenterApprovedCommentId);
@@ -14011,7 +14025,7 @@ $widgetHeadRequests = simulate_recorded_http_requests();
 $widgetCssUrl = utils_asset_ver(plugin_geturl('mastodon') . 'res/mastodon.css', SYSTEM_VER);
 $allOk = test_result(
 	'Mastodon widget stylesheet is loaded by plugin_mastodon_head as a versioned CSS asset',
-	strpos($widgetHeadMarkup, '<link rel="stylesheet" href="' . htmlspecialchars($widgetCssUrl, ENT_QUOTES, 'UTF-8') . '">') !== false
+	strpos($widgetHeadMarkup, '<link nonce="' . RANDOM_HEX . '" rel="stylesheet" href="' . htmlspecialchars($widgetCssUrl, ENT_QUOTES, 'UTF-8') . '">') !== false
 		&& strpos($widgetHeadMarkup, 'res/mastodon.css') !== false
 		&& strpos($widgetHeadMarkup, '?v=') !== false
 		&& strpos($widgetHeadMarkup, '<style') === false
@@ -15002,6 +15016,89 @@ $pgOk = plugin_mastodon_sync_remote_to_local($pgOptions, $pgResume);
 $allOk = test_result('A rate limit on page two keeps the old cursor and specific rate error',
 	!$pgOk && $pgResume ['last_remote_status_id'] === '100' && $pgResume ['last_error'] === 'rate_limit_remote_exhausted') && $allOk;
 plugin_mastodon_rate_limit_guard_stop();
+
+// Read actual comment files after each write. The initial import calls
+// comment_save(), while remote edits and reattachment rewrite the file directly.
+$fieldOptions = plugin_mastodon_default_options();
+$fieldOptions ['update_local_from_remote'] = '1';
+$fieldOptions ['quote_imported_reply_parent'] = '0';
+$fieldOptions ['disable_remote_import'] = '0';
+$fieldOptions ['disable_comment_reply_sync'] = '0';
+$fieldState = plugin_mastodon_default_state();
+$fieldEntry = 'entry360407-100000';
+$fieldParent = 'comment360407-100100';
+simulate_write_entry_fixture($fieldEntry, array('subject' => 'Reply fields', 'content' => 'Fixture', 'date' => 2091175200));
+plugin_mastodon_state_set_entry_mapping($fieldState, $fieldEntry, '71000', 'remote', '', '', '');
+$fieldReply = array(
+	'id' => '71002', 'in_reply_to_id' => '71001', 'visibility' => 'public',
+	'created_at' => '2036-04-07T10:02:00Z', 'url' => 'https://social.example/@team/71002',
+	'account' => array('display_name' => 'Team | News', 'url' => 'https://social.example/@team'),
+	'content' => '<p>First | reply</p>'
+);
+$fieldId = plugin_mastodon_import_remote_comment($fieldOptions, $fieldState, $fieldEntry, $fieldReply, $fieldParent, '71001');
+$fieldId = is_string($fieldId) ? $fieldId : '';
+$fieldFirst = comment_parse($fieldEntry, $fieldId, true);
+$allOk = test_result('New remote replies preserve literal separators and a valid author link without admin status',
+	$fieldId !== '' && is_array($fieldFirst) && !isset($fieldFirst ['loggedin'])
+	&& ($fieldFirst ['name'] ?? '') === 'Team &#124; News' && ($fieldFirst ['content'] ?? '') === 'First &#124; reply'
+	&& ($fieldFirst ['url'] ?? '') === $fieldReply ['account'] ['url'] && ($fieldFirst ['replyto'] ?? '') === $fieldParent
+	&& !empty($fieldFirst ['date'])) && $allOk;
+
+$fieldReply ['account'] = array('display_name' => 'Team | Updated', 'url' => 'ftp://social.example/team');
+$fieldReply ['content'] = '<p>Second | reply</p>';
+$fieldReply ['edited_at'] = '2036-04-07T10:04:00Z';
+$fieldUpdatedId = plugin_mastodon_import_remote_comment($fieldOptions, $fieldState, $fieldEntry, $fieldReply, $fieldParent, '71001');
+$fieldEdited = comment_parse($fieldEntry, $fieldId, true);
+$fieldFile = comment_exists($fieldEntry, $fieldId);
+$fieldRaw = $fieldFile ? io_load_file_uncached($fieldFile) : false;
+$allOk = test_result('Remote edits encode fields once and remove non-HTTP author links from disk',
+	$fieldUpdatedId === $fieldId && is_array($fieldEdited) && is_string($fieldRaw)
+	&& strpos($fieldRaw, 'ftp://') === false && !isset($fieldEdited ['url']) && !isset($fieldEdited ['loggedin'])
+	&& ($fieldEdited ['name'] ?? '') === 'Team &#124; Updated' && ($fieldEdited ['content'] ?? '') === 'Second &#124; reply'
+	&& ($fieldEdited ['date'] ?? '') === ($fieldFirst ['date'] ?? null) && ($fieldEdited ['replyto'] ?? '') === $fieldParent
+	&& $fieldState ['content_stats'] ['updated_local_comments'] === 1) && $allOk;
+
+$fieldMoved = plugin_mastodon_reattach_local_comment_to_entry_status($fieldState, $fieldEntry, $fieldId, '71001');
+$fieldMeta = plugin_mastodon_state_get_comment_meta($fieldState, $fieldEntry, $fieldId);
+$fieldExpected = (array) $fieldEdited;
+unset($fieldExpected ['replyto']);
+$allOk = test_result('Reattaching a remote reply changes only its parent and keeps the original mapping',
+	$fieldMoved && comment_parse($fieldEntry, $fieldId, true) === $fieldExpected
+	&& ($fieldMeta ['parent_comment_id'] ?? null) === '' && ($fieldMeta ['in_reply_to_remote_id'] ?? '') === '71000'
+	&& ($fieldMeta ['source'] ?? '') === 'remote' && ($fieldState ['comments_remote'] ['71002'] ['comment_id'] ?? '') === $fieldId) && $allOk;
+
+// An older local editor placed the authenticated marker after CONTENT.
+$fieldLocal = 'comment360407-100500';
+simulate_write_comment_fixture($fieldEntry, $fieldLocal, array(
+	'name' => 'Editor', 'url' => 'http://blog.example/', 'content' => 'Local &#124; reply',
+	'loggedin' => '1', 'date' => 2091175500, 'parent_id' => $fieldParent
+));
+plugin_mastodon_state_set_comment_mapping($fieldState, $fieldEntry, $fieldLocal, '71003', 'local', '', '', '', $fieldParent, '71001');
+$fieldMoved = plugin_mastodon_reattach_local_comment_to_entry_status($fieldState, $fieldEntry, $fieldLocal, '71001');
+$fieldAdmin = comment_parse($fieldEntry, $fieldLocal, true);
+$allOk = test_result('Reattaching an authenticated local reply keeps its author marker and removes the legacy parent alias',
+	$fieldMoved && is_array($fieldAdmin) && ($fieldAdmin ['loggedin'] ?? '') === '1' && !isset($fieldAdmin ['parent_id'])
+	&& ($fieldAdmin ['url'] ?? '') === 'http://blog.example/' && ($fieldAdmin ['content'] ?? '') === 'Local &#124; reply') && $allOk;
+
+// A submitted marker without an authenticated session must never authorize export.
+$fieldGuestId = comment_save($fieldEntry, array(
+	'name' => 'Guest | Team', 'content' => 'Public | comment', 'loggedin' => true, 'date' => 2091175560
+));
+$fieldGuest = $fieldGuestId ? comment_parse($fieldEntry, $fieldGuestId, true) : false;
+$allOk = test_result('An unauthenticated save cannot obtain a Mastodon export grant from a supplied author marker',
+	is_string($fieldGuestId) && is_array($fieldGuest) && ($fieldGuest ['name'] ?? '') === 'Guest &#124; Team'
+	&& !isset($fieldGuest ['loggedin']) && !plugin_mastodon_local_comment_export_allowed(
+		plugin_mastodon_state_read(array($fieldEntry)), $fieldEntry, $fieldGuestId, array(), $fieldGuest
+	)) && $allOk;
+
+$fieldLegacyId = 'comment360407-100700';
+simulate_write_fixture_file(bdb_idtofile($fieldEntry, BDB_COMMENT) . $fieldLegacyId . EXT,
+	'LOGGEDIN|1|NAME|First|NAME|Second|URL|https://blog.example/|CONTENT|Note|');
+$fieldLegacy = comment_parse($fieldEntry, $fieldLegacyId, true);
+$allOk = test_result('Ambiguous legacy comments cannot authorize export or expose an author link',
+	is_array($fieldLegacy) && ($fieldLegacy ['name'] ?? '') === 'First' && !isset($fieldLegacy ['url'])
+	&& !plugin_mastodon_local_comment_export_allowed($fieldState, $fieldEntry, $fieldLegacyId, array(), $fieldLegacy)) && $allOk;
+simulate_delete_entry_fixture($fieldEntry);
 
 $exitCode = $allOk ? 0 : 2;
 simulate_print_final_summary($exitCode);

@@ -2643,7 +2643,7 @@ function plugin_mastodon_reattach_local_comment_to_entry_status(&$state, $entryI
 	if (!$hadParentReference && (empty($commentMeta ['parent_comment_id']) && ((string) (isset($commentMeta ['in_reply_to_remote_id']) ? $commentMeta ['in_reply_to_remote_id'] : '') === $entryRemoteId))) {
 		return true;
 	}
-	$storedComment = array_change_key_case($comment, CASE_UPPER);
+	$storedComment = comment_storage_fields($comment, !empty($comment ['loggedin']));
 	if (!plugin_mastodon_io_write_file($file, utils_kimplode($storedComment))) {
 		return false;
 	}

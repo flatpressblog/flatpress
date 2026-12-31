@@ -34,6 +34,14 @@ Use these starting points when the requested change is framed by behavior rather
 | "Comment author links open new tabs only for external URLs"            | `01-Process-Map.md` P14                           | `comments.tpl`, `modifier.is_external_url.php`, target-decision test including root-install same-host paths                                                                                                                                            |
 | "Imported status source links open the single toot in a new tab"       | `01-Process-Map.md` P3, `04-API-Compatibility.md` | `plugin_mastodon_imported_status_footer_bbcode()`, status-footer target tests                                                                                                                                                                          |
 
+## Comment storage and export
+
+See [Comment fields and export permissions](05-Regression-Test-Matrix.md#comment-fields-and-export-permissions)
+for six tests covering import, editing, reattachment and export. The
+[process map](01-Process-Map.md#saving-comments) explains how the plugin writes
+comments. The [state model](02-State-Model.md#comment-metadata-in-comments)
+describes how it maps local comments to Mastodon replies.
+
 ## Deletion safety
 
 Read [mapped-entry protection](02-State-Model.md#locally-deleted-mapped-entries)
@@ -47,7 +55,7 @@ protect the import/deletion boundary.
 The plugin code should remain compatible with:
 
 - PHP 7.2 through PHP 8.6 (static compatibility target).
-- Smarty 4.x/5.x admin template syntax. Snapshot 3537 bundles Smarty 5.9.1.
+- Smarty 4.x/5.x admin template syntax. Bundles Smarty 5.9.1.
 - PHPStan Level 5 style expectations: normalize mixed arrays, avoid ambiguous return shapes where practical, and keep side effects explicit.
 - Shared hosting constraints: non-blocking locks, finite request budgets, finite media/delete windows, no unbounded background loops.
 
