@@ -177,6 +177,21 @@ class admin_uploader_default extends AdminPanelAction {
 		return basename($filename);
 	}
 
+	/**
+	 * Web servers can use any extension in a multi-part filename.
+	 */
+	private function has_forbidden_extension(string $name, array $blacklist): bool {
+		$parts = explode('.', strtolower($name));
+		array_shift($parts);
+		foreach ($parts as $part) {
+			if (in_array(trim($part, "\x00..\x20"), $blacklist, true)) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
 	function onupload() {
 		global $fp_config, $lang;
 
@@ -266,6 +281,9 @@ class admin_uploader_default extends AdminPanelAction {
 			'svg',
 			'svgz',
 			'wml',
+			'xht',
+			'xhtm',
+			'xhtml',
 			'xml',
 			'xsig'
 		);
@@ -377,64 +395,19 @@ class admin_uploader_default extends AdminPanelAction {
 			$tmp_name = $_FILES ['upload'] ['tmp_name'] [$key];
 			$name = $_FILES ['upload'] ['name'] [$key];
 
-			// Forbids the upload of hidden files (e.g. .test.png)
+			$name = $this->prevent_directory_traversal($name);
 			if (strpos($name, '.') === 0) {
 				$upload_errors [] = (string)$name . ' (hidden file)';
-			continue;
+				continue;
 			}
 
-			/**
-			 * second check extension list
-			 * https://stackoverflow.com/questions/4166762/php-image-upload-security-check-list
-			 */
-
-			// Prevents directory traversal
-			$name = $this->prevent_directory_traversal($name);
-			$uploadfilename = strtolower($name);
-			$deeptest = explode('.', $uploadfilename);
-			$extcount = count($deeptest);
-
-			$isForbidden = false;
-
-			// Validation of file extensions
-			if ($extcount == 1) {
-				/**
-				 * none extension like .jpg or something else
-				 *
-				 * possible filename = simple-file-without-extension - linux like ok
-				 */
-				$isForbidden = false;
-			} elseif ($extcount == 2) {
-				/**
-				 * Only one possible extension
-				 *
-				 * possible filename = 1.jpg
-				 * possible filename = admin.uploader.php
-				 * possible filename = .htaccess
-				 * and so on...
-				 */
-				$check_ext1 = trim($deeptest [1], "\x00..\x1F");
-				$isForbidden = in_array($check_ext1, $blacklist_extensions);
-			} elseif ($extcount > 2) {
-				/**
-				 * Chekc only the last two possible extensions
-				 *
-				 * Hint: OWASP - Unrestricted File Upload
-				 *
-				 * In Apache, a php file might be executed using the
-				 * double extension technique such as "file.php.jpg"
-				 * when ".jpg" is allowed.
-				 *
-				 * possible filename = 1.PhP.jpg
-				 * possible filename = admin.uploader.php.JPg
-				 * and so on...
-				 */
-				$check_ext1 = trim($deeptest [$extcount - 1], "\x00..\x1F");
-				$check_ext2 = trim($deeptest [$extcount - 2], "\x00..\x1F");
-				$isForbidden = in_array($check_ext1, $blacklist_extensions) || in_array($check_ext2, $blacklist_extensions);
-			}
-
-			if ($isForbidden) {
+			// Check both names before storing anything. Fileinfo may report
+			// XHTML as generic XML even when the server serves it as XHTML.
+			$dot = strrpos($name, '.');
+			$ext = $dot === false ? '' : strtolower(substr($name, $dot));
+			$stem = $dot === false ? $name : substr($name, 0, $dot);
+			$filename = $this->sanitize_filename($stem) . $ext;
+			if (($ext !== '' && !preg_match('/^\.[a-z0-9_-]+$/D', $ext)) || $this->has_forbidden_extension($name, $blacklist_extensions) || $this->has_forbidden_extension($filename, $blacklist_extensions)) {
 				$upload_errors [] = (string)$name . ' (forbidden extension)';
 				continue;
 			}
@@ -444,11 +417,7 @@ class admin_uploader_default extends AdminPanelAction {
 				continue;
 			}
 
-			/**
-			 * third check extension
-			 * if someone upload a .php file as .gif, .jpg or .txt
-			 * if someone upload a .html file as .gif, .jpg or .txt
-			 */
+			// Detect the content independently of the client-supplied type.
 			if (function_exists('finfo_open')) {
 				$finfo = finfo_open(FILEINFO_MIME_TYPE);
 				// @phpstan-ignore argument.type (PHPStan 2.2.10 reports the PHP 7.x fileinfo resource arm as incompatible in ranged phpVersion analysis)
@@ -469,21 +438,19 @@ class admin_uploader_default extends AdminPanelAction {
 			/**
 			 * Prohibited MIME types
 			 */
-			if (in_array($mime, array('text/x-php', 'text/html'), true)) {
+			$mime = strtolower(trim(explode(';', $mime, 2)[0]));
+			if (in_array($mime, array('text/x-php', 'text/html', 'application/xhtml+xml', 'application/vnd.wap.xhtml+xml'), true)) {
 				$upload_errors [] = (string)$name . ' (' . $mime . ')';
 				continue;
 			}
 
-			$ext = strtolower(strrchr($name, '.'));
+			$name = $filename;
 
 			if (in_array($ext, $imgs)) {
 				$dir = IMAGES_DIR;
 			} else {
 				$dir = ATTACHS_DIR;
 			}
-
-			// Sanitizing the file name
-			$name = $this->sanitize_filename(substr($name, 0, -strlen($ext))) . $ext;
 
 			$target = $dir . '/' . $name;
 			@umask(022);
